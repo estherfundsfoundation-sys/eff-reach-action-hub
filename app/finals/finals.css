@@ -158,3 +158,26 @@ html.ffo-on, html.ffo-on body { overflow:hidden; }
 @keyframes ffo-up { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
 .ffo-skip { position:absolute; right:18px; bottom:18px; background:rgba(251,243,228,.12); color:#fbf3e4; border:1px solid rgba(251,243,228,.3); border-radius:99px; padding:9px 16px; font:inherit; font-weight:700; cursor:pointer; }
 @media (prefers-reduced-motion: reduce) { .ffo { display:none; } }
+
+/* The live impact report (eff_finals_impact). */
+.ff-imp { margin:28px 0; padding:28px 24px; border-radius:22px; background:linear-gradient(160deg, #0e3b2c, #155a42); color:#fbf3e4; box-shadow:0 18px 40px rgba(14,59,44,.25); }
+.ff-imp-kick { display:inline-block; font-weight:700; font-size:13px; letter-spacing:.16em; text-transform:uppercase; color:#ffd59b; }
+.ff-imp h2 { margin:10px 0 8px; font:900 clamp(28px,4.4vw,46px)/1.02 var(--rx-head); letter-spacing:-.03em; color:#fff; }
+.ff-imp h3 { margin:22px 0 10px; font-size:18px; color:#ffd59b; }
+.ff-imp-lead { max-width:700px; color:#e8f1ea; margin:0 0 18px; line-height:1.5; }
+.ff-imp-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:12px; }
+.ff-imp-stats div { background:rgba(251,243,228,.1); border:1px solid rgba(251,243,228,.2); border-radius:16px; padding:14px; display:grid; gap:4px; }
+.ff-imp-stats b { font:900 clamp(30px,4vw,44px)/1 var(--rx-head); color:#ffd59b; }
+.ff-imp-stats span { font-size:14px; color:#d9e8dd; font-weight:600; }
+.ff-imp-bar { height:12px; border-radius:99px; background:rgba(255,255,255,.14); margin-top:16px; overflow:hidden; }
+.ff-imp-bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, #ff8a7a, #ffd59b); transition:width 1.2s ease; }
+.ff-imp-list { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap:8px; }
+.ff-imp-list li { display:flex; justify-content:space-between; gap:10px; align-items:center; background:#fbf3e4; color:#3b2416; border-radius:12px; padding:10px 12px; font-size:15px; }
+.ff-imp-list em { font-style:normal; color:#7a5a44; }
+.ff-imp-list i { font-style:normal; margin-left:8px; font-size:10px; font-weight:800; letter-spacing:.12em; background:#42127f; color:#fff; padding:3px 6px; border-radius:6px; vertical-align:2px; }
+.ff-imp-list b { white-space:nowrap; color:#0e3b2c; }
+.ff-imp-more { margin-top:12px; }
+.ff-imp-states { display:flex; flex-wrap:wrap; gap:8px; }
+.ff-imp-states span { background:rgba(251,243,228,.12); border-radius:99px; padding:6px 12px; font-size:14px; }
+.ff-imp .sc-small { color:#cfe0d5; margin-top:16px; }
+.ff-imp .sc-small a { color:#ffd59b; }

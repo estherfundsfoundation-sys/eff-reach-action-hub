@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { call, readPass, startCode, writePass, MYEFF, SignedOut } from "../myreach/pass";
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import Opening from "./Opening";
+import Impact from "./Impact";
 import { readSchedule } from "./readSchedule";
 
 type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
@@ -259,6 +260,8 @@ export default function Finals() {
             ) : null}
           </section>
         )}
+
+        <Impact />
 
         {wall.length ? (
           <section className="ff-wall" aria-labelledby="ff-wall-h">
