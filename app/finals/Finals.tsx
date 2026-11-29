@@ -5,7 +5,7 @@
    1. Sign in with My REACH (an email and a 6-digit code; not EFF membership).
    2. Confirm a college email: MyEFF's /api/finals/code emails a code to the .edu address; eff_finals_code_verify checks it.
    3. Upload a finals or class schedule (MyEFF /api/finals/upload gives a one-time private upload link) and apply
-      (eff_finals_submit). A person at EFF reads it, and the card arrives by email (eff_finals_decide in MyEFF).
+      (eff_finals_submit). Rules screen it at once and a clean one gets its card by email automatically (eff_finals_screen / eff_finals_send in MyEFF); anything flagged waits for National.
    The schedule is removed the moment EFF decides. Nothing here is a purchase, and EFF never asks students to pay. */
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
@@ -247,7 +247,7 @@ export default function Finals() {
                 </>) : (<>
                   <div className="ff-big">✓</div>
                   <h2>You&rsquo;re in line, {app.first_name}.</h2>
-                  <p>Application <b>{app.number}</b>. A person at EFF reads every one. Once we confirm your schedule, your Starbucks card comes to <b>{me.email}</b>.</p>
+                  <p>Application <b>{app.number}</b>. We&rsquo;re taking a quick look at your schedule. Once it&rsquo;s confirmed, your Starbucks card comes to <b>{me.email}</b>.</p>
                 </>)}
                 <p className="sc-small">You&rsquo;ve got this. &ldquo;I can do all things through Christ which strengtheneth me.&rdquo; Philippians 4:13</p>
               </div>
