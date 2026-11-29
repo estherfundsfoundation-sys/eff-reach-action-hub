@@ -15,9 +15,9 @@ import Opening from "./Opening";
 import Impact from "./Impact";
 import { readSchedule } from "./readSchedule";
 
-type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
+type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number; cards?: number; cards_left?: number; waitlist?: number };
 type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
-  classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean; wall?: boolean };
+  classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean; wall?: boolean; flagged?: boolean; place?: number | null };
 type WallRow = { name: string; school: string; state: string | null; at: string };
 type Me = { email: string; public: Pub; verified: string | null; pending?: string | null; app: App | null };
 
@@ -109,6 +109,8 @@ export default function Finals() {
   const pct = Math.min(100, (sent / goal) * 100);
   const value = pub?.value_cents ? `$${pub.value_cents / 100} ` : "";
   const closed = pub && !pub.open && !me?.app;
+  /* The cards ran out: applying keeps going as a waitlist (eff_finals_sweep sends new cards in order). */
+  const out = !!pub && pub.open && typeof pub.cards_left === "number" && pub.cards_left <= 0;
   const app = me?.app;
 
   return (
@@ -140,10 +142,11 @@ export default function Finals() {
           <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
           <p className="ff-sub">{goal.toLocaleString()}+ college students around the country. Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
           <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
-            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span><em>{Math.max(0, goal - sent).toLocaleString()} cards left</em></div>
+            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span><em>{out ? "all given out · waitlist open" : `${(pub?.cards_left ?? Math.max(0, goal - sent)).toLocaleString()} cards left`}</em></div>
             <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
           </div>
-          {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">Get my coffee ☕</a> : null}
+          {out ? <p className="ff-sub ff-out">Every card we had is in a student&rsquo;s hands. <b>Join the waitlist</b>: if more cards come in, they go out in the order students applied.</p> : null}
+          {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">{out ? "Join the waitlist ☕" : "Get my coffee ☕"}</a> : null}
         </div>
         <figure className="ff-verse">
           <blockquote>&ldquo;They shall run, and not be weary; and they shall walk, and not faint.&rdquo;</blockquote>
@@ -253,8 +256,9 @@ export default function Finals() {
                   <p>This is not a reflection of you.{app.decision_note ? ` ${app.decision_note}` : ""} REACH has free help for finals and beyond.</p>
                 </>) : (<>
                   <div className="ff-big">✓</div>
-                  <h2>You&rsquo;re in line, {app.first_name}.</h2>
-                  <p>Application <b>{app.number}</b>. We&rsquo;re taking a quick look at your schedule. Once it&rsquo;s confirmed, your Starbucks card comes to <b>{me.email}</b>.</p>
+                  <h2>{app.place ? <>You&rsquo;re #{app.place} on the waitlist, {app.first_name}.</> : <>You&rsquo;re in line, {app.first_name}.</>}</h2>
+                  {app.place ? <p>Application <b>{app.number}</b>. All of our cards have gone out for now. If more come in, we send them in the order students applied, and yours comes straight to <b>{me.email}</b>. A spot on the waitlist isn&rsquo;t a promise of a card.</p>
+                    : <p>Application <b>{app.number}</b>. We&rsquo;re taking a quick look at your schedule. Once it&rsquo;s confirmed, your Starbucks card comes to <b>{me.email}</b>.</p>}
                 </>)}
                 <p className="sc-small">You&rsquo;ve got this. &ldquo;I can do all things through Christ which strengtheneth me.&rdquo; Philippians 4:13</p>
               </div>
