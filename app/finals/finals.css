@@ -119,3 +119,7 @@
 .ff-tipgrid span { font-size:28px; }
 .ff-tipgrid b { font-size:17px; color:var(--p); }
 .ff-tipgrid p { margin:0; font-size:15px; line-height:1.5; color:var(--i2); }
+
+.ff-pres { display:block; font-weight:800; font-size:13px; letter-spacing:.3em; text-transform:uppercase; color:#ffd59b; margin-bottom:10px; }
+.ff-brand { display:block; margin:8px 0 2px; font:900 clamp(22px,3vw,34px)/1 var(--rx-head); letter-spacing:.02em; text-transform:uppercase; color:#fbf3e4; }
+.ff-brand small { display:inline-block; margin-left:10px; font-size:.55em; letter-spacing:.14em; color:#ffd59b; vertical-align:middle; border:1px solid rgba(255,213,155,.5); border-radius:99px; padding:4px 10px; }

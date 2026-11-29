@@ -121,9 +121,11 @@ export default function Finals() {
           </div>
         </div>
         <div className="sc-wrap ff-copy">
-          <span className="ff-kick">Enjoy finals · coffee on EFF</span>
+          <span className="ff-pres">Esther Funds Foundation presents</span>
+          <span className="ff-kick">the 2nd Annual</span>
+          <span className="ff-brand">Finals Fuel <small>Starbucks mass giveaway</small></span>
           <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
-          <p className="ff-sub">Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
+          <p className="ff-sub">{goal.toLocaleString()}+ college students around the country. Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
           <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
             <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span><em>{Math.max(0, goal - sent).toLocaleString()} cards left</em></div>
             <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
