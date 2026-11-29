@@ -131,3 +131,30 @@
 .ff-ticket b { font:700 22px/1.05 Caveat, cursive; color:#0e3b2c; }
 .ff-ticket span { font-size:13px; line-height:1.3; color:#5a3622; }
 .ff-ticket i { font-style:normal; font-weight:800; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:#2a6a4f; }
+
+/* the opening: presented by REACH by Esther Funds Foundation */
+html.ffo-on, html.ffo-on body { overflow:hidden; }
+.ffo { position:fixed; inset:0; z-index:9999; display:grid; place-items:center; text-align:center; padding:24px; cursor:pointer; color:#fbf3e4;
+  background:radial-gradient(70% 60% at 50% 55%, #134a37 0%, #082419 55%, #030d09 100%); transition:opacity 1.1s ease, transform 1.2s cubic-bezier(.7,0,.2,1); }
+.ffo.out { opacity:0; transform:translateY(-6%) scale(1.04); pointer-events:none; }
+.ffo-glow { position:absolute; inset:0; background:radial-gradient(30% 26% at 50% 58%, rgba(255,213,155,.0), transparent 70%); animation:ffo-bloom 6s ease forwards; }
+@keyframes ffo-bloom { 0%,50% { background:radial-gradient(30% 26% at 50% 58%, rgba(255,213,155,0), transparent 70%); } 75%,100% { background:radial-gradient(38% 32% at 50% 58%, rgba(255,213,155,.38), transparent 72%); } }
+.ffo-beans i { position:absolute; bottom:-40px; width:16px; height:24px; border-radius:50%; background:linear-gradient(135deg,#7a4a2c,#3d2213); opacity:.5; animation:ffo-rise 7s linear infinite; }
+@keyframes ffo-rise { to { transform:translateY(-115vh) rotate(260deg); } }
+.ffo-in { position:relative; display:grid; justify-items:center; gap:10px; }
+.ffo-in > * { opacity:0; animation:ffo-up .9s cubic-bezier(.2,.8,.2,1) forwards; }
+.ffo-brand { display:grid; gap:4px; animation-delay:.3s !important; }
+.ffo-brand b { font:900 clamp(30px,5vw,48px)/1 var(--rx-head); letter-spacing:.32em; padding-left:.32em; }
+.ffo-brand span { font-weight:700; font-size:clamp(12px,1.6vw,15px); letter-spacing:.3em; text-transform:uppercase; color:#cfe2d6; }
+.ffo-pres { font:700 clamp(28px,3.6vw,40px)/1 Caveat, cursive; color:#ffd59b; margin-top:10px; animation-delay:1.5s !important; }
+.ffo-annual { font:700 clamp(30px,4vw,46px)/1 Pacifico, cursive; color:#ffd59b; transform:rotate(-3deg); margin-top:18px; animation-delay:2.5s !important; }
+.ffo-title { position:relative; font:900 clamp(64px,14vw,190px)/.86 var(--rx-head); letter-spacing:-.04em; text-shadow:0 14px 60px rgba(0,0,0,.55); animation:ffo-title 1.4s cubic-bezier(.2,.8,.2,1) 3.3s forwards !important; }
+.ffo-title em { font:inherit; font-style:normal; color:#ffd59b; }
+@keyframes ffo-title { from { opacity:0; transform:scale(1.25); filter:blur(14px); letter-spacing:.1em; } to { opacity:1; transform:none; filter:none; letter-spacing:-.04em; } }
+.ffo-steam { position:absolute; left:50%; top:-90px; width:120px; height:90px; transform:translateX(-50%); }
+.ffo-steam i { position:absolute; bottom:0; width:16px; height:80px; border-left:4px solid rgba(255,255,255,.5); border-radius:50%; filter:blur(1px); opacity:0; animation:ff-steam 3s ease-in-out 3.8s infinite; }
+.ffo-steam i:nth-child(1) { left:20px; } .ffo-steam i:nth-child(2) { left:52px; animation-delay:4.6s; } .ffo-steam i:nth-child(3) { left:84px; animation-delay:5.4s; }
+.ffo-tag { font-weight:800; font-size:clamp(12px,1.6vw,16px); letter-spacing:.2em; text-transform:uppercase; color:#cfe2d6; margin-top:14px; animation-delay:4.5s !important; }
+@keyframes ffo-up { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:none; } }
+.ffo-skip { position:absolute; right:18px; bottom:18px; background:rgba(251,243,228,.12); color:#fbf3e4; border:1px solid rgba(251,243,228,.3); border-radius:99px; padding:9px 16px; font:inherit; font-weight:700; cursor:pointer; }
+@media (prefers-reduced-motion: reduce) { .ffo { display:none; } }

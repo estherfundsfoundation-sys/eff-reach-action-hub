@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { call, readPass, startCode, writePass, MYEFF, SignedOut } from "../myreach/pass";
 import { SiteTop, SiteFoot } from "../myreach/ui";
+import Opening from "./Opening";
 
 type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
 type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
@@ -106,6 +107,7 @@ export default function Finals() {
 
   return (
     <div className="sc ff">
+      <Opening />
       <SiteTop />
       <section className="ff-stage" aria-labelledby="ff-title">
         {video ? <video className="ff-video" src="/finals/hero.mp4" autoPlay muted loop playsInline aria-hidden="true" onError={() => setVideo(false)} /> : null}
