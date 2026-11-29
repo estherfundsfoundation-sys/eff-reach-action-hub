@@ -52,12 +52,13 @@ export async function upload(token: string, application: string, key: string, fi
 export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] } }
 /* A question with show_if appears only when another answer is one of the listed values. */
 export const shown = (q: Question, answers: Record<string, unknown>) => !q.show_if || (q.show_if.in || []).includes(String(answers[q.show_if.key] ?? ""));;
-export type DocReq = { key: string; label: string; required?: boolean; help?: string };
+export type DocReq = { key: string; label: string; required?: boolean; help?: string; required_when?: { key: string; in: string[] } };
 export type Program = {
   key: string; name: string; kind: string; summary: string; amount: string | null; who: string | null; audience: string;
   open: boolean; status: string; cycle: string | null; opens_at: string | null; closes_at: string | null; rolling: boolean;
   description?: string; questions?: Question[]; documents?: DocReq[];
   turnaround_hours?: number | null; max_award?: number | null; rubric?: Array<{ label: string; max: number; guide?: string }>; fund_left?: boolean | null;
+  review_weekday?: number | null; require_edu?: boolean;
 };
 export type App = {
   id: string; number: string; program: string; cycle: string; status: string; answers: Record<string, unknown>;

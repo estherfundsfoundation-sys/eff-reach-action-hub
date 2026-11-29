@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { shown, type App, type Program, type Question } from "../../myreach/pass";
+import { call, MYEFF, readPass, shown, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
 
 /* The EFF Emergency Grant, one small screen at a time (after Beam's emergency-aid flow:
    bybeam.co). The questions and their keys are the program's own (eff_programs.questions);
@@ -11,12 +11,13 @@ import { shown, type App, type Program, type Question } from "../../myreach/pass
    Apply.tsx autosaves every change and sends through eff_reach_application_submit. */
 
 const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }> = [
-  { key: "you", title: "Can you apply?", line: "Two quick questions first.", keys: ["us_enrolled", "undergrad"] },
-  { key: "school", title: "Your school", line: "So we know where you are.", keys: ["school", "state", "enrollment"] },
+  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["us_enrolled", "undergrad", "spring_enrolled", "ack_review"] },
+  { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
+  { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
-  { key: "bill", title: "The bill", line: "EFF pays the bill itself, never cash to you, so you don't have to front it.", keys: ["amount", "due_date", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "student_id", "store", "giftcard_email"] },
-  { key: "proof", title: "Proof", line: "A phone photo or a screenshot is fine.", keys: [] },
-  { key: "aid", title: "Money you've already tried", line: "So we know what's left. A parent's PLUS denial can open more federal loan money in your name: reach.estherfundsfoundation.org/aid-moves#plus-denied", keys: ["parent_plus", "plus_unsub", "tried"] },
+  { key: "bill", title: "How EFF pays it", line: "Bills are paid straight to the company. Groceries and gas are sent by Zelle in your own name.", keys: ["amount", "due_date", "zelle_name", "zelle_contact", "zelle_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
+  { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus the bill if this is a bill. A phone photo or screenshot is fine.", keys: [] },
+  { key: "aid", title: "Money you've already tried", line: "So we know what's left.", keys: ["parent_plus", "plus_unsub", "tried", "eff_before", "eff_before_what"] },
   { key: "more", title: "Anything else", line: "Optional, but it helps us help you.", keys: ["anything_else"] },
   { key: "send", title: "Check it and send", line: "Read it over once. Then it's on its way to a real person at EFF.", keys: ["truth"] },
 ];
@@ -38,19 +39,22 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const steps = GROUPS.map((g) => ({
     ...g,
     qs: g.key === "more" ? [...qs.filter((q) => g.keys.includes(q.key)), ...qs.filter((q) => !known.has(q.key))] : qs.filter((q) => g.keys.includes(q.key)),
-  })).filter((g) => g.key === "proof" ? (prog.documents || []).length > 0 : g.qs.length > 0);
+  })).filter((g) => g.key === "proof" ? (prog.documents || []).length > 0 : g.key === "edu" ? Boolean(prog.require_edu) : g.qs.length > 0);
 
   const [i, setI] = useState(0);
   const [warn, setWarn] = useState("");
   useEffect(() => { setWarn(""); }, [i]);
 
   const step = steps[Math.min(i, steps.length - 1)];
-  const docsMissing = (prog.documents || []).filter((d) => d.required && !app?.documents?.find((x) => x.key === d.key));
+  const needDoc = (d: DocReq) => d.required || (d.required_when ? shown({ key: d.key, label: d.label, kind: "doc", show_if: d.required_when }, answers) : false);
+  const docsMissing = (prog.documents || []).filter((d) => needDoc(d) && !app?.documents?.find((x) => x.key === d.key));
+  const [edu, setEdu] = useState<string | null>(null);
   const blocked = step.qs.find((q) => q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must);
 
   function next() {
     const miss = step.qs.filter((q) => q.required && !filled(q, answers[q.key]));
     if (miss.length) { setWarn(`Answer ${miss.length === 1 ? "this one" : "these"} to keep going: ${miss.map((q) => q.label.replace(/\?$/, "")).join("; ")}.`); return; }
+    if (step.key === "edu" && !edu) { setWarn("Confirm your college email to keep going."); return; }
     if (step.key === "proof" && docsMissing.length) { setWarn(`Add ${docsMissing.map((d) => d.label.toLowerCase()).join(" and ")} to keep going.`); return; }
     if (blocked) return;
     setI((n) => Math.min(n + 1, steps.length - 1));
@@ -74,6 +78,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         <h2>{step.title}</h2>
         <p className="em-line">{step.line}</p>
 
+        {step.key === "edu" ? <EduCheck onDone={setEdu} /> : null}
         {step.key === "proof" ? docs : step.qs.map((q) => (
           <div className="em-q" key={q.key}>
             <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
@@ -99,7 +104,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
               <div key={s.key}>
                 <dt>{s.title} <button type="button" className="em-edit" onClick={() => setI(n)}>Edit</button></dt>
                 <dd>
-                  {s.key === "proof"
+                  {s.key === "edu" ? (edu || "Not confirmed yet") : s.key === "proof"
                     ? (app?.documents || []).map((d) => d.name).join(", ") || "No files yet"
                     : s.qs.filter((q) => filled(q, answers[q.key])).map((q) => {
                         const v = answers[q.key];
@@ -127,6 +132,65 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   );
 }
 
+/* Confirm a college .edu email (the same check Finals Fuel uses: MyEFF's /api/finals/code emails a code to it,
+   eff_finals_code_verify checks it, eff_reach_edu_status reads it back). The personal email got the sign-in code. */
+function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
+  const [se, setSe] = useState("");
+  const [code, setCode] = useState("");
+  const [stage, setStage] = useState<"load" | "ask" | "code" | "done">("load");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const tok = () => readPass()?.token || "";
+  useEffect(() => {
+    call<{ verified: string | null; pending: string | null }>("eff_reach_edu_status", { p_token: tok() })
+      .then((s) => { if (s.verified) { setSe(s.verified); setStage("done"); onDone(s.verified); } else { if (s.pending) setSe(s.pending); setStage(s.pending ? "code" : "ask"); } })
+      .catch(() => setStage("ask"));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  async function send() {
+    setBusy(true); setMsg("");
+    try {
+      const r = await fetch(`${MYEFF}/api/finals/code`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok(), school_email: se.trim(), purpose: "grant" }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(d.error || "The code didn't send. Try again.");
+      setStage("code");
+    } catch (e) { setMsg(e instanceof Error ? e.message : "The code didn't send."); }
+    setBusy(false);
+  }
+  async function verify() {
+    setBusy(true); setMsg("");
+    try {
+      await call("eff_finals_code_verify", { p_token: tok(), p_school_email: se.trim(), p_code: code.trim() });
+      setStage("done"); onDone(se.trim().toLowerCase());
+    } catch (e) { setMsg(e instanceof Error ? e.message : "That code didn't work."); }
+    setBusy(false);
+  }
+  if (stage === "load") return <p className="sc-small">Checking…</p>;
+  if (stage === "done") return <p className="sc-note" style={{ fontWeight: 600 }}>✓ Confirmed: {se}</p>;
+  return (
+    <div className="em-q">
+      {stage === "ask" ? (<>
+        <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
+          <span style={{ fontWeight: 700 }}>Your college email (ends in .edu)</span>
+          <input type="email" inputMode="email" autoComplete="email" placeholder="you@yourcollege.edu" value={se} onChange={(e) => setSe(e.target.value)} />
+        </label>
+        <button type="button" className="sc-btn" disabled={busy || !/\.edu$/i.test(se.trim())} onClick={send}>{busy ? "Sending…" : "Send my code"}</button>
+      </>) : (<>
+        <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
+          <span style={{ fontWeight: 700 }}>Type the 6-digit code we sent to {se}</span>
+          <input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
+        </label>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" className="sc-btn" disabled={busy || code.length !== 6} onClick={verify}>{busy ? "Checking…" : "Confirm"}</button>
+          <button type="button" className="sc-btn ghost" disabled={busy} onClick={() => { setCode(""); setStage("ask"); }}>Use a different email or resend</button>
+        </div>
+        <p className="sc-small">Check your college inbox and its junk folder. It can take a few minutes.</p>
+      </>)}
+      {msg ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{msg}</p> : null}
+      <p className="sc-small">No code after 10 minutes, or your school doesn&rsquo;t give you a .edu email? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
+    </div>
+  );
+}
+
 /* Where the request is, Beam-style: four stops, lit as it moves. */
 export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: string | null }) {
   const paid = (app.payments || []).length > 0;
@@ -134,8 +198,8 @@ export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: 
   const stops = [
     { t: "Sent", s: app.submitted_at ? new Date(app.submitted_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "" },
     { t: app.status === "more_info" ? "EFF needs something" : "Being read", s: app.status === "more_info" ? "Add it below and send again" : "A real person at EFF" },
-    { t: app.status === "not_selected" ? "Decided" : "Approved", s: app.status === "not_selected" ? "Not this time" : app.award_amount ? `$${Number(app.award_amount).toLocaleString()}` : prog.turnaround_hours ? `Within ${prog.turnaround_hours} weekday hours` : "" },
-    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : "Straight to the bill" },
+    { t: app.status === "not_selected" ? "Decided" : "Approved", s: app.status === "not_selected" ? "Not this time" : app.award_amount ? `$${Number(app.award_amount).toLocaleString()}` : prog.review_weekday != null ? "Reviewed every Thursday" : prog.turnaround_hours ? `Within ${prog.turnaround_hours} weekday hours` : "" },
+    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "To the company, or Zelle for groceries and gas" : "Straight to the bill" },
   ];
   if (stop === 0 || app.status === "withdrawn") return null;
   return (

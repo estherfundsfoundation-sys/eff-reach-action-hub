@@ -173,22 +173,35 @@ export default function Apply({ programKey }: { programKey: string }) {
           <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
           {prog.who ? <p className="sc-chip" style={{ display: "inline-block" }}>{prog.who}</p> : null}
           {prog.audience === "members" ? <p className="sc-note">For EFF members. Sign in with the email you joined EFF with.</p> : null}
-          {prog.kind === "emergency" ? (
+          {prog.kind === "emergency" && prog.review_weekday != null ? (<>
+            <div className="ap-promise">
+              <div><b>Reviewed every Thursday</b><span>Send it by Wednesday night. You&rsquo;ll hear from us by Friday.</span></div>
+              {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. Never a loan.</span></div> : null}
+              <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
+              <div><b>No GPA required</b><span>Undergraduates enrolled for Spring 2027</span></div>
+            </div>
+            <ol className="ap-steps">
+              <li><b>Confirm you&rsquo;re a student</b><span>A code to your personal email signs you in, and a code to your college .edu email confirms you&rsquo;re enrolled.</span></li>
+              <li><b>Tell us what happened</b><span>In your own words, with what you need and how much.</span></li>
+              <li><b>Upload proof</b><span>Your Spring 2027 class schedule, your transcript, and the bill if this is a bill.</span></li>
+              <li><b>EFF reviews it Thursday</b><span>A real person reads every request. You&rsquo;ll hear from us by Friday 5 PM ET.</span></li>
+              <li><b>We pay it</b><span>Bills go straight to the company. Groceries and gas are sent by Zelle in your own name.</span></li>
+            </ol>
+            <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
+          </>) : prog.kind === "emergency" ? (<>
             <div className="ap-promise">
               {prog.turnaround_hours ? <div><b>{prog.turnaround_hours} hours</b><span>to a decision (weekdays). Never a loan.</span></div> : null}
               {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student</span></div> : null}
               <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
               <div><b>Paid to the bill</b><span>so you don&rsquo;t front it</span></div>
             </div>
-          ) : null}
-          {prog.kind === "emergency" ? (
             <ol className="ap-steps">
               <li><b>Tell us what happened</b><span>In your own words. A few sentences is enough.</span></li>
               <li><b>Upload proof</b><span>The bill, estimate or notice, and proof you&rsquo;re enrolled. A phone photo is fine.</span></li>
               <li><b>EFF decides{prog.turnaround_hours ? ` within ${prog.turnaround_hours} weekday hours` : ""}</b><span>A real person at EFF reads every request. The clock pauses on Saturday and Sunday.</span></li>
               <li><b>We pay it</b><span>Straight to your landlord, the shop, the utility or your school when we can.</span></li>
             </ol>
-          ) : null}
+          </>) : null}
           {prog.description ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
           {prog.rubric && prog.rubric.length ? (
             <section className="ap-rubric">
