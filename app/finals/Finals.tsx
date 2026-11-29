@@ -12,6 +12,7 @@ import { useCallback, useEffect, useState } from "react";
 import { call, readPass, startCode, writePass, MYEFF, SignedOut } from "../myreach/pass";
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import Opening from "./Opening";
+import { readSchedule } from "./readSchedule";
 
 type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
 type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
@@ -42,6 +43,7 @@ export default function Finals() {
   const [file, setFile] = useState<File | null>(null);
   const [truth, setTruth] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
   const [err, setErr] = useState("");
   const [video, setVideo] = useState(true);
   const [wall, setWall] = useState<WallRow[]>([]);
@@ -84,16 +86,19 @@ export default function Finals() {
     await call("eff_finals_code_verify", { p_token: token(), p_school_email: se.trim(), p_code: code.trim() }); setCode(""); await load(); setStep("form");
   }); };
   const submit = (e: React.FormEvent) => { e.preventDefault(); run(async () => {
-    if (!truth) throw new Error("Please confirm this is your real schedule.");
-    if (!file && !me?.app?.has_proof) throw new Error("Upload your finals or class schedule.");
+    if (!truth) throw new Error("Please confirm you're enrolled this Fall 2026 and this is your real schedule.");
+    if (!file && !me?.app?.has_proof) throw new Error("Upload your Fall 2026 finals or class schedule.");
     let proof_path = "";
+    let proof_text: string | null = null;
     if (file) {
+      setReading(true);
+      try { proof_text = await readSchedule(file); } finally { setReading(false); }
       const u = await post<{ path: string; url: string }>("/api/finals/upload", { token: token(), name: file.name, type: file.type, size: file.size });
       const put = await fetch(u.url, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "true" }, body: file });
       if (!put.ok) throw new Error("Your schedule didn't finish uploading. Check your connection and try again.");
       proof_path = u.path;
     }
-    await call("eff_finals_submit", { p_token: token(), p: { ...f, proof_path, proof_name: file?.name || "", wall: onWall } });
+    await call("eff_finals_submit", { p_token: token(), p: { ...f, proof_path, proof_name: file?.name || "", wall: onWall, ...(proof_text !== null ? { proof_text, proof_read: true } : {}) } });
     knock(); await load(); setStep("done"); window.scrollTo({ top: 0, behavior: "smooth" });
   }); };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -225,15 +230,15 @@ export default function Finals() {
                 </div>
                 <div className="ff-drop">
                   <b>Your finals or class schedule</b>
-                  <p className="sc-small">A screenshot of your finals schedule, or your class schedule for this semester, from your student portal. It should show your name or college and this term. Black out your student ID number if you like. We remove it as soon as we&rsquo;ve looked.</p>
+                  <p className="sc-small">Your <b>Fall 2026</b> finals schedule or class schedule from your student portal, as a PDF or a clear screenshot (PNG or JPG). It needs to show <b>your name</b> and <b>Fall 2026</b>, so we know you&rsquo;re enrolled now and not an alum. Black out your student ID number if you like. We read it on your phone to check those two things, and remove the file soon after.</p>
                   {me.app?.has_proof && !file ? <p className="ff-ok">We have the schedule you sent. Upload a new one only if EFF asked.</p> : null}
                   <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
                 </div>
                 <label className="sc-field"><span>Anything you want us to know? (optional)</span><textarea rows={2} maxLength={600} value={f.note || ""} onChange={set("note")} placeholder="Which final are you most nervous about?" /></label>
                 <label className="ff-check"><input type="checkbox" checked={onWall} onChange={(e) => setOnWall(e.target.checked)} /><span>Put me on the Finals Fuel wall: my first name, last initial and college. (Optional, and never your email or anything else.)</span></label>
-                <label className="ff-check"><input type="checkbox" checked={truth} onChange={(e) => setTruth(e.target.checked)} /><span>This is my real schedule, I&rsquo;m a college student, and I&rsquo;m applying once.</span></label>
+                <label className="ff-check"><input type="checkbox" checked={truth} onChange={(e) => setTruth(e.target.checked)} /><span>I&rsquo;m enrolled in college this Fall 2026, this is my real schedule, and I&rsquo;m applying once.</span></label>
                 {err ? <p className="ff-err">{err}</p> : null}
-                <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : app?.status === "more_info" ? "Send my update" : "Send for my coffee"}</button></div>
+                <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{reading ? "Reading your schedule…" : busy ? "Sending…" : app?.status === "more_info" ? "Send my update" : "Send for my coffee"}</button></div>
               </form>
             ) : app ? (
               <div className="ff-done">
