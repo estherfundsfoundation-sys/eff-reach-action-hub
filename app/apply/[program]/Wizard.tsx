@@ -54,6 +54,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   function next() {
     const miss = step.qs.filter((q) => q.required && !filled(q, answers[q.key]));
     if (miss.length) { setWarn(`Answer ${miss.length === 1 ? "this one" : "these"} to keep going: ${miss.map((q) => q.label.replace(/\?$/, "")).join("; ")}.`); return; }
+    if (overCat) { setWarn(`For this kind of help the most EFF can give is $${catCap}. Ask for up to $${catCap}.`); return; }
     if (step.key === "edu" && !edu) { setWarn("Confirm your college email to keep going."); return; }
     if (step.key === "proof" && docsMissing.length) { setWarn(`Add ${docsMissing.map((d) => d.label.toLowerCase()).join(" and ")} to keep going.`); return; }
     if (blocked) return;
@@ -62,7 +63,10 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   }
 
   const amt = Number(String(answers.amount ?? "").replace(/[^0-9.]/g, ""));
-  const over = step.key === "bill" && prog.max_award && amt > Number(prog.max_award);
+  /* Each category carries its own limit in its label, e.g. "Groceries (up to $150)". */
+  const catCap = Number((String(answers.category ?? "").match(/up to \$(\d+)/) || [])[1] || 0);
+  const overCat = step.key === "bill" && catCap > 0 && amt > catCap;
+  const over = step.key === "bill" && prog.max_award && amt > Number(prog.max_award) && !overCat;
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
@@ -96,6 +100,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
           </div>
         ))}
 
+        {overCat ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>For this kind of help the most EFF can give is ${catCap}. Ask for up to ${catCap}.</p> : null}
         {over ? <p className="sc-note">EFF can give up to <b>${Number(prog.max_award).toLocaleString()}</b> right now. You can still ask; if it&rsquo;s more, tell us in &ldquo;Anything else&rdquo; how the rest will be covered.</p> : null}
 
         {step.key === "send" ? (
