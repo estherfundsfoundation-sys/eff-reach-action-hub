@@ -14,7 +14,8 @@ import { SiteTop, SiteFoot } from "../myreach/ui";
 
 type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
 type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
-  classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean };
+  classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean; wall?: boolean };
+type WallRow = { name: string; school: string; state: string | null; at: string };
 type Me = { email: string; public: Pub; verified: string | null; app: App | null };
 
 const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","PR","VI","GU"];
@@ -42,6 +43,8 @@ export default function Finals() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [video, setVideo] = useState(true);
+  const [wall, setWall] = useState<WallRow[]>([]);
+  const [onWall, setOnWall] = useState(true);
   useEffect(() => {
     const els = document.querySelectorAll(".ff-reveal");
     if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
@@ -52,6 +55,7 @@ export default function Finals() {
 
   const load = useCallback(async () => {
     try { setPub(await call<Pub>("eff_finals_public", {})); } catch { /* shows loading copy */ }
+    call<WallRow[]>("eff_finals_wall", {}).then(setWall).catch(() => {});
     const p = readPass(); if (!p) { setMe(null); return; }
     try {
       const m = await call<Me>("eff_finals_me", { p_token: p.token });
@@ -59,6 +63,7 @@ export default function Finals() {
       if (m.app && m.app.status !== "more_info") setStep("done");
       else if (m.app || m.verified) {
         setStep("form");
+        if (m.app) setOnWall(m.app.wall !== false);
         if (m.app) setF({ first_name: m.app.first_name, last_name: m.app.last_name, school: m.app.school, state: m.app.state || "", classification: m.app.classification || "", finals_start: m.app.finals_start || "", note: m.app.note || "" });
       } else setStep("school");
     } catch (e) { if (e instanceof SignedOut) setMe(null); }
@@ -87,7 +92,7 @@ export default function Finals() {
       if (!put.ok) throw new Error("Your schedule didn't finish uploading. Check your connection and try again.");
       proof_path = u.path;
     }
-    await call("eff_finals_submit", { p_token: token(), p: { ...f, proof_path, proof_name: file?.name || "" } });
+    await call("eff_finals_submit", { p_token: token(), p: { ...f, proof_path, proof_name: file?.name || "", wall: onWall } });
     knock(); await load(); setStep("done"); window.scrollTo({ top: 0, behavior: "smooth" });
   }); };
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
@@ -223,6 +228,7 @@ export default function Finals() {
                   <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
                 </div>
                 <label className="sc-field"><span>Anything you want us to know? (optional)</span><textarea rows={2} maxLength={600} value={f.note || ""} onChange={set("note")} placeholder="Which final are you most nervous about?" /></label>
+                <label className="ff-check"><input type="checkbox" checked={onWall} onChange={(e) => setOnWall(e.target.checked)} /><span>Put me on the Finals Fuel wall: my first name, last initial and college. (Optional, and never your email or anything else.)</span></label>
                 <label className="ff-check"><input type="checkbox" checked={truth} onChange={(e) => setTruth(e.target.checked)} /><span>This is my real schedule, I&rsquo;m a college student, and I&rsquo;m applying once.</span></label>
                 {err ? <p className="ff-err">{err}</p> : null}
                 <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : app?.status === "more_info" ? "Send my update" : "Send for my coffee"}</button></div>
@@ -246,6 +252,20 @@ export default function Finals() {
             ) : null}
           </section>
         )}
+
+        {wall.length ? (
+          <section className="ff-wall" aria-labelledby="ff-wall-h">
+            <h2 id="ff-wall-h">Fueled by EFF ☕</h2>
+            <p className="sc-small">College students across the country who got their Finals Fuel. Go get &rsquo;em.</p>
+            <div className="ff-wallgrid">
+              {wall.map((w, i) => (
+                <div key={i} className="ff-ticket" style={{ ["--r" as string]: `${((i * 37) % 7) - 3}deg` } as React.CSSProperties}>
+                  <b>{w.name}</b><span>{w.school}{w.state ? `, ${w.state}` : ""}</span><i>☕ fueled</i>
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null}
 
         <section className="ff-tips" aria-labelledby="ff-tips-h">
           <h2 id="ff-tips-h">Finals in 60 seconds</h2>
