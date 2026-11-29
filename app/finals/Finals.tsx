@@ -19,7 +19,7 @@ type Pub = { open: boolean; goal: number; sent: number; value_cents: number | nu
 type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
   classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean; wall?: boolean };
 type WallRow = { name: string; school: string; state: string | null; at: string };
-type Me = { email: string; public: Pub; verified: string | null; app: App | null };
+type Me = { email: string; public: Pub; verified: string | null; pending?: string | null; app: App | null };
 
 const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","PR","VI","GU"];
 const YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate student", "Community college", "Other"];
@@ -69,7 +69,7 @@ export default function Finals() {
         setStep("form");
         if (m.app) setOnWall(m.app.wall !== false);
         if (m.app) setF({ first_name: m.app.first_name, last_name: m.app.last_name, school: m.app.school, state: m.app.state || "", classification: m.app.classification || "", finals_start: m.app.finals_start || "", note: m.app.note || "" });
-      } else setStep("school");
+      } else if (m.pending) { setSe(m.pending); setStep("schoolcode"); } else setStep("school");
     } catch (e) { if (e instanceof SignedOut) setMe(null); }
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -203,6 +203,7 @@ export default function Finals() {
                   {err ? <p className="ff-err">{err}</p> : null}
                   <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Checking…" : "Confirm"}</button>
                     <button type="button" className="sc-btn ghost sm" onClick={() => setStep("school")}>Change college email</button></div>
+                  <p className="ff-skip">Code not coming? Some college email systems hold outside messages. <button type="button" className="ff-link" onClick={() => { setErr(""); setStep("form"); }}>Skip it and upload your schedule</button>. Your schedule is how we&rsquo;ll know you&rsquo;re a student.</p>
                 </form>
               ) : (
                 <form onSubmit={schoolCode}>
@@ -218,7 +219,7 @@ export default function Finals() {
               <form onSubmit={submit}>
                 <h2>{app?.status === "more_info" ? "Update your application" : "Show us finals are coming"}</h2>
                 {app?.status === "more_info" && app.decision_note ? <p className="ff-note"><b>EFF asked:</b> {app.decision_note}</p> : null}
-                <p className="ff-ok">✓ {me.verified || app?.school_email} confirmed</p>
+                <p className="ff-ok">{me.verified ? <>✓ {me.verified} confirmed</> : <>College email: {app?.school_email || se || me.pending}</>}</p>
                 <div className="ff-row">
                   <label className="sc-field"><span>First name</span><input required autoComplete="given-name" value={f.first_name || ""} onChange={set("first_name")} /></label>
                   <label className="sc-field"><span>Last name</span><input required autoComplete="family-name" value={f.last_name || ""} onChange={set("last_name")} /></label>

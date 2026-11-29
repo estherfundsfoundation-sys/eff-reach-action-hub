@@ -181,3 +181,4 @@ html.ffo-on, html.ffo-on body { overflow:hidden; }
 .ff-imp-states span { background:rgba(251,243,228,.12); border-radius:99px; padding:6px 12px; font-size:14px; }
 .ff-imp .sc-small { color:#cfe0d5; margin-top:16px; }
 .ff-imp .sc-small a { color:#ffd59b; }
+.ff-skip { margin-top:14px; font-size:14px; line-height:1.5; opacity:.92; }
