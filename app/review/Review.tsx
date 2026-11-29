@@ -398,10 +398,11 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
           <p className="tiny">{p.max_award_cents != null ? `Most per student: ${money(p.max_award_cents)}. ` : ""}{p.fund_left_cents != null ? `Left in the fund: ${money(p.fund_left_cents)}. ` : ""}{p.fund_left_cents != null && Number(dec.amount) > 0 ? `After this award: ${money(p.fund_left_cents - Math.round(Number(dec.amount) * 100))}. ` : ""}EFF National pays every award, to the vendor when it can.</p>
           <div className="rv-btns">
             <button className="btn o sm" disabled={busy} onClick={() => decide("reviewing")}>Mark reviewing</button>
-            <button className="btn o sm" disabled={busy} onClick={() => decide("more_info")}>Ask for more</button>
-            <button className="btn p sm" disabled={busy} onClick={() => decide("awarded")}>Award</button>
-            <button className="btn o sm" disabled={busy} onClick={() => decide("not_selected")}>Not this time</button>
+            <button className="btn p sm" disabled={busy} onClick={() => decide("awarded")}>{p.kind === "emergency" ? "Approve" : "Award"}</button>
+            <button className="btn o sm" disabled={busy} onClick={() => decide("not_selected")}>{p.kind === "emergency" ? "Not right now (refer)" : "Not this time"}</button>
+            <button className="btn o sm" disabled={busy} onClick={() => decide("more_info")}>{p.kind === "emergency" ? "Need more information" : "Ask for more"}</button>
           </div>
+          {p.kind === "emergency" ? <p className="tiny">Approve tells her how she&rsquo;ll be paid (Zelle for groceries and gas, straight to the company for bills). Not right now sends your note, help she can reach today, and the date she can apply again (3 weeks). Need more information asks for what you write and lets her upload it.</p> : null}
         </section>
       ) : null}
       {!open ? <section className="card"><p>{a.status === "awarded" ? `Awarded ${a.award_amount ? `$${a.award_amount}` : ""}` : "Not selected"} on {when(a.decided_at)}.</p>{a.decision_note ? <p className="tiny">Told the student: &ldquo;{a.decision_note}&rdquo;</p> : null}</section> : null}

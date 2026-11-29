@@ -158,6 +158,36 @@ export default function Apply({ programKey }: { programKey: string }) {
                 </section>
   );
   const emergency = prog.kind === "emergency";
+  /* Not approved: a new request opens 21 days after the decision (the server checks the date too). */
+  const reapplyAt = app?.status === "not_selected" && app.decided_at ? new Date(new Date(app.decided_at).getTime() + 21 * 86400000) : null;
+  const canReapply = emergency && reapplyAt && Date.now() >= reapplyAt.getTime() && prog.open;
+  async function reapply() {
+    setErr(""); setState("saving");
+    const a = await save({});
+    if (a) { setApp(a); setAnswers({}); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
+  /* After she sends it, while EFF is reading: more files that support her case. */
+  const supportDocs = (prog.documents || []).filter((d) => d.key.startsWith("extra"));
+  const supportBox = emergency && app && ["submitted", "reviewing"].includes(app.status) && supportDocs.length ? (
+    <section className="sc-step">
+      <h2>Add more to support your case</h2>
+      <p className="sc-small" style={{ marginTop: 0 }}>A notice, letter, screenshot, receipt or message. EFF sees it with your request. Never upload your Social Security card or bank details.</p>
+      {supportDocs.map((d) => {
+        const have = app.documents?.find((x) => x.key === d.key);
+        return (
+          <div key={d.key} style={{ padding: "12px 0", borderTop: "1px solid var(--b)" }}>
+            <b>{d.label}</b>
+            {have ? <p style={{ margin: "6px 0" }}>✓ {have.name}</p> : null}
+            <label className="sc-btn ghost sm" style={{ marginTop: 6 }}>
+              {upBusy === d.key ? "Uploading…" : have ? "Replace file" : "Choose file"}
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*" style={{ display: "none" }} disabled={Boolean(upBusy)} onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(d.key, f); e.target.value = ""; }} />
+            </label>
+          </div>
+        );
+      })}
+      {err ? <p className="sc-note" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
+    </section>
+  ) : null;
   const open = prog.open || invite === "mine";
   const w0 = app ? STATUS_WORDS[app.status] : null;
   const w = w0 && prog.kind === "emergency" && app?.status === "awarded" ? { ...w0, label: "Approved", line: "EFF approved your request. You'll get an email the moment it's paid." } : w0;
@@ -219,6 +249,9 @@ export default function Apply({ programKey }: { programKey: string }) {
               {emergency ? <Tracker app={app} prog={prog} clock={["submitted", "reviewing"].includes(app.status) ? decideBy(app.due_by) : null} /> : ["submitted", "reviewing"].includes(app.status) && decideBy(app.due_by) ? <p className="ap-clock">{decideBy(app.due_by)}</p> : null}
               {app.more_info ? <p className="sc-note"><b>EFF asked:</b> {app.more_info}</p> : null}
               {app.decision_note ? <p className="sc-note">{app.decision_note}</p> : null}
+              {emergency && reapplyAt ? (canReapply
+                ? <p style={{ margin: "12px 0 0" }}><button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>Start a new request</button></p>
+                : <p className="sc-small" style={{ margin: "10px 0 0" }}>You can send a new request starting {reapplyAt.toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" })}{prog.open ? "" : ", while the grant is open"}. Until then, <Link href="/emergency">REACH Emergency</Link> can help with what you&rsquo;re facing.</p>) : null}
               {app.status === "awarded" && app.award_amount ? <p style={{ margin: "8px 0 0" }}><b>${Number(app.award_amount).toLocaleString()}</b> approved.</p> : null}
               {app.payments && app.payments.length ? <ul className="ap-paid">{app.payments.map((x, i) => <li key={i}>EFF paid <b>${Number(x.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> to {x.to} on {new Date(x.on + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}</li>)}</ul> : null}
               {app.checkins?.filter((c) => c.code).map((c) => <p key={c.day} style={{ margin: "10px 0 0" }}><Link className="sc-btn sm" href={`/checkin/${c.code}`}>Answer your {c.day}-day check-in</Link></p>)}
@@ -264,6 +297,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               ) : <p className="sc-note">Sent. You can follow it on <Link href="/account">My REACH</Link>.</p>}
             </form>
           ) : null}
+          {supportBox}
           {emergency && app && ["submitted", "reviewing", "more_info"].includes(app.status) ? <WhileYouWait /> : null}
         </article>
       </div>
