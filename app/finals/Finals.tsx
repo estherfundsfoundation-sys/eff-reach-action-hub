@@ -96,20 +96,35 @@ export default function Finals() {
       <SiteTop />
       <section className="ff-stage" aria-labelledby="ff-title">
         <div className="ff-glow" aria-hidden="true" />
-        <div className="ff-cup" aria-hidden="true">
-          <span className="ff-steam s1" /><span className="ff-steam s2" /><span className="ff-steam s3" />
-          <div className="ff-lid" /><div className="ff-body"><div className="ff-sleeve"><b>FINALS</b><small>FUEL</small></div></div>
+        <div className="ff-beans" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i, left: `${(i * 7.1 + 2) % 98}%`, top: `${(i * 37) % 88 + 5}%` } as React.CSSProperties} />)}</div>
+        <svg className="ff-leaf l1" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 196C20 150 6 96 22 52 34 20 52 6 60 2c8 4 26 18 38 50 16 44 2 98-38 144Z" /><path d="M60 196V12M60 60l-26-20M60 90l-32-18M60 120l-30-14M60 60l26-20M60 90l32-18M60 120l30-14" /></svg>
+        <svg className="ff-leaf l2" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 196C20 150 6 96 22 52 34 20 52 6 60 2c8 4 26 18 38 50 16 44 2 98-38 144Z" /><path d="M60 196V12M60 60l-26-20M60 90l-32-18M60 120l-30-14M60 60l26-20M60 90l32-18M60 120l30-14" /></svg>
+        <div className="ff-cupwrap" aria-hidden="true">
+          <div className="ff-sticker"><svg viewBox="0 0 200 200"><defs><path id="ffc" d="M100,100 m-74,0 a74,74 0 1,1 148,0 a74,74 0 1,1 -148,0" /></defs><text><textPath href="#ffc">ENJOY FINALS ✦ ENJOY FINALS ✦ ENJOY FINALS ✦ </textPath></text></svg><b>☕</b></div>
+          <div className="ff-cup">
+            <span className="ff-steam s1" /><span className="ff-steam s2" /><span className="ff-steam s3" />
+            <div className="ff-lid" />
+            <div className="ff-body">
+              <span className="ff-name">you ✓</span>
+              <div className="ff-sleeve"><b>FINALS</b><small>FUEL</small></div>
+              <span className="ff-mark">extra shot of faith</span>
+            </div>
+          </div>
         </div>
         <div className="sc-wrap ff-copy">
-          <span className="ff-kick">Finals Fuel · free · for college students</span>
+          <span className="ff-kick">Enjoy finals · coffee on EFF</span>
           <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
-          <p className="ff-sub">Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Study hard. Finish strong.</p>
+          <p className="ff-sub">Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
           <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
             <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span></div>
             <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
           </div>
-          {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">Get my coffee</a> : null}
+          {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">Get my coffee ☕</a> : null}
         </div>
+        <figure className="ff-verse">
+          <blockquote>&ldquo;They shall run, and not be weary; and they shall walk, and not faint.&rdquo;</blockquote>
+          <figcaption>Isaiah 40:31</figcaption>
+        </figure>
       </section>
 
       <main className="sc-wrap ff-main">
@@ -209,6 +224,11 @@ export default function Finals() {
             ) : null}
           </section>
         )}
+
+        <section className="ff-scripture" aria-label="Scripture">
+          <p>&ldquo;But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.&rdquo;</p>
+          <span>Isaiah 40:31 · KJV</span>
+        </section>
 
         <section className="ff-while">
           <h2>More for finals week</h2>
