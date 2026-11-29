@@ -97,3 +97,25 @@
 .ff-doors a { display:grid; gap:4px; text-decoration:none; color:inherit; background:var(--s); border:1px solid var(--b); border-radius:16px; padding:14px; }
 .ff-doors a b { color:var(--p); }
 .ff-doors a span { font-size:14px; color:var(--i2); }
+
+/* the upgrade: hero video (Luma), cards left, the story, finals in 60 seconds */
+.ff-video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:.38; z-index:0; mix-blend-mode:screen; }
+@media (prefers-reduced-motion: reduce) { .ff-video { display:none; } }
+.ff-meter-top em { margin-left:auto; font-style:normal; font-weight:800; font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:#0e3b2c; background:#ffd59b; border-radius:99px; padding:4px 10px; white-space:nowrap; }
+.ff-story { background:#0b2a1f; color:#fbf3e4; padding:clamp(60px,10vw,120px) 20px; text-align:center; display:grid; gap:18px; justify-items:center; }
+.ff-story p { margin:0; font:700 clamp(22px,3.4vw,38px)/1.2 var(--rx-head); color:#cfe2d6; max-width:22ch; }
+.ff-story p b { color:#ffd59b; }
+.ff-big2 { margin:18px 0 6px; font:900 clamp(40px,7vw,88px)/.95 var(--rx-head); letter-spacing:-.04em; color:#fbf3e4; max-width:12ch; }
+.ff-big2 em { font:inherit; font-style:normal; color:#ffd59b; }
+.ff-gal { margin:10px 0 0; max-width:560px; }
+.ff-gal blockquote { margin:0; font:700 clamp(24px,3vw,34px)/1.2 Caveat, cursive; color:#fbf3e4; }
+.ff-gal figcaption { margin-top:8px; font-weight:800; font-size:12px; letter-spacing:.16em; text-transform:uppercase; color:#ffd59b; }
+.ff-reveal { opacity:0; transform:translateY(22px); transition:opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); }
+.ff-reveal.in { opacity:1; transform:none; }
+@media (prefers-reduced-motion: reduce) { .ff-reveal { opacity:1; transform:none; transition:none; } }
+.ff-tips h2 { margin:6px 0 12px; }
+.ff-tipgrid { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; }
+.ff-tipgrid article { background:var(--s); border:1px solid var(--b); border-radius:18px; padding:16px; display:grid; gap:6px; align-content:start; }
+.ff-tipgrid span { font-size:28px; }
+.ff-tipgrid b { font-size:17px; color:var(--p); }
+.ff-tipgrid p { margin:0; font-size:15px; line-height:1.5; color:var(--i2); }

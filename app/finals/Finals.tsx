@@ -41,6 +41,14 @@ export default function Finals() {
   const [truth, setTruth] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [video, setVideo] = useState(true);
+  useEffect(() => {
+    const els = document.querySelectorAll(".ff-reveal");
+    if (!("IntersectionObserver" in window)) { els.forEach((e) => e.classList.add("in")); return; }
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.35 });
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
+  }, []);
 
   const load = useCallback(async () => {
     try { setPub(await call<Pub>("eff_finals_public", {})); } catch { /* shows loading copy */ }
@@ -95,6 +103,7 @@ export default function Finals() {
     <div className="sc ff">
       <SiteTop />
       <section className="ff-stage" aria-labelledby="ff-title">
+        {video ? <video className="ff-video" src="/finals/hero.mp4" autoPlay muted loop playsInline aria-hidden="true" onError={() => setVideo(false)} /> : null}
         <div className="ff-glow" aria-hidden="true" />
         <div className="ff-beans" aria-hidden="true">{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ["--i" as string]: i, left: `${(i * 7.1 + 2) % 98}%`, top: `${(i * 37) % 88 + 5}%` } as React.CSSProperties} />)}</div>
         <svg className="ff-leaf l1" viewBox="0 0 120 200" aria-hidden="true"><path d="M60 196C20 150 6 96 22 52 34 20 52 6 60 2c8 4 26 18 38 50 16 44 2 98-38 144Z" /><path d="M60 196V12M60 60l-26-20M60 90l-32-18M60 120l-30-14M60 60l26-20M60 90l32-18M60 120l30-14" /></svg>
@@ -116,7 +125,7 @@ export default function Finals() {
           <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
           <p className="ff-sub">Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
           <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
-            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span></div>
+            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span><em>{Math.max(0, goal - sent).toLocaleString()} cards left</em></div>
             <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
           </div>
           {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">Get my coffee ☕</a> : null}
@@ -124,6 +133,17 @@ export default function Finals() {
         <figure className="ff-verse">
           <blockquote>&ldquo;They shall run, and not be weary; and they shall walk, and not faint.&rdquo;</blockquote>
           <figcaption>Isaiah 40:31</figcaption>
+        </figure>
+      </section>
+
+      <section className="ff-story" aria-label="You've come too far">
+        <p className="ff-reveal">Every late night.</p>
+        <p className="ff-reveal">Every page you almost didn&rsquo;t read.</p>
+        <p className="ff-reveal">Every time you thought about quitting, <b>and didn&rsquo;t.</b></p>
+        <h2 className="ff-reveal ff-big2">You&rsquo;ve come too far <em>to stop now.</em></h2>
+        <figure className="ff-reveal ff-gal">
+          <blockquote>&ldquo;And let us not be weary in well doing: for in due season we shall reap, if we faint not.&rdquo;</blockquote>
+          <figcaption>Galatians 6:9</figcaption>
         </figure>
       </section>
 
@@ -224,6 +244,17 @@ export default function Finals() {
             ) : null}
           </section>
         )}
+
+        <section className="ff-tips" aria-labelledby="ff-tips-h">
+          <h2 id="ff-tips-h">Finals in 60 seconds</h2>
+          <div className="ff-tipgrid">
+            <article className="ff-reveal"><span>🌙</span><b>Sleep beats cramming.</b><p>Your brain saves what you studied while you sleep. Six hours tonight is worth more than an all-nighter.</p></article>
+            <article className="ff-reveal"><span>⏱️</span><b>25 on, 5 off.</b><p>Study hard for 25 minutes, then stand up for 5. Four rounds, then take a real break.</p></article>
+            <article className="ff-reveal"><span>🥪</span><b>Eat something real.</b><p>Coffee is fuel, not food. Pair it with something that will carry you through the exam.</p></article>
+            <article className="ff-reveal"><span>✉️</span><b>Talk to your professor early.</b><p>Sick, behind or overwhelmed? Ask before the exam, not after. Most professors want to help.</p></article>
+            <article className="ff-reveal"><span>💜</span><b>Breathe. You&rsquo;re not alone.</b><p>If it gets too heavy, call or text <a href="tel:988">988</a> any time. Asking for help is part of finishing.</p></article>
+          </div>
+        </section>
 
         <section className="ff-scripture" aria-label="Scripture">
           <p>&ldquo;But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.&rdquo;</p>
