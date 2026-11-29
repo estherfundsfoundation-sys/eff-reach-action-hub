@@ -1,0 +1,227 @@
+"use client";
+
+/* Finals Fuel (29 Nov 2026, Shayna: a Starbucks giveaway for fall finals, "once i verify they are a college student and
+   their final exam schedule ... i press approve and send it", goal 1,000 college students from all over the country).
+   1. Sign in with My REACH (an email and a 6-digit code; not EFF membership).
+   2. Confirm a college email: MyEFF's /api/finals/code emails a code to the .edu address; eff_finals_code_verify checks it.
+   3. Upload a finals or class schedule (MyEFF /api/finals/upload gives a one-time private upload link) and apply
+      (eff_finals_submit). A person at EFF reads it, and the card arrives by email (eff_finals_decide in MyEFF).
+   The schedule is removed the moment EFF decides. Nothing here is a purchase, and EFF never asks students to pay. */
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { call, readPass, startCode, writePass, MYEFF, SignedOut } from "../myreach/pass";
+import { SiteTop, SiteFoot } from "../myreach/ui";
+
+type Pub = { open: boolean; goal: number; sent: number; value_cents: number | null; name: string; waiting: number };
+type App = { number: string; status: string; first_name: string; last_name: string; school: string; school_email: string; state: string | null;
+  classification: string | null; finals_start: string | null; note: string | null; decision_note: string | null; sent_at: string | null; created_at: string; has_proof: boolean };
+type Me = { email: string; public: Pub; verified: string | null; app: App | null };
+
+const STATES = ["AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY","PR","VI","GU"];
+const YEARS = ["Freshman", "Sophomore", "Junior", "Senior", "Graduate student", "Community college", "Other"];
+const knock = () => { try { fetch(`${MYEFF}/api/email/flush`, { method: "POST", mode: "no-cors", keepalive: true }).catch(() => {}); } catch { /* offline */ } };
+
+async function post<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const r = await fetch(`${MYEFF}${path}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error((d as { error?: string }).error || "That didn't work. Try again.");
+  return d as T;
+}
+
+export default function Finals() {
+  const [pub, setPub] = useState<Pub | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const [step, setStep] = useState<"start" | "code" | "school" | "schoolcode" | "form" | "done">("start");
+  const [email, setEmail] = useState("");
+  const [session, setSession] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [se, setSe] = useState("");
+  const [f, setF] = useState<Record<string, string>>({});
+  const [file, setFile] = useState<File | null>(null);
+  const [truth, setTruth] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+
+  const load = useCallback(async () => {
+    try { setPub(await call<Pub>("eff_finals_public", {})); } catch { /* shows loading copy */ }
+    const p = readPass(); if (!p) { setMe(null); return; }
+    try {
+      const m = await call<Me>("eff_finals_me", { p_token: p.token });
+      setMe(m); setPub(m.public);
+      if (m.app && m.app.status !== "more_info") setStep("done");
+      else if (m.app || m.verified) {
+        setStep("form");
+        if (m.app) setF({ first_name: m.app.first_name, last_name: m.app.last_name, school: m.app.school, state: m.app.state || "", classification: m.app.classification || "", finals_start: m.app.finals_start || "", note: m.app.note || "" });
+      } else setStep("school");
+    } catch (e) { if (e instanceof SignedOut) setMe(null); }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const token = () => readPass()?.token || "";
+  const run = async (fn: () => Promise<void>) => { setErr(""); setBusy(true); try { await fn(); } catch (x) { setErr(x instanceof Error ? x.message : "That didn't work."); } setBusy(false); };
+
+  const sendCode = (e: React.FormEvent) => { e.preventDefault(); run(async () => { const r = await startCode(email.trim()); setSession(r.session); setStep("code"); }); };
+  const verify = (e: React.FormEvent) => { e.preventDefault(); run(async () => {
+    const r = await call<{ token: string; email: string }>("eff_reach_code_verify", { p_session: session, p_code: code.trim() });
+    writePass({ token: r.token, email: r.email }); setCode(""); await load();
+  }); };
+  const schoolCode = (e: React.FormEvent) => { e.preventDefault(); run(async () => { await post("/api/finals/code", { token: token(), school_email: se.trim() }); setStep("schoolcode"); }); };
+  const schoolVerify = (e: React.FormEvent) => { e.preventDefault(); run(async () => {
+    await call("eff_finals_code_verify", { p_token: token(), p_school_email: se.trim(), p_code: code.trim() }); setCode(""); await load(); setStep("form");
+  }); };
+  const submit = (e: React.FormEvent) => { e.preventDefault(); run(async () => {
+    if (!truth) throw new Error("Please confirm this is your real schedule.");
+    if (!file && !me?.app?.has_proof) throw new Error("Upload your finals or class schedule.");
+    let proof_path = "";
+    if (file) {
+      const u = await post<{ path: string; url: string }>("/api/finals/upload", { token: token(), name: file.name, type: file.type, size: file.size });
+      const put = await fetch(u.url, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "true" }, body: file });
+      if (!put.ok) throw new Error("Your schedule didn't finish uploading. Check your connection and try again.");
+      proof_path = u.path;
+    }
+    await call("eff_finals_submit", { p_token: token(), p: { ...f, proof_path, proof_name: file?.name || "" } });
+    knock(); await load(); setStep("done"); window.scrollTo({ top: 0, behavior: "smooth" });
+  }); };
+  const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value });
+
+  const goal = pub?.goal || 1000;
+  const sent = pub?.sent || 0;
+  const pct = Math.min(100, (sent / goal) * 100);
+  const value = pub?.value_cents ? `$${pub.value_cents / 100} ` : "";
+  const closed = pub && !pub.open && !me?.app;
+  const app = me?.app;
+
+  return (
+    <div className="sc ff">
+      <SiteTop />
+      <section className="ff-stage" aria-labelledby="ff-title">
+        <div className="ff-glow" aria-hidden="true" />
+        <div className="ff-cup" aria-hidden="true">
+          <span className="ff-steam s1" /><span className="ff-steam s2" /><span className="ff-steam s3" />
+          <div className="ff-lid" /><div className="ff-body"><div className="ff-sleeve"><b>FINALS</b><small>FUEL</small></div></div>
+        </div>
+        <div className="sc-wrap ff-copy">
+          <span className="ff-kick">Finals Fuel · free · for college students</span>
+          <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
+          <p className="ff-sub">Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Study hard. Finish strong.</p>
+          <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
+            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span></div>
+            <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
+          </div>
+          {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">Get my coffee</a> : null}
+        </div>
+      </section>
+
+      <main className="sc-wrap ff-main">
+        {closed ? (
+          <section className="ff-card"><h2>{sent >= goal ? "We fueled all " + goal.toLocaleString() + " students." : "Finals Fuel isn't open right now."}</h2>
+            <p>{sent >= goal ? "Thank you for being part of it. Finals still matter, and REACH has free help all year." : "Check back soon, and in the meantime REACH has free help for finals and beyond."}</p>
+            <div className="sc-acts"><Link className="sc-btn coral" href="/">Open REACH</Link></div></section>
+        ) : (
+          <section id="ff-form" className="ff-card">
+            <ol className="ff-steps" aria-label="Steps">
+              <li className={me ? "done" : "on"}>Sign in</li>
+              <li className={step === "form" || step === "done" ? "done" : me ? "on" : ""}>College email</li>
+              <li className={step === "done" ? "done" : step === "form" ? "on" : ""}>Your schedule</li>
+              <li className={app?.status === "sent" ? "done" : step === "done" ? "on" : ""}>Coffee</li>
+            </ol>
+
+            {!me ? (step === "code" ? (
+              <form onSubmit={verify}>
+                <h2>Check your email</h2>
+                <p>We sent a 6-digit code to <b>{email}</b>. Check spam if it&rsquo;s not there.</p>
+                <label className="sc-field"><span>Code</span><input inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus value={code} onChange={(e) => setCode(e.target.value)} className="ff-code" /></label>
+                {err ? <p className="ff-err">{err}</p> : null}
+                <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Checking…" : "Continue"}</button>
+                  <button type="button" className="sc-btn ghost sm" onClick={() => { setSession(null); setStep("start"); }}>Use a different email</button></div>
+              </form>
+            ) : (
+              <form onSubmit={sendCode}>
+                <h2>Start with your email</h2>
+                <p>This is where your Starbucks card will be sent, so use the email you check most. We&rsquo;ll send a code to make your free REACH account.</p>
+                <label className="sc-field"><span>Your email</span><input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+                {err ? <p className="ff-err">{err}</p> : null}
+                <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : "Email me a code"}</button></div>
+                <p className="sc-small">A REACH account is free and isn&rsquo;t EFF membership. EFF will never ask you to pay for a gift card.</p>
+              </form>
+            )) : step === "school" || step === "schoolcode" ? (
+              step === "schoolcode" ? (
+                <form onSubmit={schoolVerify}>
+                  <h2>Check your college inbox</h2>
+                  <p>We sent a 6-digit code to <b>{se}</b>. It works for 20 minutes. College email can be slow, so give it a minute and check spam or &ldquo;quarantine&rdquo;.</p>
+                  <label className="sc-field"><span>Code</span><input inputMode="numeric" autoComplete="one-time-code" maxLength={7} required autoFocus value={code} onChange={(e) => setCode(e.target.value)} className="ff-code" /></label>
+                  {err ? <p className="ff-err">{err}</p> : null}
+                  <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Checking…" : "Confirm"}</button>
+                    <button type="button" className="sc-btn ghost sm" onClick={() => setStep("school")}>Change college email</button></div>
+                </form>
+              ) : (
+                <form onSubmit={schoolCode}>
+                  <h2>Confirm you&rsquo;re in college</h2>
+                  <p>Type your college email, the one ending in <b>.edu</b>. We&rsquo;ll send it a code. This is how we know every card goes to a real student.</p>
+                  <label className="sc-field"><span>College email</span><input type="email" required value={se} onChange={(e) => setSe(e.target.value)} placeholder="you@yourcollege.edu" /></label>
+                  {err ? <p className="ff-err">{err}</p> : null}
+                  <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : "Send the code"}</button></div>
+                  <p className="sc-small">Signed in as {me.email}. <button type="button" className="ff-link" onClick={() => { writePass(null); setMe(null); setStep("start"); }}>Not you?</button></p>
+                </form>
+              )
+            ) : step === "form" ? (
+              <form onSubmit={submit}>
+                <h2>{app?.status === "more_info" ? "Update your application" : "Show us finals are coming"}</h2>
+                {app?.status === "more_info" && app.decision_note ? <p className="ff-note"><b>EFF asked:</b> {app.decision_note}</p> : null}
+                <p className="ff-ok">✓ {me.verified || app?.school_email} confirmed</p>
+                <div className="ff-row">
+                  <label className="sc-field"><span>First name</span><input required autoComplete="given-name" value={f.first_name || ""} onChange={set("first_name")} /></label>
+                  <label className="sc-field"><span>Last name</span><input required autoComplete="family-name" value={f.last_name || ""} onChange={set("last_name")} /></label>
+                </div>
+                <label className="sc-field"><span>Your college</span><input required value={f.school || ""} onChange={set("school")} placeholder="Full name of your college or university" /></label>
+                <div className="ff-row">
+                  <label className="sc-field"><span>State</span><select required value={f.state || ""} onChange={set("state")}><option value="">Choose</option>{STATES.map((s) => <option key={s}>{s}</option>)}</select></label>
+                  <label className="sc-field"><span>Year</span><select required value={f.classification || ""} onChange={set("classification")}><option value="">Choose</option>{YEARS.map((s) => <option key={s}>{s}</option>)}</select></label>
+                  <label className="sc-field"><span>First final</span><input type="date" required value={f.finals_start || ""} onChange={set("finals_start")} /></label>
+                </div>
+                <div className="ff-drop">
+                  <b>Your finals or class schedule</b>
+                  <p className="sc-small">A screenshot of your finals schedule, or your class schedule for this semester, from your student portal. It should show your name or college and this term. Black out your student ID number if you like. We remove it as soon as we&rsquo;ve looked.</p>
+                  {me.app?.has_proof && !file ? <p className="ff-ok">We have the schedule you sent. Upload a new one only if EFF asked.</p> : null}
+                  <input type="file" accept="application/pdf,image/jpeg,image/png,image/heic,image/heif,image/webp" onChange={(e) => setFile(e.target.files?.[0] || null)} />
+                </div>
+                <label className="sc-field"><span>Anything you want us to know? (optional)</span><textarea rows={2} maxLength={600} value={f.note || ""} onChange={set("note")} placeholder="Which final are you most nervous about?" /></label>
+                <label className="ff-check"><input type="checkbox" checked={truth} onChange={(e) => setTruth(e.target.checked)} /><span>This is my real schedule, I&rsquo;m a college student, and I&rsquo;m applying once.</span></label>
+                {err ? <p className="ff-err">{err}</p> : null}
+                <div className="sc-acts"><button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : app?.status === "more_info" ? "Send my update" : "Send for my coffee"}</button></div>
+              </form>
+            ) : app ? (
+              <div className="ff-done">
+                {app.status === "sent" ? (<>
+                  <div className="ff-big">☕</div>
+                  <h2>Your Finals Fuel is in your inbox.</h2>
+                  <p>We emailed your Starbucks eGift card to <b>{me.email}</b>. Can&rsquo;t find it? Search your email for &ldquo;Finals Fuel&rdquo; and check spam.</p>
+                </>) : app.status === "declined" ? (<>
+                  <h2>We couldn&rsquo;t send a card this time.</h2>
+                  <p>This is not a reflection of you.{app.decision_note ? ` ${app.decision_note}` : ""} REACH has free help for finals and beyond.</p>
+                </>) : (<>
+                  <div className="ff-big">✓</div>
+                  <h2>You&rsquo;re in line, {app.first_name}.</h2>
+                  <p>Application <b>{app.number}</b>. A person at EFF reads every one. Once we confirm your schedule, your Starbucks card comes to <b>{me.email}</b>.</p>
+                </>)}
+                <p className="sc-small">You&rsquo;ve got this. &ldquo;I can do all things through Christ which strengtheneth me.&rdquo; Philippians 4:13</p>
+              </div>
+            ) : null}
+          </section>
+        )}
+
+        <section className="ff-while">
+          <h2>More for finals week</h2>
+          <div className="ff-doors">
+            <Link href="/resources"><b>Every REACH tool</b><span>Study help, free textbooks, money, food and more.</span></Link>
+            <Link href="/get-help"><b>Need help today?</b><span>Food, rent, a hold on your account: help near your campus.</span></Link>
+            <Link href="/emergency"><b>REACH Emergency</b><span>A plan for when something could stop your education.</span></Link>
+          </div>
+          <p className="sc-small">Stressed past your limit? Call or text <a href="tel:988">988</a> any time. In danger, call 911.</p>
+          <p className="sc-small">Finals Fuel is a gift from Esther Funds Foundation, a 501(c)(3) nonprofit. Starbucks is not a sponsor and is not affiliated with this giveaway. One card per student while cards last.</p>
+        </section>
+      </main>
+      <SiteFoot />
+    </div>
+  );
+}

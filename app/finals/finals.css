@@ -1,0 +1,63 @@
+/* Finals Fuel (/finals). Scoped to .ff inside .sc. A late-night study stage with a steaming cup, the 1,000-student
+   meter, then a calm four-step form. Warm coffee tones on REACH's purple; never Starbucks' own marks or green. */
+.ff-stage { position:relative; overflow:hidden; background:radial-gradient(120% 90% at 75% 15%, #3a1470 0%, #1b0934 55%, #0c0418 100%); color:#fff; padding:56px 0 64px; min-height:min(80vh, 700px); display:flex; align-items:center; }
+.ff-glow { position:absolute; inset:0; pointer-events:none; background:radial-gradient(38% 42% at 80% 45%, rgba(255,190,120,.30), transparent 70%), radial-gradient(30% 30% at 10% 92%, rgba(255,111,97,.22), transparent 70%); }
+.ff-copy { position:relative; z-index:2; width:100%; }
+@media (min-width:821px) { .ff-copy > * { max-width:min(58vw, 700px); } }
+.ff-kick { display:inline-block; font-weight:800; font-size:13px; letter-spacing:.18em; text-transform:uppercase; color:#ffcf8a; }
+.ff-h { margin:12px 0 14px; font:900 clamp(46px,8.2vw,108px)/.92 var(--rx-head); letter-spacing:-.04em; color:#fff; max-width:9em; }
+.ff-h em { font-style:normal; color:#ffcf8a; display:inline-block; }
+.ff-sub { max-width:560px; font-size:clamp(18px,2.2vw,22px); line-height:1.5; color:#ecdffb; margin:0 0 22px; }
+.ff-sub b { color:#fff; }
+.ff-jump { font-size:18px; margin-top:6px; }
+
+.ff-meter { background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.16); border-radius:18px; padding:14px 16px; margin:0 0 18px; max-width:520px; backdrop-filter:blur(6px); }
+.ff-meter-top { display:flex; align-items:baseline; gap:10px; }
+.ff-meter-top b { font:900 clamp(30px,4vw,44px)/1 var(--rx-head); color:#ffcf8a; letter-spacing:-.02em; }
+.ff-meter-top span { color:#e2d6f5; font-weight:600; }
+.ff-bar { height:12px; border-radius:99px; background:rgba(255,255,255,.14); margin-top:10px; overflow:hidden; }
+.ff-bar i { display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, #ff6f61, #ffcf8a); transition:width 1.2s cubic-bezier(.2,.8,.2,1); }
+
+/* the cup */
+.ff-cup { position:absolute; right:max(6vw, 28px); top:50%; width:min(26vw, 250px); aspect-ratio:.72; transform:translateY(-46%) rotate(6deg); z-index:1; animation:ff-float 6s ease-in-out infinite; }
+.ff-lid { position:absolute; left:-4%; right:-4%; top:6%; height:9%; border-radius:12px 12px 6px 6px; background:linear-gradient(180deg, #fff, #e9e2f4); box-shadow:0 6px 18px rgba(0,0,0,.25); z-index:2; }
+.ff-body { position:absolute; left:4%; right:4%; top:14%; bottom:0; background:linear-gradient(90deg, #f6f0ff, #fff 45%, #e6dcf5); clip-path:polygon(0 0, 100% 0, 88% 100%, 12% 100%); box-shadow:0 30px 60px rgba(0,0,0,.45); }
+.ff-sleeve { position:absolute; left:4%; right:4%; top:30%; height:36%; background:linear-gradient(135deg, #8a5a3c, #5c3922); display:grid; place-content:center; text-align:center; color:#ffe9c9; }
+.ff-sleeve b { font:900 clamp(16px,2.2vw,24px)/1 var(--rx-head); letter-spacing:.08em; }
+.ff-sleeve small { font-weight:800; letter-spacing:.32em; font-size:clamp(10px,1.1vw,13px); color:#ffcf8a; margin-top:4px; }
+.ff-steam { position:absolute; bottom:94%; width:14%; height:34%; border-radius:50%; border-left:4px solid rgba(255,255,255,.55); filter:blur(1px); opacity:0; animation:ff-steam 3.6s ease-in-out infinite; }
+.ff-steam.s1 { left:30%; } .ff-steam.s2 { left:46%; animation-delay:1.2s; } .ff-steam.s3 { left:62%; animation-delay:2.4s; }
+@keyframes ff-steam { 0% { transform:translateY(10px) scaleY(.6); opacity:0; } 30% { opacity:.8; } 100% { transform:translateY(-40px) scaleY(1.1) translateX(8px); opacity:0; } }
+@keyframes ff-float { 0%,100% { transform:translateY(-46%) rotate(6deg); } 50% { transform:translateY(-50%) rotate(4deg); } }
+@media (max-width:820px) {
+  .ff-stage { display:block; min-height:0; padding:34px 0 40px; }
+  .ff-cup { position:relative; right:auto; top:auto; width:min(40vw, 160px); margin:70px auto 18px; transform:rotate(6deg); animation:none; }
+}
+@media (prefers-reduced-motion: reduce) { .ff-cup, .ff-steam { animation:none; } .ff-steam { opacity:.5; } .ff-bar i { transition:none; } }
+
+/* the form */
+.ff-main { padding:28px 16px 44px; display:grid; gap:20px; max-width:760px; }
+.ff-card { background:var(--s); border:1px solid var(--b); border-radius:22px; padding:22px; box-shadow:0 14px 40px rgba(66,18,127,.08); scroll-margin-top:80px; }
+.ff-card h2 { margin:0 0 8px; }
+.ff-card form { display:grid; gap:12px; }
+.ff-steps { list-style:none; display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin:0 0 18px; padding:0; counter-reset:ff; }
+.ff-steps li { counter-increment:ff; font-size:12px; font-weight:700; color:#8a80a3; text-align:center; padding-top:30px; position:relative; }
+.ff-steps li::before { content:counter(ff); position:absolute; top:0; left:50%; transform:translateX(-50%); width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:#ece6f6; color:#6f6885; font-size:12px; }
+.ff-steps li.on { color:#42127f; } .ff-steps li.on::before { background:#42127f; color:#fff; }
+.ff-steps li.done { color:#2f7a4a; } .ff-steps li.done::before { content:"✓"; background:#2f7a4a; color:#fff; }
+.ff-row { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.ff-code { font-size:28px; letter-spacing:.3em; text-align:center; max-width:220px; }
+.ff-drop { border:2px dashed #cdbbea; border-radius:16px; padding:14px; display:grid; gap:8px; background:var(--pl); }
+.ff-check { display:flex; gap:10px; align-items:flex-start; font-size:15px; }
+.ff-check input { width:20px; height:20px; margin-top:2px; flex:none; }
+.ff-err { color:#b3261e; font-weight:600; margin:0; }
+.ff-ok { color:#2f7a4a; font-weight:700; margin:0; }
+.ff-note { background:#fff4e5; border-radius:12px; padding:10px 12px; margin:0; }
+.ff-link { background:none; border:0; padding:0; color:#5b1fb0; font-weight:700; cursor:pointer; font:inherit; }
+.ff-done { text-align:center; display:grid; gap:8px; justify-items:center; }
+.ff-big { font-size:64px; line-height:1; }
+.ff-while h2 { margin:6px 0 10px; }
+.ff-doors { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin-bottom:10px; }
+.ff-doors a { display:grid; gap:4px; text-decoration:none; color:inherit; background:var(--s); border:1px solid var(--b); border-radius:16px; padding:14px; }
+.ff-doors a b { color:var(--p); }
+.ff-doors a span { font-size:14px; color:var(--i2); }
