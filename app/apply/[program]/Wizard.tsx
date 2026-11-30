@@ -145,10 +145,11 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
   const [stage, setStage] = useState<"load" | "ask" | "code" | "done">("load");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const [backup, setBackup] = useState(false);
   const tok = () => readPass()?.token || "";
   useEffect(() => {
-    call<{ verified: string | null; pending: string | null }>("eff_reach_edu_status", { p_token: tok() })
-      .then((s) => { if (s.verified) { setSe(s.verified); setStage("done"); onDone(s.verified); } else { if (s.pending) setSe(s.pending); setStage(s.pending ? "code" : "ask"); } })
+    call<{ verified: string | null; pending: string | null; backup?: string | null }>("eff_reach_edu_status", { p_token: tok() })
+      .then((s) => { if (s.verified) { setSe(s.verified); setStage("done"); onDone(s.verified); } else if (s.backup) { setSe(s.backup); setBackup(true); setStage("done"); onDone(s.backup); } else { if (s.pending) setSe(s.pending); setStage(s.pending ? "code" : "ask"); } })
       .catch(() => setStage("ask"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   async function send() {
@@ -169,8 +170,20 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
     } catch (e) { setMsg(e instanceof Error ? e.message : "That code didn't work."); }
     setBusy(false);
   }
+  // The code never came (some colleges' mail servers hold outside email): go on without it. Her schedule and
+  // transcript are required anyway, and a reviewer checks the name and school on them by hand.
+  async function skip() {
+    setBusy(true); setMsg("");
+    try {
+      await call("eff_reach_edu_backup", { p_token: tok(), p_school_email: se.trim() });
+      setBackup(true); setStage("done"); onDone(se.trim().toLowerCase());
+    } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't work. Try again."); }
+    setBusy(false);
+  }
   if (stage === "load") return <p className="sc-small">Checking…</p>;
-  if (stage === "done") return <p className="sc-note" style={{ fontWeight: 600 }}>✓ Confirmed: {se}</p>;
+  if (stage === "done") return backup
+    ? <p className="sc-note" style={{ fontWeight: 600 }}>✓ Continuing without the code for {se}. Make sure your Spring 2027 schedule and transcript show your name and school: a person at EFF checks them.</p>
+    : <p className="sc-note" style={{ fontWeight: 600 }}>✓ Confirmed: {se}</p>;
   return (
     <div className="em-q">
       {stage === "ask" ? (<>
@@ -188,10 +201,15 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
           <button type="button" className="sc-btn" disabled={busy || code.length !== 6} onClick={verify}>{busy ? "Checking…" : "Confirm"}</button>
           <button type="button" className="sc-btn ghost" disabled={busy} onClick={() => { setCode(""); setStage("ask"); }}>Use a different email or resend</button>
         </div>
-        <p className="sc-small">Check your college inbox and its junk folder. It can take a few minutes.</p>
+        <p className="sc-small">Check your college inbox, its junk or spam folder, and any &ldquo;quarantine&rdquo; email from your school. It can take a few minutes.</p>
+        <div className="em-q" style={{ marginTop: 8 }}>
+          <p className="sc-small" style={{ fontWeight: 700 }}>Code still not coming?</p>
+          <p className="sc-small">Some colleges block outside email. You can keep going without it: your Spring 2027 schedule and transcript (you&rsquo;ll upload them later) must show your name and school, and a person at EFF checks them.</p>
+          <button type="button" className="sc-btn ghost" disabled={busy} onClick={skip}>Continue without the code</button>
+        </div>
       </>)}
       {msg ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{msg}</p> : null}
-      <p className="sc-small">No code after 10 minutes, or your school doesn&rsquo;t give you a .edu email? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
+      <p className="sc-small">Your school doesn&rsquo;t give you a .edu email? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
     </div>
   );
 }
