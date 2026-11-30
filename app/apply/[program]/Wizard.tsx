@@ -142,23 +142,36 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
 function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
   const [se, setSe] = useState("");
   const [code, setCode] = useState("");
-  const [stage, setStage] = useState<"load" | "ask" | "code" | "done">("load");
+  const [stage, setStage] = useState<"load" | "ask" | "code" | "none" | "done">("load");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [backup, setBackup] = useState(false);
+  const [noneCollege, setNoneCollege] = useState("");
+  const [sentAt, setSentAt] = useState<number>(0);
+  const [now, setNow] = useState(Date.now());
   const tok = () => readPass()?.token || "";
   useEffect(() => {
-    call<{ verified: string | null; pending: string | null; backup?: string | null }>("eff_reach_edu_status", { p_token: tok() })
-      .then((s) => { if (s.verified) { setSe(s.verified); setStage("done"); onDone(s.verified); } else if (s.backup) { setSe(s.backup); setBackup(true); setStage("done"); onDone(s.backup); } else { if (s.pending) setSe(s.pending); setStage(s.pending ? "code" : "ask"); } })
+    call<{ verified: string | null; pending: string | null; pending_at?: string | null; backup?: string | null; none?: string | null }>("eff_reach_edu_status", { p_token: tok() })
+      .then((s) => {
+        if (s.verified) { setSe(s.verified); setStage("done"); onDone(s.verified); }
+        else if (s.backup) { setSe(s.backup); setNoneCollege(s.none || ""); setBackup(true); setStage("done"); onDone(s.backup); }
+        else { if (s.pending) { setSe(s.pending); setSentAt(s.pending_at ? new Date(s.pending_at).getTime() : Date.now()); } setStage(s.pending ? "code" : "ask"); }
+      })
       .catch(() => setStage("ask"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (stage !== "code") return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [stage]);
+  const wait = Math.max(0, Math.ceil((sentAt + 125000 - now) / 1000));
   async function send() {
     setBusy(true); setMsg("");
     try {
       const r = await fetch(`${MYEFF}/api/finals/code`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: tok(), school_email: se.trim(), purpose: "grant" }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(d.error || "The code didn't send. Try again.");
-      setStage("code");
+      setSentAt(Date.now()); setNow(Date.now()); setStage("code");
     } catch (e) { setMsg(e instanceof Error ? e.message : "The code didn't send."); }
     setBusy(false);
   }
@@ -180,9 +193,18 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
     } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't work. Try again."); }
     setBusy(false);
   }
+  // Her college gives students no email at all: she names the college and goes on; the reviewer checks her documents.
+  async function none() {
+    setBusy(true); setMsg("");
+    try {
+      const s = await call<{ backup?: string | null }>("eff_reach_edu_none", { p_token: tok(), p_college: noneCollege.trim() });
+      setBackup(true); setStage("done"); onDone((s && s.backup) || null);
+    } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't work. Try again."); }
+    setBusy(false);
+  }
   if (stage === "load") return <p className="sc-small">Checking…</p>;
   if (stage === "done") return backup
-    ? <p className="sc-note" style={{ fontWeight: 600 }}>✓ Continuing without the code for {se}. Make sure your Spring 2027 schedule and transcript show your name and school: a person at EFF checks them.</p>
+    ? <p className="sc-note" style={{ fontWeight: 600 }}>✓ {noneCollege ? <>Continuing without a college email ({noneCollege}).</> : <>Continuing without the code for {se}.</>} Make sure your Spring 2027 schedule and transcript show your name and school: a person at EFF checks them.</p>
     : <p className="sc-note" style={{ fontWeight: 600 }}>✓ Confirmed: {se}</p>;
   return (
     <div className="em-q">
@@ -192,6 +214,18 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
           <input type="email" inputMode="email" autoComplete="email" placeholder="you@yourcollege.edu" value={se} onChange={(e) => setSe(e.target.value)} />
         </label>
         <button type="button" className="sc-btn" disabled={busy || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(se.trim())} onClick={send}>{busy ? "Sending…" : "Send my code"}</button>
+        <p className="sc-small">Your school email doesn&rsquo;t end in .edu? Use it anyway. Only personal emails like Gmail or iCloud won&rsquo;t work. Not sure what it is? It&rsquo;s usually the email you use to sign in to your college portal or Canvas.</p>
+        <button type="button" className="sc-btn ghost" onClick={() => { setMsg(""); setStage("none"); }}>My college didn&rsquo;t give me an email</button>
+      </>) : stage === "none" ? (<>
+        <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
+          <span style={{ fontWeight: 700 }}>The name of your college</span>
+          <input autoComplete="organization" placeholder="e.g. Miami Dade College" value={noneCollege} onChange={(e) => setNoneCollege(e.target.value)} />
+        </label>
+        <p className="sc-small">Almost every college gives students an email, so check your college portal first. If yours truly doesn&rsquo;t, you can keep going: your Spring 2027 schedule and transcript (you&rsquo;ll upload them later) must show your name and school, and a person at EFF checks them.</p>
+        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+          <button type="button" className="sc-btn" disabled={busy || noneCollege.trim().length < 3} onClick={none}>{busy ? "Saving…" : "Continue"}</button>
+          <button type="button" className="sc-btn ghost" disabled={busy} onClick={() => setStage("ask")}>I do have one</button>
+        </div>
       </>) : (<>
         <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
           <span style={{ fontWeight: 700 }}>Type the 6-digit code we sent to {se}</span>
@@ -203,13 +237,12 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
         </div>
         <p className="sc-small">Check your college inbox, its junk or spam folder, and any &ldquo;quarantine&rdquo; email from your school. It can take a few minutes.</p>
         <div className="em-q" style={{ marginTop: 8 }}>
-          <p className="sc-small" style={{ fontWeight: 700 }}>Code still not coming?</p>
-          <p className="sc-small">Some colleges block outside email. You can keep going without it: your Spring 2027 schedule and transcript (you&rsquo;ll upload them later) must show your name and school, and a person at EFF checks them.</p>
-          <button type="button" className="sc-btn ghost" disabled={busy} onClick={skip}>Continue without the code</button>
+          <p className="sc-small" style={{ fontWeight: 700 }}>Code not coming?</p>
+          <p className="sc-small">Some colleges block outside email. You don&rsquo;t need to email us: you can keep going without it. Your Spring 2027 schedule and transcript (you&rsquo;ll upload them later) must show your name and school, and a person at EFF checks them.</p>
+          <button type="button" className="sc-btn ghost" disabled={busy || wait > 0} onClick={skip}>{wait > 0 ? `Continue without the code (in ${Math.floor(wait / 60)}:${String(wait % 60).padStart(2, "0")})` : "Continue without the code"}</button>
         </div>
       </>)}
       {msg ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{msg}</p> : null}
-      <p className="sc-small">Your school email doesn&rsquo;t end in .edu? Use it anyway. Only personal emails like Gmail or iCloud won&rsquo;t work. Your school doesn&rsquo;t give students an email at all? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
     </div>
   );
 }
