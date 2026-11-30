@@ -43,6 +43,11 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
   const [sort, setSort] = useState<"need" | "high" | "low" | "old" | "cmte">("need");
   /* Sort a mass pile by what matters (Shayna, 30 Nov 2026: "my school, region, need etc"). */
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
+  /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
+  const [rev, setRev] = useState<Record<string, { at: string | null; by: string | null }>>({});
+  const [revFilter, setRevFilter] = useState<"" | "yes" | "no">("");
+  const reviewed = (a: App) => (rev[a.id] ? rev[a.id].at : a.reviewed_at) || null;
+  const reviewedBy = (a: App) => (rev[a.id] ? rev[a.id].by : a.reviewed_by) || null;
   const [urgentOnly, setUrgentOnly] = useState(false); const [hidePartial, setHidePartial] = useState(false);
   const [paid, setPaid] = useState(0);
 
@@ -54,7 +59,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
-  const facet = (a: App) => { const n = need[a.id]; return (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial); };
+  const facet = (a: App) => { const n = need[a.id]; return (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
   const kind = (a: App): Pile => (a.auto_flags?.some((f) => HARD.test(f)) ? "missing" : a.auto_flags?.length ? "check" : "strong");
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -93,6 +98,16 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
       if (notify) { fetch(`${MYEFF}/api/email/flush`, { mode: "no-cors" }).catch(() => {}); say("Shared out, and each reviewer was emailed."); }
     } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); }
     setSharing(false);
+  }
+
+  async function mark(ids: string[], on: boolean) {
+    if (!ids.length) return;
+    try {
+      await rpc("eff_review_mark", { p_token: pass, p_ids: ids, p_on: on }, 0);
+      const now = new Date().toISOString();
+      setRev((m) => ({ ...m, ...Object.fromEntries(ids.map((id) => [id, on ? { at: now, by: "you" } : { at: null, by: null }])) }));
+      say(on ? `Marked ${ids.length} reviewed.` : `Took the reviewed mark off ${ids.length}.`);
+    } catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
   }
 
   async function go() {
@@ -198,6 +213,8 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
         <select className="ffield" style={{ width: "auto", maxWidth: 260 }} value={school} onChange={(e) => { setSchool(e.target.value); setShown(40); }} aria-label="School">
           <option value="">Every school ({schools.length})</option>{schools.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
         </select>
+        <button className={`rv-chip${revFilter === "no" ? " on" : ""}`} onClick={() => { setRevFilter(revFilter === "no" ? "" : "no"); setShown(40); }}>Not reviewed yet <b>{waiting.filter((a) => !reviewed(a)).length}</b></button>
+        <button className={`rv-chip${revFilter === "yes" ? " on" : ""}`} onClick={() => { setRevFilter(revFilter === "yes" ? "" : "yes"); setShown(40); }}>Reviewed <b>{waiting.filter((a) => reviewed(a)).length}</b></button>
         <button className={`rv-chip${urgentOnly ? " on" : ""}`} onClick={() => { setUrgentOnly(!urgentOnly); setShown(40); }}>Urgent <b>{waiting.filter((a) => need[a.id]?.urgent).length}</b></button>
         <button className={`rv-chip${hidePartial ? " on" : ""}`} onClick={() => { setHidePartial(!hidePartial); setShown(40); }} title="Hide requests where $500 won't clear the bill">Grant can fix it <b>{waiting.filter((a) => !need[a.id]?.partial).length}</b></button>
         {cat || region || school || urgentOnly || hidePartial ? <button className="btn o sm" onClick={() => { setCat(""); setRegion(""); setSchool(""); setUrgentOnly(false); setHidePartial(false); }}>Clear filters</button> : null}
@@ -218,6 +235,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
                     <span><b>{fullName(a)}</b> <span className="tiny">{a.number}{a.school ? ` · ${a.school}` : ""}</span></span>
                     <span className="rv-tags">
                       {a.shortlist ? <span className="rv-pill soon">★ Your pick</span> : null}
+                      {reviewed(a) ? <button className="rv-pill ok rv-revd" title="Take the reviewed mark off" onClick={() => mark([a.id], false)}>✓ Reviewed{reviewedBy(a) ? ` · ${reviewedBy(a)}` : ""}</button> : <button className="rv-revbtn" onClick={() => mark([a.id], true)}>Mark reviewed</button>}
                       {need[a.id] ? <span className={`rv-need${need[a.id].urgent ? " urgent" : ""}`}>{need[a.id].urgent ? "URGENT · " : ""}NEED {need[a.id].score}</span> : null}
                       {need[a.id]?.region && need[a.id].region !== "Unknown" ? <span className="rv-pill">{need[a.id].state} · {need[a.id].region}</span> : null}
                       {a.auto_score != null ? <span className="rv-pill ok">score {a.auto_score}</span> : null}
@@ -246,6 +264,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
             <b>{ticked.length} ticked</b>
             {!mode ? (
               <span className="rv-btns">
+                <button className="btn o sm" disabled={busy} onClick={() => { mark(ticked.map((a) => a.id), true); setTick({}); }}>Mark reviewed</button>
                 <button className="btn p sm" disabled={busy} onClick={() => setMode("award")}>Award…</button>
                 <button className="btn o sm" disabled={busy} onClick={() => setMode("no")}>Not this time…</button>
                 <button className="btn o sm" disabled={busy} onClick={() => setMode("more")}>Ask for more…</button>
