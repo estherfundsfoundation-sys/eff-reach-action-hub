@@ -126,12 +126,31 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
   const busy = !!run && run.done < run.total;
   const changed = Object.keys(gone).length > 0;
 
+  /* The command strip: the numbers a decider needs before reading a single application. */
+  const Hud = () => {
+    const ns = waiting.map((a) => need[a.id]).filter(Boolean);
+    const urgent = ns.filter((n) => n.urgent).length, fix = ns.filter((n) => !n.partial).length;
+    const asked = waiting.reduce((t, a) => t + (a.requested_cents || 0), 0);
+    const bins = Array.from({ length: 10 }, (_, i) => ns.filter((n) => Math.min(9, Math.max(0, Math.floor(n.score / 10))) === i).length);
+    const top = Math.max(1, ...bins);
+    return (
+      <div className="rv-hud">
+        <div><span>Waiting</span><b className="acc">{waiting.length}</b><small>{list.length} in this view</small></div>
+        <div><span>Urgent</span><b className="bad">{urgent}</b><small>due within a week, shutoff, eviction or hold</small></div>
+        <div><span>Grant can fix it</span><b className="ok">{fix}</b><small>{waiting.length - fix} need a plan, not money</small></div>
+        <div><span>Asked for</span><b>{money(asked)}</b><small>{fundLeft != null ? `${money(fundLeft)} left in the fund` : "across everyone waiting"}</small></div>
+        <div><span>Need spread</span><div className="rv-spark" aria-hidden>{bins.map((b, i) => <i key={i} style={{ height: `${(b / top) * 100}%` }} />)}</div><small>low need · high need</small></div>
+      </div>
+    );
+  };
+
   return (
     <div className="rv-mass">
       <button className="btn o sm" onClick={() => back(changed)}>← {p.name}</button>
       <h1>Review many at once</h1>
       <p className="sub">{waiting.length} waiting, sorted into piles by the automatic check. Decide a whole pile with one press, or tick students yourself. Each one still gets their own email.
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{fundLeft != null ? ` Left in the fund: ${money(fundLeft)}.` : ""}</p>
+      <Hud />
       {run ? <div className={`rv-banner ${run.failed.length ? "late" : ""}`}><b>{busy ? `Working: ${run.done} of ${run.total}…` : `Finished ${run.total}.`}</b>{run.failed.length ? <span>{run.failed.join(" · ")}</span> : <span>{busy ? "Keep this page open." : "Everyone was emailed."}</span>}</div> : null}
 
       <div className="rv-share">
@@ -141,6 +160,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
           <button className="btn p sm" disabled={sharing || !share.length} onClick={() => split(true)}>Email them now</button></>
         )}
       </div>
+      <div className="rv-console">
       <div className="rv-mbar">
         {(["all", "strong", "check", "missing"] as Pile[]).map((k) => (
           <button key={k} className={`rv-chip${pile === k ? " on" : ""}`} onClick={() => { setPile(k); setShown(40); }}>
@@ -183,6 +203,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
         {cat || region || school || urgentOnly || hidePartial ? <button className="btn o sm" onClick={() => { setCat(""); setRegion(""); setSchool(""); setUrgentOnly(false); setHidePartial(false); }}>Clear filters</button> : null}
         <button className="btn o sm" onClick={() => setTick({})} disabled={!ticked.length}>Clear</button>
       </div>
+      </div>
 
       {!list.length ? <p className="tiny">{waiting.length ? "Nobody in this pile." : "Nothing waiting. Thank you."}</p> : (
         <div className="rv-list">
@@ -190,22 +211,22 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
             const on = !!tick[a.id]; const open = openId === a.id; const k = kind(a);
             const story = longs.map((x) => (a.answers?.[x.key] ? String(a.answers[x.key]) : "")).filter(Boolean);
             return (
-              <div key={a.id} className={`rv-mrow${on ? " on" : ""}`}>
+              <div key={a.id} className={`rv-mrow${on ? " on" : ""}${need[a.id]?.urgent ? " urgent" : ""}`} style={{ ["--need" as string]: `${Math.max(4, Math.min(100, need[a.id]?.score ?? 0))}%` }}>
                 <label className="rv-mtick"><input type="checkbox" checked={on} onChange={(e) => setMany([a.id], e.target.checked)} aria-label={`Tick ${fullName(a)}`} /></label>
                 <div className="rv-mbody">
                   <div className="rv-payhead">
                     <span><b>{fullName(a)}</b> <span className="tiny">{a.number}{a.school ? ` · ${a.school}` : ""}</span></span>
                     <span className="rv-tags">
-                      {a.shortlist ? <span className="rv-pill" style={{ background: "#C9A227", color: "#1A1226" }}>★ Your pick</span> : null}
-                      {need[a.id] ? <span className="rv-pill" style={{ background: need[a.id].urgent ? "#b3123a" : "#42127F", color: "#fff" }}>need {need[a.id].score}</span> : null}
+                      {a.shortlist ? <span className="rv-pill soon">★ Your pick</span> : null}
+                      {need[a.id] ? <span className={`rv-need${need[a.id].urgent ? " urgent" : ""}`}>{need[a.id].urgent ? "URGENT · " : ""}NEED {need[a.id].score}</span> : null}
                       {need[a.id]?.region && need[a.id].region !== "Unknown" ? <span className="rv-pill">{need[a.id].state} · {need[a.id].region}</span> : null}
                       {a.auto_score != null ? <span className="rv-pill ok">score {a.auto_score}</span> : null}
-                      {a.score_count ? <span className="rv-pill ok" style={{ background: "#42127F", color: "#fff" }}>committee {a.score_avg}</span> : null}
+                      {a.score_count ? <span className="rv-pill">committee {a.score_avg}</span> : null}
                       {k !== "strong" ? <span className={`rv-pill ${k === "missing" ? "late" : "soon"}`}>⚑ {a.auto_flags?.length}</span> : null}
                       {a.requested_cents ? <span className="rv-pill">asks {money(a.requested_cents)}</span> : null}
                     </span>
                   </div>
-                  {need[a.id]?.reasons.length ? <p className="tiny" style={{ margin: "2px 0", color: need[a.id].partial ? "#9a3412" : "#42127F", fontWeight: 600 }}>Why: {need[a.id].reasons.join(" · ")}</p> : null}
+                  {need[a.id]?.reasons.length ? <p className={`rv-why${need[a.id].partial ? " part" : ""}`}>{need[a.id].reasons.join("  ·  ")}</p> : null}
                   {a.checks?.length ? <p className="tiny rv-cmte">Committee: {a.checks.map((c) => `${c.name.split(" ")[0]} ${c.verdict === "yes" ? "✓ yes" : c.verdict === "no" ? "✕ no" : "? not sure"}${c.note ? ` (${c.note})` : ""}`).join(" · ")}</p> : a.assigned_to ? <p className="tiny rv-cmte">With {a.assigned_to.split(" ")[0]} to check</p> : null}
                   {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}
                   <div className="rv-facts">{facts.map((x) => { const v = a.answers?.[x.key]; const s = Array.isArray(v) ? v.join(", ") : v == null || v === "" ? "" : String(v); return s ? <span key={x.key} title={x.label}><i>{x.label.length > 34 ? `${x.label.slice(0, 32)}…` : x.label}</i> {s}</span> : null; })}</div>
