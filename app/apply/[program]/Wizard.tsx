@@ -188,10 +188,10 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
     <div className="em-q">
       {stage === "ask" ? (<>
         <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
-          <span style={{ fontWeight: 700 }}>Your college email (ends in .edu)</span>
+          <span style={{ fontWeight: 700 }}>Your college student email (most end in .edu)</span>
           <input type="email" inputMode="email" autoComplete="email" placeholder="you@yourcollege.edu" value={se} onChange={(e) => setSe(e.target.value)} />
         </label>
-        <button type="button" className="sc-btn" disabled={busy || !/\.edu$/i.test(se.trim())} onClick={send}>{busy ? "Sending…" : "Send my code"}</button>
+        <button type="button" className="sc-btn" disabled={busy || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(se.trim())} onClick={send}>{busy ? "Sending…" : "Send my code"}</button>
       </>) : (<>
         <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
           <span style={{ fontWeight: 700 }}>Type the 6-digit code we sent to {se}</span>
