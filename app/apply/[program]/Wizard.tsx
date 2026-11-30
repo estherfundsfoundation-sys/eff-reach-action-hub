@@ -188,7 +188,7 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
     <div className="em-q">
       {stage === "ask" ? (<>
         <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
-          <span style={{ fontWeight: 700 }}>Your college student email (most end in .edu)</span>
+          <span style={{ fontWeight: 700 }}>The email your college gave you (most end in .edu)</span>
           <input type="email" inputMode="email" autoComplete="email" placeholder="you@yourcollege.edu" value={se} onChange={(e) => setSe(e.target.value)} />
         </label>
         <button type="button" className="sc-btn" disabled={busy || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(se.trim())} onClick={send}>{busy ? "Sending…" : "Send my code"}</button>
@@ -209,7 +209,7 @@ function EduCheck({ onDone }: { onDone: (e: string | null) => void }) {
         </div>
       </>)}
       {msg ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{msg}</p> : null}
-      <p className="sc-small">Your school doesn&rsquo;t give you a .edu email? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
+      <p className="sc-small">Your school email doesn&rsquo;t end in .edu? Use it anyway. Only personal emails like Gmail or iCloud won&rsquo;t work. Your school doesn&rsquo;t give students an email at all? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a> with your name and school, and we&rsquo;ll verify you by hand.</p>
     </div>
   );
 }
