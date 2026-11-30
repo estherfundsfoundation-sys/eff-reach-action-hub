@@ -96,5 +96,5 @@ export function needOf(a: App): Need {
   if (String(a.answers?.classification ?? "") === "Senior" || String(a.answers?.classification ?? "").startsWith("Fifth")) { score += 4; reasons.push("close to graduating"); }
 
   const state = stateCode(a.answers?.state ?? a.state);
-  return { score, reasons, urgent: score >= 45 || (days != null && days <= 7), partial, days, state, region: regionOf(state), cat: c?.key || "" };
+  return { score, reasons, urgent: (days != null && days <= 7) || reasons.some((r) => /eviction|shutoff|blocked from spring|housing unstable/.test(r)), partial, days, state, region: regionOf(state), cat: c?.key || "" };
 }
