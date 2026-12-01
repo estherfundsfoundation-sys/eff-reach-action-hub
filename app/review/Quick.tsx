@@ -23,7 +23,7 @@ export default function Quick({ pass, board, back, say }: { pass: string; board:
   const ticks: [string, string, number][] = scored ? p.rubric.map((r) => [r.key, r.label, r.max]) : TICKS[p.kind === "emergency" ? "emergency" : "other"].map(([k, l]) => [k, l, 0]);
   const max = p.rubric.reduce((t, r) => t + r.max, 0);
   const queue = useMemo(() => {
-    const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check);
+    const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check && !a.reviewed_at);
     const mine = open.filter((a) => a.assigned_me);
     return (mine.length ? mine : open.filter((a) => !a.assigned_to)).sort((x, y) => (y.auto_score ?? -1) - (x.auto_score ?? -1));
   }, [board.applications]);
@@ -48,7 +48,8 @@ export default function Quick({ pass, board, back, say }: { pass: string; board:
     catch (e) { setBm((m) => ({ ...m, [a.id]: !on2 })); say(e instanceof Error ? e.message : "That didn't save.", true); }
   }
   async function markRead(on2: boolean) {
-    try { await rpc("eff_review_mark", { p_token: pass, p_ids: [a.id], p_on: on2 }, 0); setRevd((m) => ({ ...m, [a.id]: on2 })); say(on2 ? "Marked reviewed. She was told it's being reviewed." : "Reviewed mark taken off."); }
+    try { await rpc("eff_review_mark", { p_token: pass, p_ids: [a.id], p_on: on2 }, 0); setRevd((m) => ({ ...m, [a.id]: on2 })); say(on2 ? `${fullName(a)} moved to Reviewed, ready to decide. She was told it's being reviewed.` : "Reviewed mark taken off.");
+      if (on2) { setOn({}); setNote(""); setI(i + 1); window.scrollTo({ top: 0 }); } }
     catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
   }
   async function file(key: string) {

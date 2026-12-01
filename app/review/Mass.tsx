@@ -24,7 +24,7 @@ type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "ticked";
 /* What the committee said in Quick check: more yes than no, or more no than yes. */
 const lean = (a: App) => { const c = a.checks || []; const y = c.filter((x) => x.verdict === "yes").length, n = c.filter((x) => x.verdict === "no").length; return y > n ? "cyes" : n > y ? "cno" : ""; };
 
-export default function Mass({ pass, board, view, quickStart, back, say }: { pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
+export default function Mass({ pass, board, view, quickStart, back, say, reviewedOnly }: { reviewedOnly?: boolean; pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
   const p = board.program;
   const [gone, setGone] = useState<Record<string, string>>({});
   const [tick, setTick] = useState<Record<string, boolean>>({});
@@ -61,7 +61,7 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
     try { await rpc("eff_review_bm_set", { p_token: pass, p_id: a.id, p_on: true, p_note: text }, 0); say("Note saved."); }
     catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
   }
-  const [revFilter, setRevFilter] = useState<"" | "yes" | "no">("");
+  const [revFilter, setRevFilter] = useState<"" | "yes" | "no">(reviewedOnly ? "yes" : "");
   const reviewed = (a: App) => (rev[a.id] ? rev[a.id].at : a.reviewed_at) || null;
   const reviewedBy = (a: App) => (rev[a.id] ? rev[a.id].by : a.reviewed_by) || null;
   const [urgentOnly, setUrgentOnly] = useState(false); const [hidePartial, setHidePartial] = useState(false);
@@ -179,7 +179,7 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
   return (
     <div className="rv-mass">
       <button className="btn o sm" onClick={() => back(changed)}>← {p.name}</button>
-      <h1>Review many at once</h1>
+      <h1>{reviewedOnly ? "Reviewed, ready to decide" : "Review many at once"}</h1>
       <p className="sub">{waiting.length} waiting, sorted into piles by the automatic check. Decide a whole pile with one press, or tick students yourself. Each one still gets their own email.
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{fundLeft != null ? ` Left in the fund: ${money(fundLeft)}.` : ""}</p>
       <Hud />

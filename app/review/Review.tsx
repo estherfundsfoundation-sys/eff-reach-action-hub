@@ -81,6 +81,7 @@ export default function Review() {
   const [busy, setBusy] = useState(false);
   const [pay, setPay] = useState(false);
   const [mass, setMass] = useState(false);
+  const [massRev, setMassRev] = useState(false);
   const [quick, setQuick] = useState(false);
 
   useEffect(() => {
@@ -162,10 +163,10 @@ export default function Review() {
           : !me ? <p className="tiny">Loading…</p>
           : !me.pledged ? <Pledge pass={pass} me={me} say={say} done={loadMe} />
           : open && board ? <AppView key={open.id} next={(id) => id ? loadBoard(board.program.key, id) : (setOpen(null), loadBoard(board.program.key), loadMe())} pass={pass} board={board} a={open} say={say} busy={busy} setBusy={setBusy} back={() => { setOpen(null); loadBoard(board.program.key); loadMe(); }} reload={(gone) => gone ? (setOpen(null), loadBoard(board.program.key), loadMe()) : loadBoard(board.program.key, open.id)} />
-          : board && mass ? <Mass pass={pass} board={board} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); loadBoard(board.program.key); loadMe(); }} />
+          : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); loadBoard(board.program.key); loadMe(); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />
-          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} quick={() => setQuick(true)} back={() => { setBoard(null); loadMe(); }} />
+          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} quick={() => setQuick(true)} back={() => { setBoard(null); loadMe(); }} />
           : (
             <>
               <h1>Welcome{me.name ? `, ${me.name.split(" ")[0]}` : ""}.</h1>
@@ -249,8 +250,9 @@ function Pledge({ pass, me, say, done }: { pass: string; me: Me; say: (m: string
   );
 }
 
-function BoardView({ board, pick, back, money: openMoney, many, quick }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; quick: () => void }) {
-  const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check);
+function BoardView({ board, pick, back, money: openMoney, many, pile, quick }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; quick: () => void }) {
+  const pileN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.reviewed_at).length;
+  const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check && !a.reviewed_at);
   const mineN = open.filter((a) => a.assigned_me).length;
   const quickN = mineN || open.filter((a) => !a.assigned_to).length;
   const p = board.program;
@@ -289,6 +291,7 @@ function BoardView({ board, pick, back, money: openMoney, many, quick }: { board
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{p.fund_left_cents != null ? ` Left in the fund: ${money(p.fund_left_cents)}.` : ""}</p>
       <div className="rv-btns">
         {board.role === "decider" ? <button className="btn p" onClick={many}>Review many at once →</button> : null}
+        {board.role === "decider" && pileN ? <button className="btn o rv-pilebtn" onClick={pile}>✓ Reviewed, ready to decide ({pileN}) →</button> : null}
         {quickN ? <button className={board.role === "decider" ? "btn o" : "btn p"} onClick={quick}>Quick check ({quickN}{mineN ? " for you" : ""}) →</button> : null}
         <button className="btn o" onClick={openMoney}>Awards &amp; payouts →</button>
       </div>
