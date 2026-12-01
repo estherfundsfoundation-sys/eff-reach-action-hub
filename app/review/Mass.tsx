@@ -40,7 +40,7 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
   const [run, setRun] = useState<{ done: number; total: number; failed: string[] } | null>(null);
   const [topN, setTopN] = useState("");
   /* Scores decide, for every program (Shayna, 11 Nov 2026: "its not about first complete either we need to go by scores"). */
-  const [sort, setSort] = useState<"need" | "high" | "low" | "old" | "cmte">("need");
+  const [sort, setSort] = useState<"need" | "ai" | "high" | "low" | "old" | "cmte">("need");
   /* Sort a mass pile by what matters (Shayna, 30 Nov 2026: "my school, region, need etc"). */
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
   /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
@@ -80,7 +80,8 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (a: App) => [fullName(a), a.number, a.school, ...Object.values(a.answers || {}).map((v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")))].join(" ").toLowerCase();
-  const order = (x: App, y: App) => sort === "need" ? (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "high" ? (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "low" ? (x.auto_score ?? -1) - (y.auto_score ?? -1) : sort === "old" ? (x.submitted_at || "").localeCompare(y.submitted_at || "") : sort === "cmte" ? (y.score_avg ?? -1) - (x.score_avg ?? -1) : 0;
+  const aiRank = (x: App) => ({ fund: 3, closer: 2, not: 0 } as Record<string, number>)[x.ai_summary?.call || ""] ?? 1;
+  const order = (x: App, y: App) => sort === "ai" ? aiRank(y) - aiRank(x) || (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) : sort === "need" ? (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "high" ? (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "low" ? (x.auto_score ?? -1) - (y.auto_score ?? -1) : sort === "old" ? (x.submitted_at || "").localeCompare(y.submitted_at || "") : sort === "cmte" ? (y.score_avg ?? -1) - (x.score_avg ?? -1) : 0;
   const list = waiting.filter((a) => (pile === "all" || (pile === "ticked" ? tick[a.id] : pile === "cyes" || pile === "cno" ? lean(a) === pile : kind(a) === pile)) && facet(a) && words.every((w) => hay(a).includes(w))).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || order(x, y));
   /* One press for a whole pile: tick everyone showing and open the decision. Nothing is sent until the confirm in the dock. */
   const whole = (m: "award" | "no" | "more") => { setTick(Object.fromEntries(list.map((a) => [a.id, true]))); setMode(m); };
@@ -214,8 +215,8 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
       <div className="rv-mbar">
         <input className="ffield" style={{ flex: 2, minWidth: 180 }} type="search" placeholder="Search name, school, or anything they wrote" value={q} onChange={(e) => { setQ(e.target.value); setShown(40); }} />
         <span className="rv-top-n"><input className="ffield" inputMode="numeric" placeholder="7" value={topN} onChange={(e) => setTopN(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many" /><button className="btn o sm" onClick={pickTop} disabled={!topN}>Tick the strongest</button><button className="btn o sm" onClick={pickLow} disabled={!topN}>Tick the lowest</button></span>
-        <select className="ffield" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as "high" | "low" | "old" | "cmte")} aria-label="Order">
-          <option value="need">Most need first</option><option value="high">Highest score first</option><option value="low">Lowest score first</option><option value="old">Applied first</option><option value="cmte">Committee score first</option>
+        <select className="ffield" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as "need")} aria-label="Order">
+          <option value="need">Most need first</option><option value="ai">Suggested to fund first</option><option value="high">Highest score first</option><option value="low">Lowest score first</option><option value="old">Applied first</option><option value="cmte">Committee score first</option>
         </select>
         <button className="btn o sm" onClick={() => setMany(list.map((a) => a.id), true)} disabled={!list.length}>Tick all {list.length} here</button>
       </div>
@@ -261,6 +262,13 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
                       {a.requested_cents ? <span className="rv-pill">asks {money(a.requested_cents)}</span> : null}
                     </span>
                   </div>
+                  {a.ai_summary?.sum ? (
+                    <div className={`rv-ai ${a.ai_summary.call || ""}`}>
+                      <p className="rv-aisum">{a.ai_summary.sum}</p>
+                      {a.ai_summary.checks?.length ? <ul className="rv-aichk">{a.ai_summary.checks.map((c, i) => <li key={i}>{c}</li>)}</ul> : null}
+                      <p className="rv-aicall"><b>{a.ai_summary.call === "fund" ? "Suggest: fund" : a.ai_summary.call === "not" ? "Suggest: not this time" : "Suggest: look closer"}</b>{a.ai_summary.fix === "part" ? " · $500 won't fully fix it" : a.ai_summary.fix === "no" ? " · $500 won't fix it" : ""}{a.ai_summary.why ? ` · ${a.ai_summary.why}` : ""}</p>
+                    </div>
+                  ) : null}
                   {need[a.id]?.reasons.length ? <p className={`rv-why${need[a.id].partial ? " part" : ""}`}>{need[a.id].reasons.join("  ·  ")}</p> : null}
                   {a.checks?.length ? <p className="tiny rv-cmte">Committee: {a.checks.map((c) => `${c.name.split(" ")[0]} ${c.verdict === "yes" ? "✓ yes" : c.verdict === "no" ? "✕ no" : "? not sure"}${c.note ? ` (${c.note})` : ""}`).join(" · ")}</p> : a.assigned_to ? <p className="tiny rv-cmte">With {a.assigned_to.split(" ")[0]} to check</p> : null}
                   {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}

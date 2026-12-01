@@ -22,6 +22,7 @@ const effRpc = <T,>(fn: string, _token: string, body: Record<string, unknown>) =
 
 const KEY = "eff-review-pass";
 type Prog = { key: string; name: string; kind: string; role: "scorer" | "decider"; turnaround_hours: number | null; has_rubric: boolean; waiting: number; to_score: number };
+export type AiSum = { sum: string; checks?: string[]; fix?: "yes" | "part" | "no"; call?: "fund" | "closer" | "not"; why?: string; by?: string; at?: string };
 type DeskItem = { id: string; number: string; program: string; program_name: string; status: string; name: string; school: string | null; category: string | null; requested_cents: number | null; note: string | null };
 const DESK_STATUS: Record<string, string> = { submitted: "Waiting", reviewing: "Being read", more_info: "Sent back", awarded: "Awarded", not_selected: "Not this time", withdrawn: "Withdrawn", draft: "Draft" };
 type Me = { email: string; name: string | null; pledged: boolean; programs: Prog[] };
@@ -34,7 +35,7 @@ export type App = {
   documents: { key: string; name: string }[]; name: string | null; school: string | null; level: string | null; state: string | null;
   mine: { scores: Record<string, number>; total: number; note: string | null } | null; score_avg: number | null; score_count: number;
   others: { name: string; total: number; note: string | null }[] | null;
-  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
+  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; reviewed_at?: string | null; reviewed_by?: string | null;
   assigned_me?: boolean; assigned_to?: string | null; my_check?: { verdict: string; note: string | null } | null;
   checks?: { name: string; verdict: "yes" | "unsure" | "no"; note: string | null }[];
   auto_detail?: { lines?: Array<{ label: string; got: number; max: number }>; student?: { school?: string | null; domain?: string | null; edu?: boolean } } | null;
