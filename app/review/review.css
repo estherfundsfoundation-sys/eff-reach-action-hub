@@ -246,3 +246,8 @@
 .rvp .rv-group > summary::before { content: "▸"; color: var(--tx2); transition: transform .15s; }
 .rvp .rv-group[open] > summary::before { transform: rotate(90deg); }
 .rvp .rv-group > summary h2 { margin: 0; }
+
+/* The red "Likely no" pile (Shayna, 1 Dec 2026: "do a red flag for nos I can look at them first"). */
+.rv-nobtn { border-color: #C0392B !important; color: #A32A1E !important; background: #FDEDEB !important; }
+.rv-chip.rv-nochip { border-color: #E3A39B; color: #A32A1E; background: #FDEDEB; }
+.rv-chip.rv-nochip.on { background: #C0392B; border-color: #C0392B; color: #fff; }
