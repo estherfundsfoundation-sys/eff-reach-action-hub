@@ -105,7 +105,7 @@ export default function Review() {
     try {
       const raw = await effRpc<Board>("eff_review_board", "", { p_token: pass, p_program: key });
       /* The later pool (past the 300 being reviewed) stays out of sight until EFF pulls it in. */
-      const b = { ...raw, applications: raw.applications.filter((a) => !a.held_at), held: raw.applications.filter((a) => a.held_at && ["submitted", "reviewing"].includes(a.status)).length };
+      const b = { ...raw, applications: raw.applications.filter((a) => !a.held_at && a.status !== "not_selected"), held: raw.applications.filter((a) => a.held_at && ["submitted", "reviewing"].includes(a.status)).length };
       setBoard(b);
       if (keepOpen) setOpen(b.applications.find((a) => a.id === keepOpen) || null);
     } catch (e) { say(e instanceof Error ? e.message : "That didn't load.", true); }
@@ -115,7 +115,7 @@ export default function Review() {
      "my own review portal ... a dropdown under my name and see the applicants i bookmarked and notes"). */
   const [deskOpen, setDeskOpen] = useState(false);
   const [desk, setDesk] = useState<DeskItem[] | null>(null);
-  const loadDesk = useCallback(() => { if (pass) effRpc<DeskItem[]>("eff_review_my_desk", "", { p_token: pass }).then(setDesk).catch(() => setDesk([])); }, [pass]);
+  const loadDesk = useCallback(() => { if (pass) effRpc<DeskItem[]>("eff_review_my_desk", "", { p_token: pass }).then((d) => setDesk(d.filter((x) => x.status !== "not_selected"))).catch(() => setDesk([])); }, [pass]);
   useEffect(() => { if (me?.pledged) loadDesk(); }, [me, loadDesk]);
   useEffect(() => {
     if (!deskOpen) return;
@@ -310,7 +310,7 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
       </div>
       <h2>Waiting ({waiting.length})</h2>
       {waiting.length ? <div className="rv-list">{waiting.map(row)}</div> : <p className="tiny">{q ? "No matches." : "Nothing waiting right now. Thank you."}</p>}
-      {[["more_info", "↩ Sent back, waiting on the student"], ["awarded", "✓ Approved"], ["not_selected", "✕ Not this time"], ["withdrawn", "Withdrawn"], ["draft", "Not sent yet"]].map(([st, label]) => {
+      {[["more_info", "↩ Sent back, waiting on the student"], ["awarded", "✓ Approved"], ["withdrawn", "Withdrawn"], ["draft", "Not sent yet"]].map(([st, label]) => {
         const g = rest.filter((a) => a.status === st);
         return g.length ? <details key={st} className="rv-group" open={st === "more_info"}><summary><h2>{label} ({g.length})</h2></summary><div className="rv-list">{g.map(row)}</div></details> : null;
       })}
