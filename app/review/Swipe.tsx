@@ -45,6 +45,16 @@ export default function Swipe({ pass, board, back, openPool, say }: { pass: stri
       if (Date.now() - flushed.current > 60000) { flushed.current = Date.now(); fetch(`${MYEFF}/api/email/flush`, { mode: "no-cors" }).catch(() => {}); }
     } catch (e) { say(e instanceof Error ? e.message : "That swipe didn't save.", true); }
   }
+  const [marked, setMarked] = useState<Record<string, boolean>>({});
+  async function markReviewed() {
+    if (!a) return;
+    try {
+      await rpc("eff_review_mark", { p_token: pass, p_ids: [a.id], p_on: true }, 0);
+      setMarked((m) => ({ ...m, [a.id]: true }));
+      fetch(`${MYEFF}/api/email/flush`, { mode: "no-cors" }).catch(() => {});
+      say(`${name(a)} was emailed that EFF staff is reviewing her request.`);
+    } catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
   async function undo() {
     const id = hist[hist.length - 1]; if (!id) return;
     setHist((h) => h.slice(0, -1)); setDone((d) => { const n = { ...d }; delete n[id]; return n; });
@@ -105,6 +115,9 @@ export default function Swipe({ pass, board, back, openPool, say }: { pass: stri
           onPointerUp={() => { const s = start.current; start.current = null; if (!s) return; if (dx > 110) go("yes"); else if (dx < -110) go("no"); else if (dy < -110) go("maybe"); else { setDx(0); setDy(0); } }}>
           <span className="sw-stamp">{hint === "yes" ? "POSSIBLE" : hint === "no" ? "NO" : hint === "maybe" ? "UNSURE" : ""}</span>
           <h2>{name(a)}</h2>
+          {a.reviewed_at || marked[a.id]
+            ? <p className="sw-revd">✓ Reviewed by EFF staff · she was emailed</p>
+            : <button className="btn o sm sw-revbtn" onClick={markReviewed}>✓ Reviewed by EFF staff (emails her)</button>}
           <p className="sw-sub">{[a.school || fmt(ans.school), fmt(ans.state)].filter(Boolean).join(" · ")}</p>
           <div className="sw-facts">{facts.map(([k, v]) => <span key={k}><i>{k}</i>{v}</span>)}</div>
           {a.ai_summary ? <p className={`sw-ai ${a.ai_summary.call || ""}`}>{a.ai_summary.sum}{a.ai_summary.why ? <b> · {a.ai_summary.why}</b> : null}</p> : null}

@@ -289,3 +289,6 @@
 .sw-hero { margin: 10px 0 18px; }
 .sw-go { width: 100%; font-size: 18px; padding: 16px; border-radius: 16px; }
 .rv-more > summary { cursor: pointer; font-weight: 700; margin: 6px 0 10px; }
+
+.sw-revbtn { margin: 4px 0 10px; }
+.sw-revd { display: inline-block; background: #e3f6ea; color: #17623a; font-weight: 700; font-size: 13.5px; border-radius: 999px; padding: 5px 12px; margin: 4px 0 10px; }
