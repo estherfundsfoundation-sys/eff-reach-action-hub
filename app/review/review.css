@@ -309,3 +309,4 @@
 .rv-spread-item { position: relative; display: block; font-size: 13px; padding: 3px 8px; z-index: 0; }
 .rv-spread-item i { position: absolute; left: 0; top: 0; bottom: 0; background: #E4DCF3; border-radius: 6px; z-index: -1; }
 .rv-spread-item em { color: #6F6885; font-style: normal; }
+.rv-grid-cap { margin: 0; padding: 8px 10px; font-size: 13px; border-bottom: 1px solid #F0EAF8; }
