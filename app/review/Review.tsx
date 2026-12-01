@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { rpc } from "../scholarships/lib";
 import Payouts from "./Payouts";
 import Quick from "./Quick";
@@ -74,7 +74,7 @@ const PLEDGE = [
 ];
 const GUIDE = "https://my.estherfundsfoundation.org/team-guides/student-aid-privacy-reviewer-agreement.pdf";
 
-export default function Review() {
+export default function Review({ aiPool }: { aiPool?: "not" | "fund" | "closer" } = {}) {
   const [pass, setPass] = useState("");
   const [me, setMe] = useState<Me | null>(null);
   const [board, setBoard] = useState<Board | null>(null);
@@ -88,6 +88,7 @@ export default function Review() {
   const [swipe, setSwipe] = useState(false);
   const [massPool, setMassPool] = useState<"yes" | "maybe" | "no" | null>(null);
   const [quick, setQuick] = useState(false);
+  const [aiFirst, setAiFirst] = useState<"not" | "fund" | "closer" | null>(aiPool || null);
 
   useEffect(() => {
     try { setPass(localStorage.getItem(KEY) || ""); } catch { /* private window */ }
@@ -113,6 +114,13 @@ export default function Review() {
       if (keepOpen) setOpen(b.applications.find((a) => a.id === keepOpen) || null);
     } catch (e) { say(e instanceof Error ? e.message : "That didn't load.", true); }
   }, [pass, say]);
+  /* /review/fund, /review/closer, /review/no open the Emergency Grant straight into that pool. */
+  const jumped = useRef(false);
+  useEffect(() => {
+    if (!aiPool || jumped.current || !me?.pledged) return;
+    jumped.current = true;
+    loadBoard("emergency-grant").then(() => setMass(true));
+  }, [aiPool, me, loadBoard]);
 
   /* My desk: the applicants this reviewer bookmarked, with their own private notes (Shayna, 30 Nov 2026:
      "my own review portal ... a dropdown under my name and see the applicants i bookmarked and notes"). */
@@ -170,7 +178,7 @@ export default function Review() {
           : !me ? <p className="tiny">Loading…</p>
           : !me.pledged ? <Pledge pass={pass} me={me} say={say} done={loadMe} />
           : open && board ? <AppView key={open.id} next={(id) => id ? loadBoard(board.program.key, id) : (setOpen(null), loadBoard(board.program.key), loadMe())} pass={pass} board={board} a={open} say={say} busy={busy} setBusy={setBusy} back={() => { setOpen(null); loadBoard(board.program.key); loadMe(); }} reload={(gone) => gone ? (setOpen(null), loadBoard(board.program.key), loadMe()) : loadBoard(board.program.key, open.id)} />
-          : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} swipePool={massPool} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); setMassPool(null); loadBoard(board.program.key); loadMe(); }} />
+          : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} aiFirst={aiFirst} swipePool={massPool} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); setAiFirst(null); setMassPool(null); loadBoard(board.program.key); loadMe(); }} />
           : board && swipe ? <Swipe pass={pass} board={board} say={say} back={() => { setSwipe(false); loadBoard(board.program.key); loadMe(); }} openPool={(v) => { setSwipe(false); setMassPool(v); setMass(true); loadBoard(board.program.key); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />

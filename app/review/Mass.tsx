@@ -39,18 +39,21 @@ const whyOf = (a: App): string[] => {
   if (/cash/i.test(String(a.answers?.pay_how ?? ""))) out.add("Vendor takes cash only");
   return [...out];
 };
-type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "aino" | "ticked";
+type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "aino" | "aifund" | "aicloser" | "ticked";
+/* The pools Claude sorted every application into (ai_summary.call), each its own page: /review/fund, /review/closer, /review/no (Shayna, 1 Dec 2026). */
+const AI_PILE: Record<string, Pile> = { not: "aino", fund: "aifund", closer: "aicloser" };
+const aiCall = (p: Pile) => (p === "aino" ? "not" : p === "aifund" ? "fund" : p === "aicloser" ? "closer" : "");
 /* What the committee said in Quick check: more yes than no, or more no than yes. */
 const lean = (a: App) => { const c = a.checks || []; const y = c.filter((x) => x.verdict === "yes").length, n = c.filter((x) => x.verdict === "no").length; return y > n ? "cyes" : n > y ? "cno" : ""; };
 
-export default function Mass({ pass, board, view, quickStart, back, say, reviewedOnly, noFirst, swipePool }: { reviewedOnly?: boolean; noFirst?: boolean; swipePool?: "yes" | "maybe" | "no" | null; pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
+export default function Mass({ pass, board, view, quickStart, back, say, reviewedOnly, noFirst, aiFirst, swipePool }: { reviewedOnly?: boolean; noFirst?: boolean; aiFirst?: "not" | "fund" | "closer" | null; swipePool?: "yes" | "maybe" | "no" | null; pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
   const p = board.program;
   const [gone, setGone] = useState<Record<string, string>>({});
   const [tick, setTick] = useState<Record<string, boolean>>({});
   const [openId, setOpenId] = useState<string | null>(null);
-  const [pile, setPile] = useState<Pile>(noFirst ? "aino" : "all");
+  const [pile, setPile] = useState<Pile>(aiFirst ? AI_PILE[aiFirst] : noFirst ? "aino" : "all");
   /* Focus (Shayna, 1 Dec 2026: "if im reviewing a certain pool of people thats the only thing i wanna see"): only the pile and its decision. */
-  const [focus, setFocus] = useState(!!(noFirst || reviewedOnly || swipePool));
+  const [focus, setFocus] = useState(!!(noFirst || aiFirst || reviewedOnly || swipePool));
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(40);
   const [mode, setMode] = useState<"" | "award" | "no" | "more">("");
@@ -104,7 +107,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const hay = (a: App) => [fullName(a), a.number, a.school, ...Object.values(a.answers || {}).map((v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")))].join(" ").toLowerCase();
   const aiRank = (x: App) => ({ fund: 3, closer: 2, not: 0 } as Record<string, number>)[x.ai_summary?.call || ""] ?? 1;
   const order = (x: App, y: App) => sort === "ai" ? aiRank(y) - aiRank(x) || (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) : sort === "need" ? (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "high" ? (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "low" ? (x.auto_score ?? -1) - (y.auto_score ?? -1) : sort === "old" ? (x.submitted_at || "").localeCompare(y.submitted_at || "") : sort === "cmte" ? (y.score_avg ?? -1) - (x.score_avg ?? -1) : 0;
-  const list = waiting.filter((a) => (pile === "all" || (pile === "ticked" ? tick[a.id] : pile === "aino" ? a.ai_summary?.call === "not" : pile === "cyes" || pile === "cno" ? lean(a) === pile : kind(a) === pile)) && facet(a) && words.every((w) => hay(a).includes(w))).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || order(x, y));
+  const list = waiting.filter((a) => (pile === "all" || (pile === "ticked" ? tick[a.id] : aiCall(pile) ? a.ai_summary?.call === aiCall(pile) : pile === "cyes" || pile === "cno" ? lean(a) === pile : kind(a) === pile)) && facet(a) && words.every((w) => hay(a).includes(w))).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || order(x, y));
   /* One press for a whole pile: tick everyone showing and open the decision. Nothing is sent until the confirm in the dock. */
   const whole = (m: "award" | "no" | "more") => { setTick(Object.fromEntries(list.map((a) => [a.id, true]))); setMode(m); };
   const ticked = waiting.filter((a) => tick[a.id]);
@@ -200,7 +203,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
 
   const pileBanner = pile !== "all" && pile !== "ticked" && list.length > 0 && !busy ? (
         <div className="rv-banner">
-          <b>{pile === "aino" ? `🚩 ${list.length} likely no. Read why on each one; untick anyone you want to keep.` : pile === "cyes" ? `The committee said yes to ${list.length}.` : pile === "cno" ? `The committee said no to ${list.length}.` : pile === "strong" ? `${list.length} ready: nothing missing and no flags.` : pile === "missing" ? `${list.length} not eligible or incomplete.` : `${list.length} need a person to look.`}</b>
+          <b>{pile === "aino" ? `🚩 ${list.length} likely no. Read why on each one; untick anyone you want to keep.` : pile === "aifund" ? `✅ ${list.length} to fund: the grant fixes it. Check the bill, then approve.` : pile === "aicloser" ? `🔎 ${list.length} need a closer look. Each card says what to check.` : pile === "cyes" ? `The committee said yes to ${list.length}.` : pile === "cno" ? `The committee said no to ${list.length}.` : pile === "strong" ? `${list.length} ready: nothing missing and no flags.` : pile === "missing" ? `${list.length} not eligible or incomplete.` : `${list.length} need a person to look.`}</b>
           <span style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {pile === "strong" || pile === "cyes" ? <button className="btn p sm" onClick={() => whole("award")}>Approve all {list.length}…</button> : null}
             {pile === "missing" ? <button className="btn p sm" onClick={() => whole("more")}>Ask all {list.length} for what&rsquo;s missing…</button> : null}
@@ -241,7 +244,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
           </button>
         ))}
         {(["cyes", "cno"] as Pile[]).map((k) => { const n = waiting.filter((a) => lean(a) === k).length; return n ? <button key={k} className={`rv-chip${pile === k ? " on" : ""}`} onClick={() => { setPile(k); setShown(40); }}>{k === "cyes" ? "Committee says yes" : "Committee says no"} <b>{n}</b></button> : null; })}
-        {(() => { const n = waiting.filter((a) => a.ai_summary?.call === "not").length; return n ? <button className={`rv-chip rv-nochip${pile === "aino" ? " on" : ""}`} onClick={() => { setPile("aino"); setShown(40); }}>🚩 Likely no <b>{n}</b></button> : null; })()}
+        {(["aifund", "aicloser", "aino"] as Pile[]).map((k) => { const n = waiting.filter((a) => a.ai_summary?.call === aiCall(k)).length; return n ? <button key={k} className={`rv-chip${k === "aino" ? " rv-nochip" : ""}${pile === k ? " on" : ""}`} onClick={() => { setPile(k); setShown(40); }}>{k === "aifund" ? "✅ Fund" : k === "aicloser" ? "🔎 Closer look" : "🚩 Likely no"} <b>{n}</b></button> : null; })}
         <button className={`rv-chip${pile === "ticked" ? " on" : ""}`} onClick={() => setPile("ticked")}>Ticked <b>{ticked.length}</b></button>
       </div>
       {pileBanner}
