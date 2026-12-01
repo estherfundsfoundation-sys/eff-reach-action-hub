@@ -22,7 +22,7 @@ const effRpc = <T,>(fn: string, _token: string, body: Record<string, unknown>) =
    Money stays with National, who pays every award. Scoped to body.eff-review (with eff-console for its tool styles). */
 
 const KEY = "eff-review-pass";
-type Prog = { key: string; name: string; kind: string; role: "scorer" | "decider"; turnaround_hours: number | null; has_rubric: boolean; waiting: number; to_score: number };
+type Prog = { status?: string; key: string; name: string; kind: string; role: "scorer" | "decider"; turnaround_hours: number | null; has_rubric: boolean; waiting: number; to_score: number };
 export type AiSum = { sum: string; checks?: string[]; fix?: "yes" | "part" | "no"; call?: "fund" | "closer" | "not"; why?: string; by?: string; at?: string };
 type DeskItem = { id: string; number: string; program: string; program_name: string; status: string; name: string; school: string | null; category: string | null; requested_cents: number | null; note: string | null };
 const DESK_STATUS: Record<string, string> = { submitted: "Waiting", reviewing: "Being read", more_info: "Sent back", awarded: "Awarded", not_selected: "Not this time", withdrawn: "Withdrawn", draft: "Draft" };
@@ -36,13 +36,13 @@ export type App = {
   documents: { key: string; name: string }[]; name: string | null; school: string | null; level: string | null; state: string | null;
   mine: { scores: Record<string, number>; total: number; note: string | null } | null; score_avg: number | null; score_count: number;
   others: { name: string; total: number; note: string | null }[] | null;
-  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; asked?: string | null; student_reply?: string | null; student_reply_at?: string | null; resubmitted_at?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
+  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; asked?: string | null; student_reply?: string | null; student_reply_at?: string | null; resubmitted_at?: string | null; held_at?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
   assigned_me?: boolean; assigned_to?: string | null; my_check?: { verdict: string; note: string | null } | null;
   checks?: { name: string; verdict: "yes" | "unsure" | "no"; note: string | null }[];
   auto_detail?: { lines?: Array<{ label: string; got: number; max: number }>; student?: { school?: string | null; domain?: string | null; edu?: boolean } } | null;
 };
 const fullName = (a: App) => [a.answers?.first_name, a.answers?.last_name].filter(Boolean).join(" ") || a.name || a.number;
-export type Board = { role: "scorer" | "decider"; program: { key: string; name: string; kind: string; rubric: R[]; questions: Q[]; documents: Doc[]; turnaround_hours: number | null; max_award_cents: number | null; fund_left_cents: number | null }; applications: App[] };
+export type Board = { role: "scorer" | "decider"; program: { key: string; name: string; kind: string; rubric: R[]; questions: Q[]; documents: Doc[]; turnaround_hours: number | null; max_award_cents: number | null; fund_left_cents: number | null }; applications: App[]; held?: number };
 
 const STATUS: Record<string, string> = { submitted: "New", reviewing: "Reviewing", more_info: "Waiting on student", awarded: "Awarded", not_selected: "Not selected" };
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "");
@@ -103,7 +103,9 @@ export default function Review() {
 
   const loadBoard = useCallback(async (key: string, keepOpen?: string) => {
     try {
-      const b = await effRpc<Board>("eff_review_board", "", { p_token: pass, p_program: key });
+      const raw = await effRpc<Board>("eff_review_board", "", { p_token: pass, p_program: key });
+      /* The later pool (past the 300 being reviewed) stays out of sight until EFF pulls it in. */
+      const b = { ...raw, applications: raw.applications.filter((a) => !a.held_at), held: raw.applications.filter((a) => a.held_at && ["submitted", "reviewing"].includes(a.status)).length };
       setBoard(b);
       if (keepOpen) setOpen(b.applications.find((a) => a.id === keepOpen) || null);
     } catch (e) { say(e instanceof Error ? e.message : "That didn't load.", true); }
@@ -168,14 +170,14 @@ export default function Review() {
           : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); loadBoard(board.program.key); loadMe(); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />
-          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} back={() => { setBoard(null); loadMe(); }} />
+          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} pull={async (n) => { try { const r = await effRpc<{ pulled: number; left: number }>("eff_review_pull", "", { p_token: pass, p_program: board.program.key, p_n: n }); say(`Pulled in ${r.pulled}. ${r.left} still in the later pool.`); loadBoard(board.program.key); } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); } }} back={() => { setBoard(null); loadMe(); }} />
           : (
             <>
               <h1>Welcome{me.name ? `, ${me.name.split(" ")[0]}` : ""}.</h1>
               <p className="sub">Thank you for giving your time to students who are close to not finishing. These are the programs you review.</p>
-              {!me.programs.length ? <p>You aren&rsquo;t on a program right now. EFF National will add you when there&rsquo;s one to review.</p> : (
+              {!me.programs.filter((p) => p.status === "open").length ? <p>You aren&rsquo;t on an open program right now. EFF National will add you when there&rsquo;s one to review.</p> : (
                 <div className="rv-progs">
-                  {me.programs.map((p) => (
+                  {me.programs.filter((p) => p.status === "open").map((p) => (
                     <button key={p.key} className="card rv-prog" onClick={() => loadBoard(p.key)}>
                       <span className="tiny">{p.role === "decider" ? "You score and decide" : "You score"}{p.turnaround_hours ? ` · decided within ${p.turnaround_hours} weekday hours` : ""}</span>
                       <b>{p.name}</b>
@@ -252,7 +254,7 @@ function Pledge({ pass, me, say, done }: { pass: string; me: Me; say: (m: string
   );
 }
 
-function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void }) {
+function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick, pull }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void; pull: (n: number) => void }) {
   const noN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.ai_summary?.call === "not").length;
   const pileN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.reviewed_at).length;
   const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check && !a.reviewed_at);
@@ -298,6 +300,7 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
         {board.role === "decider" && noN ? <button className="btn o rv-nobtn" onClick={nos}>🚩 Likely no, look first ({noN}) →</button> : null}
         {quickN ? <button className={board.role === "decider" ? "btn o" : "btn p"} onClick={quick}>Quick check ({quickN}{mineN ? " for you" : ""}) →</button> : null}
         <button className="btn o" onClick={openMoney}>Awards &amp; payouts →</button>
+        {board.role === "decider" && board.held ? <PullIn n={board.held} pull={pull} /> : null}
       </div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
         <input className="ffield" style={{ flex: 3, minWidth: 220 }} type="search" placeholder="Search name, school, or anything they wrote" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -509,5 +512,19 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
       {a.more_info && a.status === "more_info" ? <p className="tiny">Asked the student: &ldquo;{a.more_info}&rdquo;</p> : null}
       <p><button className="btn o sm" onClick={recuse}>I know this student</button></p>
     </>
+  );
+}
+
+/* The later pool: everyone who applied after the 300 being reviewed. They don't know they're waiting; EFF pulls them in when it's ready. */
+function PullIn({ n, pull }: { n: number; pull: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [k, setK] = useState(String(Math.min(n, 50)));
+  if (!open) return <button className="btn o" onClick={() => setOpen(true)}>Later pool ({n}) · pull in →</button>;
+  return (
+    <span className="rv-pull">
+      <input className="ffield" inputMode="numeric" value={k} onChange={(e) => setK(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many to pull in" />
+      <button className="btn p sm" disabled={!Number(k)} onClick={() => { pull(Math.min(Number(k), n)); setOpen(false); }}>Pull in the next {Math.min(Number(k) || 0, n)} (oldest first)</button>
+      <button className="btn o sm" onClick={() => setOpen(false)}>Cancel</button>
+    </span>
   );
 }

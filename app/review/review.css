@@ -251,3 +251,8 @@
 .rv-nobtn { border-color: #C0392B !important; color: #A32A1E !important; background: #FDEDEB !important; }
 .rv-chip.rv-nochip { border-color: #E3A39B; color: #A32A1E; background: #FDEDEB; }
 .rv-chip.rv-nochip.on { background: #C0392B; border-color: #C0392B; color: #fff; }
+
+/* Focus on one pile, and the later pool's pull-in (1 Dec 2026). */
+.rv-focusbar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
+.rv-pull { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.rv-pull .ffield { width: 70px; }

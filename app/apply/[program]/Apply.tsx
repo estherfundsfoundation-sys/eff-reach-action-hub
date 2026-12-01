@@ -201,7 +201,7 @@ export default function Apply({ programKey }: { programKey: string }) {
       <div className="sc-wrap">
         <article className="sc-detail">
           <Link className="sc-back" href="/apply">← Apply to EFF</Link>
-          <div><span className={`sc-due${open ? " hot" : ""}`}>{invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? "Open: apply anytime" : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
+          <div><span className={`sc-due${open ? " hot" : ""}`}>{invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
           {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
           <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
@@ -209,7 +209,7 @@ export default function Apply({ programKey }: { programKey: string }) {
           {prog.audience === "members" ? <p className="sc-note">For EFF members. Sign in with the email you joined EFF with.</p> : null}
           {prog.kind === "emergency" && prog.review_weekday != null ? (<>
             <div className="ap-promise">
-              <div><b>Reviewed every Thursday</b><span>Send it by Wednesday night. You&rsquo;ll hear from us by Friday.</span></div>
+              <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>
               {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. Never a loan.</span></div> : null}
               <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
               <div><b>No GPA required</b><span>Undergraduates enrolled for Spring 2027</span></div>
