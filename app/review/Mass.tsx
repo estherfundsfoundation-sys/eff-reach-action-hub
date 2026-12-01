@@ -229,12 +229,12 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
         if (!m.size) return null;
         return (
           <div className="rv-mbar rv-why">
-            <span className="tiny"><b>Who she is:</b></span>
+            <span className="tiny"><b>Student:</b></span>
             {[...m.entries()].sort((x, y) => y[1] - x[1]).map(([w, n]) => (
               <button key={w} className={`rv-chip${who === w ? " on" : ""}`} onClick={() => { setWho(who === w ? "" : w); setShown(40); }}>{w} <b>{n}</b></button>
             ))}
             {who || cat ? <button className="btn o sm" onClick={() => { setWho(""); setCat(""); }}>Clear</button> : null}
-            <button className={`btn ${grid ? "p" : "o"} sm`} onClick={() => setGrid(!grid)}>{grid ? "Hide pools" : "▦ Pools: who × need"}</button>
+            <button className={`btn ${grid ? "p" : "o"} sm`} onClick={() => setGrid(!grid)}>{grid ? "Hide pools" : "▦ Pools: student × need"}</button>
           </div>
         );
       })();
@@ -259,7 +259,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
     const n = (w: string, c: string) => waiting.filter((a) => whoOf(a).includes(w) && need[a.id]?.cat === c).length;
     return (
       <div className="rv-grid"><table>
-        <thead><tr><th>Who she is</th>{cats.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
+        <thead><tr><th>Student</th>{cats.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
         <tbody>{whos.map((w) => (
           <tr key={w}><th>{w}</th>{cats.map((c) => { const k = n(w, c.key); return (
             <td key={c.key}>{k ? <button className={who === w && cat === c.key ? "on" : ""} onClick={() => { setWho(w); setCat(c.key); setShown(40); setGrid(false); }}>{k}</button> : <span>·</span>}</td>
