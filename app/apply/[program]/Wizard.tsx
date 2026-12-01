@@ -73,6 +73,9 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const gap = step.key === "bill" && billTotal > 0 && canGive > 0 ? billTotal - Math.min(amt || canGive, canGive) : 0;
   const bigGap = gap > 0 && billTotal > canGive * 1.5;
   const hasPlan = String(answers.rest_plan ?? "").trim().length >= 20;
+  /* A question added after she passed its step (or skipped some other way) never stopped her: name it on the
+     last step with a button straight to it, instead of only the server's refusal. */
+  const unanswered = steps.flatMap((s, at) => s.key === "send" ? [] : s.qs.filter((q) => q.required && !filled(q, answers[q.key])).map((q) => ({ q, at })));
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
@@ -136,13 +139,25 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
           </dl>
         ) : null}
 
+        {step.key === "send" && unanswered.length ? (
+          <div className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>
+            {unanswered.length === 1 ? "One question still needs an answer before you can send:" : `${unanswered.length} questions still need an answer before you can send:`}
+            <ul style={{ margin: "8px 0 0", paddingLeft: 18, fontWeight: 400 }}>
+              {unanswered.map((u) => (
+                <li key={u.q.key} style={{ marginBottom: 6 }}>
+                  {u.q.label} <button type="button" className="em-edit" onClick={() => setI(u.at)}>Answer it</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {warn ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{warn}</p> : null}
-        {err ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
+        {err && !(step.key === "send" && unanswered.length) ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
 
         <div className="em-nav">
           {i > 0 ? <button type="button" className="sc-btn ghost" onClick={() => setI(i - 1)}>Back</button> : <span />}
           {step.key === "send"
-            ? <button type="button" className="sc-btn coral em-go" disabled={sending || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
+            ? <button type="button" className="sc-btn coral em-go" disabled={sending || unanswered.length > 0 || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
             : <button type="button" className="sc-btn em-go" disabled={Boolean(blocked)} onClick={next}>Next</button>}
         </div>
       </div>
