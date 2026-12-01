@@ -379,6 +379,13 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
     } catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
     setBusy(false);
   }
+  const [bm, setBm] = useState(!!a.my_bm);
+  const [bmNote, setBmNote] = useState(a.my_note || "");
+  async function bookmark(on: boolean, text: string | null) {
+    setBm(on);
+    try { await effRpc("eff_review_bm_set", "", { p_token: pass, p_id: a.id, p_on: on, p_note: text }); say(on ? (text != null ? "Note saved." : "Bookmarked. It's under your name at the top.") : "Bookmark taken off."); }
+    catch (e) { setBm(!on); say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
   async function recuse() {
     if (!window.confirm("Step aside from this student? It moves off your list and the committee will know you stepped aside (not why).")) return;
     try { await effRpc("eff_review_recuse", "", { p_token: pass, p_id: a.id, p_reason: null }); say("You stepped aside. Thank you."); reload(true); }
@@ -401,6 +408,10 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
           )}
         </div>
       ) : null}
+      <div className={`rv-bmbar${bm ? " on" : ""}`}>
+        <button className={`rv-star${bm ? " on" : ""}`} onClick={() => bookmark(!bm, null)}>{bm ? "★ Bookmarked" : "☆ Bookmark"}</button>
+        {bm ? <textarea className="ffield rv-note" rows={1} placeholder="Your private note (only you see it)" value={bmNote} onChange={(e) => setBmNote(e.target.value)} onBlur={(e) => { if (e.target.value !== (a.my_note || "")) bookmark(true, e.target.value); }} /> : <span className="tiny">Save her to your list under your name.</span>}
+      </div>
       {a.ai_summary?.sum ? (
         <div className={`rv-ai ${a.ai_summary.call || ""}`}>
           <p className="rv-aisum">{a.ai_summary.sum}</p>
