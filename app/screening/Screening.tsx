@@ -45,7 +45,11 @@ export default function Screening() {
   const [err, setErr] = useState("");
   /* Paused (Shayna, 30 Nov 2026): no new screenings; students with a case still see it and can write to EFF. */
   const [open, setOpen] = useState<boolean | null>(null);
-  useEffect(() => { rpc<boolean>("eff_bal_open", {}).then((v) => setOpen(v !== false)).catch(() => setOpen(true)); }, []);
+  useEffect(() => {
+    /* A student EFF invited while screenings are paused gets ?invite=1; the database still checks her email is on the list. */
+    if (new URLSearchParams(window.location.search).get("invite") === "1") { setOpen(true); return; }
+    rpc<boolean>("eff_bal_open", {}).then((v) => setOpen(v !== false)).catch(() => setOpen(true));
+  }, []);
 
   const load = useCallback(async () => {
     const p = readPass(); if (!p) { setMe(null); return null; }
