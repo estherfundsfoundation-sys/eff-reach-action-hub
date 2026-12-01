@@ -266,6 +266,11 @@ export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: 
         </li>
       ))}</ol>
       {clock ? <p className="ap-clock">{clock}</p> : null}
+      {app.status === "not_selected" && app.decided_at ? (
+        <p className="ap-clock" style={{ color: "#b3123a", fontWeight: 700 }}>
+          You can&rsquo;t submit a new request until {new Date(new Date(app.decided_at).getTime() + 21 * 86400000).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}.
+        </p>
+      ) : null}
     </div>
   );
 }
