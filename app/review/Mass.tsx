@@ -21,6 +21,24 @@ const SKIP = /name|email|phone|address|student_id|birth|dob|confirm|agree|consen
 const HARD = /required document|not enrolled|not an undergraduate|duplicate/i;
 const quickKey = (k: string) => `reach-review-quick:${k}`;
 
+/* Why the automatic check flagged it, as one plain reason (Shayna, 1 Dec 2026: "if the system says red flag we click the red flag and then categorized as why"). */
+const WHY: [string, RegExp][] = [
+  ["Duplicate", /duplicate/i],
+  ["School doesn't match", /they wrote .* but their school email/i],
+  ["No college email", /not a school email|doesn't end in \.edu|no student email/i],
+  ["College not on our list", /isn't on our list of u\.s\. colleges/i],
+  ["Email not confirmed", /not confirmed by code/i],
+  ["Online school", /online university/i],
+  ["Missing document", /required document/i],
+  ["Not enrolled or not undergrad", /not enrolled|not an undergraduate/i],
+  ["Phone number", /phone number/i],
+];
+const whyOf = (a: App): string[] => {
+  const out = new Set<string>();
+  (a.auto_flags || []).forEach((f) => { const hit = WHY.find(([, r]) => r.test(f)); out.add(hit ? hit[0] : "Other flag"); });
+  if (/cash/i.test(String(a.answers?.pay_how ?? ""))) out.add("Vendor takes cash only");
+  return [...out];
+};
 type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "aino" | "ticked";
 /* What the committee said in Quick check: more yes than no, or more no than yes. */
 const lean = (a: App) => { const c = a.checks || []; const y = c.filter((x) => x.verdict === "yes").length, n = c.filter((x) => x.verdict === "no").length; return y > n ? "cyes" : n > y ? "cno" : ""; };
@@ -45,6 +63,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   /* Scores decide, for every program (Shayna, 11 Nov 2026: "its not about first complete either we need to go by scores"). */
   const [sort, setSort] = useState<"need" | "ai" | "high" | "low" | "old" | "cmte">("need");
   /* Sort a mass pile by what matters (Shayna, 30 Nov 2026: "my school, region, need etc"). */
+  const [why, setWhy] = useState("");
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
   /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
   const [rev, setRev] = useState<Record<string, { at: string | null; by: string | null }>>({});
@@ -78,7 +97,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
-  const facet = (a: App) => { const n = need[a.id]; return (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
+  const facet = (a: App) => { const n = need[a.id]; return (!why || whyOf(a).includes(why)) && (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
   const kind = (a: App): Pile => (a.auto_flags?.some((f) => HARD.test(f)) ? "missing" : a.auto_flags?.length ? "check" : "strong");
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -226,6 +245,19 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
         <button className={`rv-chip${pile === "ticked" ? " on" : ""}`} onClick={() => setPile("ticked")}>Ticked <b>{ticked.length}</b></button>
       </div>
       {pileBanner}
+      {(() => {
+        const m = new Map<string, number>(); waiting.forEach((a) => whyOf(a).forEach((w) => m.set(w, (m.get(w) || 0) + 1)));
+        if (!m.size) return null;
+        return (
+          <div className="rv-mbar rv-why">
+            <span className="tiny"><b>🚩 Why flagged:</b></span>
+            {[...m.entries()].sort((x, y) => y[1] - x[1]).map(([w, n]) => (
+              <button key={w} className={`rv-chip rv-nochip${why === w ? " on" : ""}`} onClick={() => { setWhy(why === w ? "" : w); setPile("all"); setShown(40); }}>{w} <b>{n}</b></button>
+            ))}
+            {why ? <><button className="btn o sm" onClick={() => whole("no")}>Not this time for all {list.length}…</button><button className="btn o sm" onClick={() => setWhy("")}>Clear</button></> : null}
+          </div>
+        );
+      })()}
       <div className="rv-mbar">
         <input className="ffield" style={{ flex: 2, minWidth: 180 }} type="search" placeholder="Search name, school, or anything they wrote" value={q} onChange={(e) => { setQ(e.target.value); setShown(40); }} />
         <span className="rv-top-n"><input className="ffield" inputMode="numeric" placeholder="7" value={topN} onChange={(e) => setTopN(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many" /><button className="btn o sm" onClick={pickTop} disabled={!topN}>Tick the strongest</button><button className="btn o sm" onClick={pickLow} disabled={!topN}>Tick the lowest</button></span>
