@@ -43,6 +43,9 @@ export default function Screening() {
   const [step, setStep] = useState(0);
   const [me, setMe] = useState<Me | null>(null);
   const [err, setErr] = useState("");
+  /* Paused (Shayna, 30 Nov 2026): no new screenings; students with a case still see it and can write to EFF. */
+  const [open, setOpen] = useState<boolean | null>(null);
+  useEffect(() => { rpc<boolean>("eff_bal_open", {}).then((v) => setOpen(v !== false)).catch(() => setOpen(true)); }, []);
 
   const load = useCallback(async () => {
     const p = readPass(); if (!p) { setMe(null); return null; }
@@ -64,7 +67,21 @@ export default function Screening() {
     <main className="sc bs">
       <SiteTop on="/screening" />
       <div className="sc-wrap bs-wrap">
-        {stage === "intro" ? (
+        {open === false && stage !== "case" ? (
+          <section className="bs-intro">
+            <span className="sc-kick"><span className="dot" aria-hidden="true" />REACH Balance Screening</span>
+            <h1>Balance screenings are <em>paused for now.</em></h1>
+            <p>We aren&rsquo;t taking new balance screenings right now. If you already have a case with us, sign in to see it and write to EFF.</p>
+            <p style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+              <Link className="sc-btn coral" href="/holdup">Find what I really owe (HOLD UP)</Link>
+              <Link className="sc-btn ghost" href="/emergency">Get an emergency plan</Link>
+              <Link className="sc-btn ghost" href="/emergency-aid">My college&rsquo;s emergency money</Link>
+            </p>
+            {stage === "signin" ? <SignIn onIn={async () => { const m = await load(); if (m?.cases.some((c) => c.status !== "draft")) setStage("case"); else setErr("We don't see an open case for this email."); }} startCode={startCode} title={<>Sign in to see <em>your case.</em></>} />
+              : <p><button type="button" className="sc-btn ghost" onClick={() => setStage("signin")}>I already have a case</button></p>}
+            {err ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
+          </section>
+        ) : stage === "intro" ? (
           <section className="bs-intro">
             <span className="sc-kick"><span className="dot" aria-hidden="true" />REACH Balance Screening · free</span>
             <h1>Got a balance? <em>Let&rsquo;s look at it together.</em></h1>
@@ -118,7 +135,7 @@ export default function Screening() {
           </section>
         ) : null}
 
-        {stage === "signin" ? <SignIn onIn={async () => { await load(); setStage("full"); }} startCode={startCode} title={<>Sign in to open <em>your case.</em></>} /> : null}
+        {stage === "signin" && open !== false ? <SignIn onIn={async () => { await load(); setStage("full"); }} startCode={startCode} title={<>Sign in to open <em>your case.</em></>} /> : null}
 
         {stage === "full" ? <Full pre={pre} me={me} reload={load} done={() => { setStage("case"); }} back={() => setStage("result")} setErr={setErr} /> : null}
 
