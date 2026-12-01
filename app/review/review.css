@@ -207,3 +207,19 @@
 .rvp .rv-star.on { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
 .rvp .rv-rowact { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .rvp .rv-full { margin-left: auto; }
+/* My bookmarks: the dropdown under the reviewer's name */
+.rvp .rv-deskwrap { position: relative; }
+.rvp .rv-deskbtn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--tx); background: #fff; border: 1px solid var(--line2); border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer; }
+.rvp .rv-deskbtn:hover { border-color: var(--acc2); }
+.rvp .rv-avatar { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #7C3AED, #5B1FB0); color: #fff; font-size: 12px; font-weight: 800; }
+.rvp .rv-deskcount { font: 600 11.5px/1 var(--mono); color: #B45309; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 6px; padding: 3px 6px; }
+.rvp .rv-desk { position: absolute; right: 0; top: calc(100% + 8px); width: min(420px, calc(100vw - 28px)); max-height: 70vh; display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 60px -20px rgba(48,24,100,.35), 0 2px 6px rgba(20,16,31,.06); z-index: 60; overflow: hidden; }
+.rvp .rv-deskhead { display: grid; gap: 2px; padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.rvp .rv-desklist { overflow: auto; padding: 6px; display: grid; gap: 4px; }
+.rvp .rv-deskitem { text-align: left; font: inherit; display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; border: 1px solid transparent; background: none; cursor: pointer; color: var(--tx); }
+.rvp .rv-deskitem:hover { background: #FBF9FF; border-color: var(--line); }
+.rvp .rv-deskrow { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.rvp .rv-desknote { font-size: 13px; color: #5B21B6; background: #F5F0FF; border-radius: 8px; padding: 6px 8px; overflow-wrap: anywhere; }
+.rvp .rv-deskfoot { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; }
+.rvp .rv-note { font-size: 13.5px; min-height: 38px; background: #FFFDF5; border-color: #FDE68A; }
+@media (max-width: 640px) { .rvp .rv-deskbtn > span:nth-child(2) { display: none; } }

@@ -22,6 +22,8 @@ const effRpc = <T,>(fn: string, _token: string, body: Record<string, unknown>) =
 
 const KEY = "eff-review-pass";
 type Prog = { key: string; name: string; kind: string; role: "scorer" | "decider"; turnaround_hours: number | null; has_rubric: boolean; waiting: number; to_score: number };
+type DeskItem = { id: string; number: string; program: string; program_name: string; status: string; name: string; school: string | null; category: string | null; requested_cents: number | null; note: string | null };
+const DESK_STATUS: Record<string, string> = { submitted: "Waiting", reviewing: "Being read", more_info: "Sent back", awarded: "Awarded", not_selected: "Not this time", withdrawn: "Withdrawn", draft: "Draft" };
 type Me = { email: string; name: string | null; pledged: boolean; programs: Prog[] };
 type R = { key: string; label: string; max: number; guide?: string };
 type Q = { key: string; label: string; kind: string };
@@ -32,7 +34,7 @@ export type App = {
   documents: { key: string; name: string }[]; name: string | null; school: string | null; level: string | null; state: string | null;
   mine: { scores: Record<string, number>; total: number; note: string | null } | null; score_avg: number | null; score_count: number;
   others: { name: string; total: number; note: string | null }[] | null;
-  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; reviewed_at?: string | null; reviewed_by?: string | null;
+  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
   assigned_me?: boolean; assigned_to?: string | null; my_check?: { verdict: string; note: string | null } | null;
   checks?: { name: string; verdict: "yes" | "unsure" | "no"; note: string | null }[];
   auto_detail?: { lines?: Array<{ label: string; got: number; max: number }>; student?: { school?: string | null; domain?: string | null; edu?: boolean } } | null;
@@ -103,11 +105,56 @@ export default function Review() {
     } catch (e) { say(e instanceof Error ? e.message : "That didn't load.", true); }
   }, [pass, say]);
 
+  /* My desk: the applicants this reviewer bookmarked, with their own private notes (Shayna, 30 Nov 2026:
+     "my own review portal ... a dropdown under my name and see the applicants i bookmarked and notes"). */
+  const [deskOpen, setDeskOpen] = useState(false);
+  const [desk, setDesk] = useState<DeskItem[] | null>(null);
+  const loadDesk = useCallback(() => { if (pass) effRpc<DeskItem[]>("eff_review_my_desk", "", { p_token: pass }).then(setDesk).catch(() => setDesk([])); }, [pass]);
+  useEffect(() => { if (me?.pledged) loadDesk(); }, [me, loadDesk]);
+  useEffect(() => {
+    if (!deskOpen) return;
+    loadDesk();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDeskOpen(false); };
+    window.addEventListener("keydown", esc); return () => window.removeEventListener("keydown", esc);
+  }, [deskOpen, loadDesk]);
+  const openFromDesk = (d: DeskItem) => { setDeskOpen(false); setMass(false); setQuick(false); setPay(false); loadBoard(d.program, d.id); };
+  const shortCat = (c: string | null) => (c ? c.split(" (")[0] : "");
+
   return (
     <div className="rvp">
       <div className="top rv-top">
         <span className="logo">r.e.a.c.h. <small>review</small></span>
-        {me ? <span className="rv-who">{me.name || me.email} · <button className="btn o sm" onClick={signOut}>Sign out</button></span> : null}
+        {me ? (
+          <span className="rv-who">
+            {me.pledged ? (
+              <span className="rv-deskwrap">
+                <button className="rv-deskbtn" onClick={() => setDeskOpen(!deskOpen)} aria-expanded={deskOpen}>
+                  <span className="rv-avatar">{(me.name || me.email).slice(0, 1).toUpperCase()}</span>
+                  <span>{me.name || me.email}</span>
+                  <span className="rv-deskcount">★ {desk?.length ?? 0}</span>
+                  <span aria-hidden>▾</span>
+                </button>
+                {deskOpen ? (
+                  <div className="rv-desk" role="dialog" aria-label="My bookmarks">
+                    <div className="rv-deskhead"><b>My bookmarks</b><span className="tiny">Only you see these and your notes.</span></div>
+                    {!desk ? <p className="tiny">Loading…</p> : !desk.length ? <p className="tiny">Nothing bookmarked yet. Press ☆ Bookmark on an application to save it here.</p> : (
+                      <div className="rv-desklist">
+                        {desk.map((d) => (
+                          <button key={d.id} className="rv-deskitem" onClick={() => openFromDesk(d)}>
+                            <span className="rv-deskrow"><b>{d.name}</b><span className={`rv-pill${d.status === "awarded" ? " ok" : d.status === "not_selected" ? " late" : d.status === "more_info" ? " soon" : ""}`}>{DESK_STATUS[d.status] || d.status}</span></span>
+                            <span className="tiny">{[d.number, d.school, shortCat(d.category), d.requested_cents ? `$${(d.requested_cents / 100).toLocaleString()}` : ""].filter(Boolean).join(" · ")}</span>
+                            {d.note ? <span className="rv-desknote">“{d.note}”</span> : <span className="tiny" style={{ opacity: .7 }}>No note yet</span>}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    <div className="rv-deskfoot"><button className="btn o sm" onClick={signOut}>Sign out</button></div>
+                  </div>
+                ) : null}
+              </span>
+            ) : <>{me.name || me.email} · <button className="btn o sm" onClick={signOut}>Sign out</button></>}
+          </span>
+        ) : null}
       </div>
       <main className="rvw">
         {!pass ? <SignIn onPass={(t) => { try { localStorage.setItem(KEY, t); } catch { /* ignore */ } setPass(t); }} say={say} />

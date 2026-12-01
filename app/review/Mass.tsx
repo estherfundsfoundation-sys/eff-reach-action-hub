@@ -48,12 +48,18 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
   /* Bookmarks: a star on the ones worth coming back to (Shayna, 30 Nov 2026). Shared with the team, starred go first. */
   const [bm, setBm] = useState<Record<string, boolean>>({});
   const [bmOnly, setBmOnly] = useState(false);
-  const starred = (a: App) => (a.id in bm ? bm[a.id] : !!a.shortlist);
+  const starred = (a: App) => (a.id in bm ? bm[a.id] : !!a.my_bm);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const noteOf = (a: App) => (a.id in notes ? notes[a.id] : a.my_note || "");
   async function star(a: App) {
     const on = !starred(a);
     setBm((m) => ({ ...m, [a.id]: on }));
-    try { await rpc("eff_review_bookmark", { p_token: pass, p_id: a.id, p_on: on }, 0); }
+    try { await rpc("eff_review_bm_set", { p_token: pass, p_id: a.id, p_on: on, p_note: null }, 0); }
     catch (e) { setBm((m) => ({ ...m, [a.id]: !on })); say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
+  async function saveNote(a: App, text: string) {
+    try { await rpc("eff_review_bm_set", { p_token: pass, p_id: a.id, p_on: true, p_note: text }, 0); say("Note saved."); }
+    catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
   }
   const [revFilter, setRevFilter] = useState<"" | "yes" | "no">("");
   const reviewed = (a: App) => (rev[a.id] ? rev[a.id].at : a.reviewed_at) || null;
@@ -260,6 +266,7 @@ export default function Mass({ pass, board, view, quickStart, back, say }: { pas
                   {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}
                   <div className="rv-facts">{facts.map((x) => { const v = a.answers?.[x.key]; const s = Array.isArray(v) ? v.join(", ") : v == null || v === "" ? "" : String(v); return s ? <span key={x.key} title={x.label}><i>{x.label.length > 34 ? `${x.label.slice(0, 32)}…` : x.label}</i> {s}</span> : null; })}</div>
                   {story.length ? <p className={`rv-story${open ? " open" : ""}`}>{open ? story.join("\n\n") : `${story[0].slice(0, 260)}${story[0].length > 260 || story.length > 1 ? "…" : ""}`}</p> : null}
+                  {starred(a) ? <textarea className="ffield rv-note" rows={1} placeholder="Your private note (only you see it)" value={noteOf(a)} onChange={(e) => setNotes((n) => ({ ...n, [a.id]: e.target.value }))} onBlur={(e) => { if (e.target.value !== (a.my_note || "")) saveNote(a, e.target.value); }} /> : null}
                   <div className="rv-rowact">
                     {story.join("").length > 260 || story.length > 1 ? <button className="rv-link" onClick={() => setOpenId(open ? null : a.id)}>{open ? "Show less" : "Read all of it"}</button> : null}
                     <button className="btn o sm rv-full" onClick={() => view(a)}>View full application →</button>
