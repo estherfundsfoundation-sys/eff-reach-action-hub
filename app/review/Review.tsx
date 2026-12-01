@@ -368,6 +368,17 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
     } catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
     setBusy(false);
   }
+  /* "Reviewed by an EFF staff member": read, no decision yet. The student is emailed once that it's being reviewed. */
+  const [revd, setRevd] = useState<{ at: string | null; by: string | null }>({ at: a.reviewed_at || null, by: a.reviewed_by || null });
+  async function markRead(on: boolean) {
+    setBusy(true);
+    try {
+      await effRpc("eff_review_mark", "", { p_token: pass, p_ids: [a.id], p_on: on });
+      setRevd(on ? { at: new Date().toISOString(), by: "you" } : { at: null, by: null });
+      say(on ? "Marked reviewed. The student was told her application is being reviewed." : "Reviewed mark taken off.");
+    } catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
+    setBusy(false);
+  }
   async function recuse() {
     if (!window.confirm("Step aside from this student? It moves off your list and the committee will know you stepped aside (not why).")) return;
     try { await effRpc("eff_review_recuse", "", { p_token: pass, p_id: a.id, p_reason: null }); say("You stepped aside. Thank you."); reload(true); }
@@ -379,6 +390,24 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
       <button className="btn o sm" onClick={back}>← {p.name}</button>
       <h1>{fullName(a)}</h1>
       <p className="sub">{a.number} · {STATUS[a.status] || a.status} · sent {when(a.submitted_at)}{a.school ? ` · ${a.school}` : ""}{a.level ? ` · ${a.level}` : ""}{a.state ? ` · ${a.state}` : ""}</p>
+      {open ? (
+        <div className={`rv-readbar${revd.at ? " on" : ""}`}>
+          {revd.at ? (
+            <><span>✓ Reviewed by {revd.by === "you" ? "you" : revd.by || "an EFF staff member"}{revd.by === "you" ? "" : ` · ${when(revd.at)}`}</span>
+            <button className="btn o sm" disabled={busy} onClick={() => markRead(false)}>Undo</button></>
+          ) : (
+            <><span>Read it? Let her know it&rsquo;s being reviewed. No decision yet.</span>
+            <button className="btn sm" disabled={busy} onClick={() => markRead(true)}>✓ Reviewed by EFF staff</button></>
+          )}
+        </div>
+      ) : null}
+      {a.ai_summary?.sum ? (
+        <div className={`rv-ai ${a.ai_summary.call || ""}`}>
+          <p className="rv-aisum">{a.ai_summary.sum}</p>
+          {a.ai_summary.checks?.length ? <ul className="rv-aichk">{a.ai_summary.checks.map((c, i) => <li key={i}>{c}</li>)}</ul> : null}
+          <p className="rv-aicall"><b>{a.ai_summary.call === "fund" ? "Suggest: fund" : a.ai_summary.call === "not" ? "Suggest: not this time" : "Suggest: look closer"}</b>{a.ai_summary.why ? ` · ${a.ai_summary.why}` : ""}</p>
+        </div>
+      ) : null}
       {ck ? <div className={`rv-banner ${ck.cls}`}><b>{ck.cls === "late" ? "Past the promise" : ck.text}</b> <span>The student was told EFF decides by {when(a.due_by)} ET.</span></div> : null}
       {a.requested_cents ? <p><b>Asks for {money(a.requested_cents)}</b></p> : null}
       {a.auto_score != null || a.auto_flags?.length ? (
