@@ -237,13 +237,6 @@ export default function Apply({ programKey }: { programKey: string }) {
             </ol>
           </>) : null}
           {prog.description ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
-          {prog.rubric && prog.rubric.length ? (
-            <section className="ap-rubric">
-              <h2>How applications are scored</h2>
-              <p className="sc-small" style={{ marginTop: 0 }}>Every application is read by EFF National and scored on the same lines, out of {prog.rubric.reduce((t, r) => t + Number(r.max || 0), 0)} points.</p>
-              <ul>{prog.rubric.map((r) => <li key={r.label}><b>{r.label}</b> <span>{r.max} points</span>{r.guide ? <em>{r.guide}</em> : null}</li>)}</ul>
-            </section>
-          ) : null}
           {prog.kind === "emergency" && !/988/.test(prog.description || "") ? <p className="sc-small ap-safety">In danger, or thinking about hurting yourself? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>. You don&rsquo;t have to wait for us.</p> : null}
 
           {app && w ? (
