@@ -293,3 +293,12 @@
 .sw-revbtn { margin: 4px 0 10px; }
 .sw-revd { display: inline-block; background: #e3f6ea; color: #17623a; font-weight: 700; font-size: 13.5px; border-radius: 999px; padding: 5px 12px; margin: 4px 0 10px; }
 .rv-who-tags { color: #5B1FB0; font-weight: 600; margin: 2px 0; }
+
+.rv-grid { overflow-x: auto; margin: 8px 0 12px; border: 1px solid #E4DCF3; border-radius: 12px; background: #fff; }
+.rv-grid table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
+.rv-grid th, .rv-grid td { padding: 6px 8px; border-bottom: 1px solid #F0EAF8; text-align: center; white-space: nowrap; }
+.rv-grid tbody th { text-align: left; font-weight: 600; color: #2A0A55; position: sticky; left: 0; background: #fff; }
+.rv-grid thead th { color: #6F6885; font-weight: 600; }
+.rv-grid td button { min-width: 34px; padding: 4px 8px; border-radius: 8px; border: 1px solid #B799E3; background: #F7F2FF; color: #42127F; font-weight: 700; cursor: pointer; }
+.rv-grid td button:hover, .rv-grid td button.on { background: #42127F; color: #fff; }
+.rv-grid td span { color: #CFC6DE; }

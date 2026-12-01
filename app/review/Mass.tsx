@@ -78,6 +78,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   /* Sort a mass pile by what matters (Shayna, 30 Nov 2026: "my school, region, need etc"). */
   const [why, setWhy] = useState("");
   const [who, setWho] = useState("");
+  const [grid, setGrid] = useState(false);
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
   /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
   const [rev, setRev] = useState<Record<string, { at: string | null; by: string | null }>>({});
@@ -221,10 +222,41 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
             {[...m.entries()].sort((x, y) => y[1] - x[1]).map(([w, n]) => (
               <button key={w} className={`rv-chip${who === w ? " on" : ""}`} onClick={() => { setWho(who === w ? "" : w); setShown(40); }}>{w} <b>{n}</b></button>
             ))}
-            {who ? <button className="btn o sm" onClick={() => setWho("")}>Clear</button> : null}
+            {who || cat ? <button className="btn o sm" onClick={() => { setWho(""); setCat(""); }}>Clear</button> : null}
+            <button className={`btn ${grid ? "p" : "o"} sm`} onClick={() => setGrid(!grid)}>{grid ? "Hide pools" : "▦ Pools: who × need"}</button>
           </div>
         );
       })();
+  /* What she needs, as toggles beside Who she is (Shayna, 1 Dec 2026: "we need ways to tuggle like that through categories"). */
+  const needRow = (() => {
+    const cats = CATS.map((c) => ({ c, n: waiting.filter((a) => need[a.id]?.cat === c.key && (!who || whoOf(a).includes(who))).length })).filter((x) => x.n);
+    if (!cats.length) return null;
+    return (
+      <div className="rv-mbar rv-why">
+        <span className="tiny"><b>What she needs:</b></span>
+        <button className={`rv-chip${!cat ? " on" : ""}`} onClick={() => { setCat(""); setShown(40); }}>Every need</button>
+        {cats.map(({ c, n }) => (
+          <button key={c.key} className={`rv-chip${cat === c.key ? " on" : ""}`} onClick={() => { setCat(cat === c.key ? "" : c.key); setShown(40); }}>{c.label} <b>{n}</b></button>
+        ))}
+      </div>
+    );
+  })();
+  /* Pools (Shayna, 1 Dec 2026: "military student in need of gas thats one pool, military student rent"): every who × need pair with its count; tap one to open that pool. */
+  const gridRow = grid ? (() => {
+    const whos = [...new Set(waiting.flatMap((a) => whoOf(a)))].sort();
+    const cats = CATS.filter((c) => waiting.some((a) => need[a.id]?.cat === c.key));
+    const n = (w: string, c: string) => waiting.filter((a) => whoOf(a).includes(w) && need[a.id]?.cat === c).length;
+    return (
+      <div className="rv-grid"><table>
+        <thead><tr><th>Who she is</th>{cats.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
+        <tbody>{whos.map((w) => (
+          <tr key={w}><th>{w}</th>{cats.map((c) => { const k = n(w, c.key); return (
+            <td key={c.key}>{k ? <button className={who === w && cat === c.key ? "on" : ""} onClick={() => { setWho(w); setCat(c.key); setShown(40); setGrid(false); }}>{k}</button> : <span>·</span>}</td>
+          ); })}</tr>
+        ))}</tbody>
+      </table></div>
+    );
+  })() : null;
   const pileBanner = pile !== "all" && pile !== "ticked" && list.length > 0 && !busy ? (
         <div className="rv-banner">
           <b>{pile === "aino" ? `🚩 ${list.length} likely no. Read why on each one; untick anyone you want to keep.` : pile === "aifund" ? `✅ ${list.length} to fund: the grant fixes it. Check the bill, then approve.` : pile === "aicloser" ? `🔎 ${list.length} need a closer look. Each card says what to check.` : pile === "cyes" ? `The committee said yes to ${list.length}.` : pile === "cno" ? `The committee said no to ${list.length}.` : pile === "strong" ? `${list.length} ready: nothing missing and no flags.` : pile === "missing" ? `${list.length} not eligible or incomplete.` : `${list.length} need a person to look.`}</b>
@@ -248,6 +280,9 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
       {focus ? (<>
         {pileBanner}
         {whoRow}
+        {needRow}
+      {gridRow}
+        {who && cat ? <p className="tiny"><b>Pool:</b> {who} · {CATS.find((c) => c.key === cat)?.label} ({list.length})</p> : null}
         <p className="rv-focusbar">
           <button className="btn o sm" onClick={() => setMany(list.map((a) => a.id), true)} disabled={!list.length}>Tick all {list.length}</button>
           <button className="btn o sm" onClick={() => setTick({})} disabled={!ticked.length}>Clear ticks</button>
@@ -274,6 +309,8 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
       </div>
       {pileBanner}
       {whoRow}
+      {needRow}
+      {gridRow}
       {(() => {
         const m = new Map<string, number>(); waiting.forEach((a) => whyOf(a).forEach((w) => m.set(w, (m.get(w) || 0) + 1)));
         if (!m.size) return null;
