@@ -5,6 +5,7 @@ import { rpc } from "../scholarships/lib";
 import Payouts from "./Payouts";
 import Quick from "./Quick";
 import Mass from "./Mass";
+import Swipe, { swipeCounts } from "./Swipe";
 import { SendBack, Answered } from "./SendBack";
 import "./review.css";
 
@@ -36,7 +37,7 @@ export type App = {
   documents: { key: string; name: string }[]; name: string | null; school: string | null; level: string | null; state: string | null;
   mine: { scores: Record<string, number>; total: number; note: string | null } | null; score_avg: number | null; score_count: number;
   others: { name: string; total: number; note: string | null }[] | null;
-  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; asked?: string | null; student_reply?: string | null; student_reply_at?: string | null; resubmitted_at?: string | null; held_at?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
+  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; asked?: string | null; student_reply?: string | null; student_reply_at?: string | null; resubmitted_at?: string | null; held_at?: string | null; my_swipe?: "yes" | "maybe" | "no" | null; reviewed_at?: string | null; reviewed_by?: string | null;
   assigned_me?: boolean; assigned_to?: string | null; my_check?: { verdict: string; note: string | null } | null;
   checks?: { name: string; verdict: "yes" | "unsure" | "no"; note: string | null }[];
   auto_detail?: { lines?: Array<{ label: string; got: number; max: number }>; student?: { school?: string | null; domain?: string | null; edu?: boolean } } | null;
@@ -84,6 +85,8 @@ export default function Review() {
   const [mass, setMass] = useState(false);
   const [massRev, setMassRev] = useState(false);
   const [massNo, setMassNo] = useState(false);
+  const [swipe, setSwipe] = useState(false);
+  const [massPool, setMassPool] = useState<"yes" | "maybe" | "no" | null>(null);
   const [quick, setQuick] = useState(false);
 
   useEffect(() => {
@@ -167,10 +170,11 @@ export default function Review() {
           : !me ? <p className="tiny">Loading…</p>
           : !me.pledged ? <Pledge pass={pass} me={me} say={say} done={loadMe} />
           : open && board ? <AppView key={open.id} next={(id) => id ? loadBoard(board.program.key, id) : (setOpen(null), loadBoard(board.program.key), loadMe())} pass={pass} board={board} a={open} say={say} busy={busy} setBusy={setBusy} back={() => { setOpen(null); loadBoard(board.program.key); loadMe(); }} reload={(gone) => gone ? (setOpen(null), loadBoard(board.program.key), loadMe()) : loadBoard(board.program.key, open.id)} />
-          : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); loadBoard(board.program.key); loadMe(); }} />
+          : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} swipePool={massPool} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); setMassPool(null); loadBoard(board.program.key); loadMe(); }} />
+          : board && swipe ? <Swipe pass={pass} board={board} say={say} back={() => { setSwipe(false); loadBoard(board.program.key); loadMe(); }} openPool={(v) => { setSwipe(false); setMassPool(v); setMass(true); loadBoard(board.program.key); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />
-          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} pull={async (n) => { try { const r = await effRpc<{ pulled: number; left: number }>("eff_review_pull", "", { p_token: pass, p_program: board.program.key, p_n: n }); say(`Pulled in ${r.pulled}. ${r.left} still in the later pool.`); loadBoard(board.program.key); } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); } }} back={() => { setBoard(null); loadMe(); }} />
+          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} swipe={() => setSwipe(true)} pool={(v) => { setMassPool(v); setMass(true); }} pull={async (n) => { try { const r = await effRpc<{ pulled: number; left: number }>("eff_review_pull", "", { p_token: pass, p_program: board.program.key, p_n: n }); say(`Pulled in ${r.pulled}. ${r.left} still in the later pool.`); loadBoard(board.program.key); } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); } }} back={() => { setBoard(null); loadMe(); }} />
           : (
             <>
               <h1>Welcome{me.name ? `, ${me.name.split(" ")[0]}` : ""}.</h1>
@@ -254,7 +258,8 @@ function Pledge({ pass, me, say, done }: { pass: string; me: Me; say: (m: string
   );
 }
 
-function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick, pull }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void; pull: (n: number) => void }) {
+function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick, pull, swipe, pool }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void; pull: (n: number) => void; swipe: () => void; pool: (v: "yes" | "maybe" | "no") => void }) {
+  const sc = swipeCounts(board.applications);
   const noN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.ai_summary?.call === "not").length;
   const pileN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.reviewed_at).length;
   const open = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !a.my_check && !a.reviewed_at);
@@ -294,6 +299,15 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
       <h1>{p.name}</h1>
       <p className="sub">{board.role === "decider" ? "You score and decide." : "You score. A committee member who decides, or EFF National, makes the decision."}
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{p.fund_left_cents != null ? ` Left in the fund: ${money(p.fund_left_cents)}.` : ""}</p>
+      <div className="sw-hero">
+        <button className="btn p sw-go" onClick={swipe} disabled={!sc.left}>{sc.left ? `Swipe through them (${sc.left} left) →` : "You've swiped everyone"}</button>
+        <div className="sw-pools">
+          <button className="sw-pool yes" onClick={() => pool("yes")}><b>♥ Possible</b><span>{sc.yes}</span></button>
+          <button className="sw-pool maybe" onClick={() => pool("maybe")}><b>? Unsure</b><span>{sc.maybe}</span></button>
+          <button className="sw-pool no" onClick={() => pool("no")}><b>✕ No</b><span>{sc.no}</span></button>
+        </div>
+      </div>
+      <details className="rv-more"><summary>More ways to review</summary>
       <div className="rv-btns">
         {board.role === "decider" ? <button className="btn p" onClick={many}>Review many at once →</button> : null}
         {board.role === "decider" && pileN ? <button className="btn o rv-pilebtn" onClick={pile}>✓ Reviewed, ready to decide ({pileN}) →</button> : null}
@@ -302,6 +316,8 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
         <button className="btn o" onClick={openMoney}>Awards &amp; payouts →</button>
         {board.role === "decider" && board.held ? <PullIn n={board.held} pull={pull} /> : null}
       </div>
+      </details>
+      <details className="rv-more"><summary>See every application</summary>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "10px 0" }}>
         <input className="ffield" style={{ flex: 3, minWidth: 220 }} type="search" placeholder="Search name, school, or anything they wrote" value={q} onChange={(e) => setQ(e.target.value)} />
         <select className="ffield" style={{ flex: 1, minWidth: 160 }} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort">
@@ -314,6 +330,7 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
         const g = rest.filter((a) => a.status === st);
         return g.length ? <details key={st} className="rv-group" open={st === "more_info"}><summary><h2>{label} ({g.length})</h2></summary><div className="rv-list">{g.map(row)}</div></details> : null;
       })}
+      </details>
     </>
   );
 }

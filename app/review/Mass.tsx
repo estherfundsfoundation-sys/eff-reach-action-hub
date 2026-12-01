@@ -25,14 +25,14 @@ type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "aino" | "
 /* What the committee said in Quick check: more yes than no, or more no than yes. */
 const lean = (a: App) => { const c = a.checks || []; const y = c.filter((x) => x.verdict === "yes").length, n = c.filter((x) => x.verdict === "no").length; return y > n ? "cyes" : n > y ? "cno" : ""; };
 
-export default function Mass({ pass, board, view, quickStart, back, say, reviewedOnly, noFirst }: { reviewedOnly?: boolean; noFirst?: boolean; pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
+export default function Mass({ pass, board, view, quickStart, back, say, reviewedOnly, noFirst, swipePool }: { reviewedOnly?: boolean; noFirst?: boolean; swipePool?: "yes" | "maybe" | "no" | null; pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
   const p = board.program;
   const [gone, setGone] = useState<Record<string, string>>({});
   const [tick, setTick] = useState<Record<string, boolean>>({});
   const [openId, setOpenId] = useState<string | null>(null);
   const [pile, setPile] = useState<Pile>(noFirst ? "aino" : "all");
   /* Focus (Shayna, 1 Dec 2026: "if im reviewing a certain pool of people thats the only thing i wanna see"): only the pile and its decision. */
-  const [focus, setFocus] = useState(!!(noFirst || reviewedOnly));
+  const [focus, setFocus] = useState(!!(noFirst || reviewedOnly || swipePool));
   const [q, setQ] = useState("");
   const [shown, setShown] = useState(40);
   const [mode, setMode] = useState<"" | "award" | "no" | "more">("");
@@ -74,7 +74,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
 
   const facts = useMemo(() => p.questions.filter((x) => x.kind !== "long" && x.kind !== "text" && !SKIP.test(x.key)), [p.questions]);
   const longs = useMemo(() => p.questions.filter((x) => x.kind === "long"), [p.questions]);
-  const waiting = useMemo(() => board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !gone[a.id]).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1)), [board.applications, gone]);
+  const waiting = useMemo(() => board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !gone[a.id] && (!swipePool || a.my_swipe === swipePool)).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1)), [board.applications, gone, swipePool]);
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
@@ -193,7 +193,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   return (
     <div className="rv-mass">
       <button className="btn o sm" onClick={() => back(changed)}>← {p.name}</button>
-      <h1>{noFirst ? "🚩 Likely no, look first" : reviewedOnly ? "Reviewed, ready to decide" : "Review many at once"}</h1>
+      <h1>{swipePool ? (swipePool === "yes" ? "♥ Possible" : swipePool === "maybe" ? "? Unsure" : "✕ No") : noFirst ? "🚩 Likely no, look first" : reviewedOnly ? "Reviewed, ready to decide" : "Review many at once"}</h1>
       <p className="sub">{focus ? `${list.length} in this pile. Each one still gets their own email.` : <>{waiting.length} waiting, sorted into piles by the automatic check. Decide a whole pile with one press, or tick students yourself. Each one still gets their own email.</>}
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{fundLeft != null ? ` Left in the fund: ${money(fundLeft)}.` : ""}</p>
       {focus ? null : <Hud />}
