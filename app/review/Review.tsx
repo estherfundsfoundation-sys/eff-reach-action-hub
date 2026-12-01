@@ -114,7 +114,7 @@ export default function Review() {
           : !me ? <p className="tiny">Loading…</p>
           : !me.pledged ? <Pledge pass={pass} me={me} say={say} done={loadMe} />
           : open && board ? <AppView key={open.id} next={(id) => id ? loadBoard(board.program.key, id) : (setOpen(null), loadBoard(board.program.key), loadMe())} pass={pass} board={board} a={open} say={say} busy={busy} setBusy={setBusy} back={() => { setOpen(null); loadBoard(board.program.key); loadMe(); }} reload={(gone) => gone ? (setOpen(null), loadBoard(board.program.key), loadMe()) : loadBoard(board.program.key, open.id)} />
-          : board && mass ? <Mass pass={pass} board={board} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); loadBoard(board.program.key); loadMe(); }} />
+          : board && mass ? <Mass pass={pass} board={board} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); loadBoard(board.program.key); loadMe(); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />
           : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} quick={() => setQuick(true)} back={() => { setBoard(null); loadMe(); }} />

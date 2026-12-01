@@ -24,7 +24,7 @@ type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "ticked";
 /* What the committee said in Quick check: more yes than no, or more no than yes. */
 const lean = (a: App) => { const c = a.checks || []; const y = c.filter((x) => x.verdict === "yes").length, n = c.filter((x) => x.verdict === "no").length; return y > n ? "cyes" : n > y ? "cno" : ""; };
 
-export default function Mass({ pass, board, quickStart, back, say }: { pass: string; board: Board; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
+export default function Mass({ pass, board, view, quickStart, back, say }: { pass: string; board: Board; view: (a: App) => void; quickStart: string; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
   const p = board.program;
   const [gone, setGone] = useState<Record<string, string>>({});
   const [tick, setTick] = useState<Record<string, boolean>>({});
@@ -45,6 +45,16 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
   /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
   const [rev, setRev] = useState<Record<string, { at: string | null; by: string | null }>>({});
+  /* Bookmarks: a star on the ones worth coming back to (Shayna, 30 Nov 2026). Shared with the team, starred go first. */
+  const [bm, setBm] = useState<Record<string, boolean>>({});
+  const [bmOnly, setBmOnly] = useState(false);
+  const starred = (a: App) => (a.id in bm ? bm[a.id] : !!a.shortlist);
+  async function star(a: App) {
+    const on = !starred(a);
+    setBm((m) => ({ ...m, [a.id]: on }));
+    try { await rpc("eff_review_bookmark", { p_token: pass, p_id: a.id, p_on: on }, 0); }
+    catch (e) { setBm((m) => ({ ...m, [a.id]: !on })); say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
   const [revFilter, setRevFilter] = useState<"" | "yes" | "no">("");
   const reviewed = (a: App) => (rev[a.id] ? rev[a.id].at : a.reviewed_at) || null;
   const reviewedBy = (a: App) => (rev[a.id] ? rev[a.id].by : a.reviewed_by) || null;
@@ -55,17 +65,17 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
 
   const facts = useMemo(() => p.questions.filter((x) => x.kind !== "long" && x.kind !== "text" && !SKIP.test(x.key)), [p.questions]);
   const longs = useMemo(() => p.questions.filter((x) => x.kind === "long"), [p.questions]);
-  const waiting = useMemo(() => board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !gone[a.id]).sort((x, y) => (y.shortlist ? 1 : 0) - (x.shortlist ? 1 : 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1)), [board.applications, gone]);
+  const waiting = useMemo(() => board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && !gone[a.id]).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1)), [board.applications, gone]);
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
-  const facet = (a: App) => { const n = need[a.id]; return (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
+  const facet = (a: App) => { const n = need[a.id]; return (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
   const kind = (a: App): Pile => (a.auto_flags?.some((f) => HARD.test(f)) ? "missing" : a.auto_flags?.length ? "check" : "strong");
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const hay = (a: App) => [fullName(a), a.number, a.school, ...Object.values(a.answers || {}).map((v) => (Array.isArray(v) ? v.join(" ") : String(v ?? "")))].join(" ").toLowerCase();
   const order = (x: App, y: App) => sort === "need" ? (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) || (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "high" ? (y.auto_score ?? -1) - (x.auto_score ?? -1) : sort === "low" ? (x.auto_score ?? -1) - (y.auto_score ?? -1) : sort === "old" ? (x.submitted_at || "").localeCompare(y.submitted_at || "") : sort === "cmte" ? (y.score_avg ?? -1) - (x.score_avg ?? -1) : 0;
-  const list = waiting.filter((a) => (pile === "all" || (pile === "ticked" ? tick[a.id] : pile === "cyes" || pile === "cno" ? lean(a) === pile : kind(a) === pile)) && facet(a) && words.every((w) => hay(a).includes(w))).sort((x, y) => (y.shortlist ? 1 : 0) - (x.shortlist ? 1 : 0) || order(x, y));
+  const list = waiting.filter((a) => (pile === "all" || (pile === "ticked" ? tick[a.id] : pile === "cyes" || pile === "cno" ? lean(a) === pile : kind(a) === pile)) && facet(a) && words.every((w) => hay(a).includes(w))).sort((x, y) => (starred(y) ? 1 : 0) - (starred(x) ? 1 : 0) || order(x, y));
   /* One press for a whole pile: tick everyone showing and open the decision. Nothing is sent until the confirm in the dock. */
   const whole = (m: "award" | "no" | "more") => { setTick(Object.fromEntries(list.map((a) => [a.id, true]))); setMode(m); };
   const ticked = waiting.filter((a) => tick[a.id]);
@@ -213,6 +223,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
         <select className="ffield" style={{ width: "auto", maxWidth: 260 }} value={school} onChange={(e) => { setSchool(e.target.value); setShown(40); }} aria-label="School">
           <option value="">Every school ({schools.length})</option>{schools.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
         </select>
+        <button className={`rv-chip${bmOnly ? " on" : ""}`} onClick={() => { setBmOnly(!bmOnly); setShown(40); }}>★ Bookmarked <b>{waiting.filter((a) => starred(a)).length}</b></button>
         <button className={`rv-chip${revFilter === "no" ? " on" : ""}`} onClick={() => { setRevFilter(revFilter === "no" ? "" : "no"); setShown(40); }}>Not reviewed yet <b>{waiting.filter((a) => !reviewed(a)).length}</b></button>
         <button className={`rv-chip${revFilter === "yes" ? " on" : ""}`} onClick={() => { setRevFilter(revFilter === "yes" ? "" : "yes"); setShown(40); }}>Reviewed <b>{waiting.filter((a) => reviewed(a)).length}</b></button>
         <button className={`rv-chip${urgentOnly ? " on" : ""}`} onClick={() => { setUrgentOnly(!urgentOnly); setShown(40); }}>Urgent <b>{waiting.filter((a) => need[a.id]?.urgent).length}</b></button>
@@ -234,7 +245,7 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
                   <div className="rv-payhead">
                     <span><b>{fullName(a)}</b> <span className="tiny">{a.number}{a.school ? ` · ${a.school}` : ""}</span></span>
                     <span className="rv-tags">
-                      {a.shortlist ? <span className="rv-pill soon">★ Your pick</span> : null}
+                      <button className={`rv-star${starred(a) ? " on" : ""}`} onClick={() => star(a)} aria-pressed={starred(a)} title={starred(a) ? "Remove bookmark" : "Bookmark this application"}>{starred(a) ? "★ Bookmarked" : "☆ Bookmark"}</button>
                       {reviewed(a) ? <button className="rv-pill ok rv-revd" title="Take the reviewed mark off" onClick={() => mark([a.id], false)}>✓ Reviewed{reviewedBy(a) ? ` · ${reviewedBy(a)}` : ""}</button> : <button className="rv-revbtn" onClick={() => mark([a.id], true)}>Mark reviewed</button>}
                       {need[a.id] ? <span className={`rv-need${need[a.id].urgent ? " urgent" : ""}`}>{need[a.id].urgent ? "URGENT · " : ""}NEED {need[a.id].score}</span> : null}
                       {need[a.id]?.region && need[a.id].region !== "Unknown" ? <span className="rv-pill">{need[a.id].state} · {need[a.id].region}</span> : null}
@@ -249,7 +260,10 @@ export default function Mass({ pass, board, quickStart, back, say }: { pass: str
                   {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}
                   <div className="rv-facts">{facts.map((x) => { const v = a.answers?.[x.key]; const s = Array.isArray(v) ? v.join(", ") : v == null || v === "" ? "" : String(v); return s ? <span key={x.key} title={x.label}><i>{x.label.length > 34 ? `${x.label.slice(0, 32)}…` : x.label}</i> {s}</span> : null; })}</div>
                   {story.length ? <p className={`rv-story${open ? " open" : ""}`}>{open ? story.join("\n\n") : `${story[0].slice(0, 260)}${story[0].length > 260 || story.length > 1 ? "…" : ""}`}</p> : null}
-                  {story.join("").length > 260 || story.length > 1 ? <button className="rv-link" onClick={() => setOpenId(open ? null : a.id)}>{open ? "Show less" : "Read all of it"}</button> : null}
+                  <div className="rv-rowact">
+                    {story.join("").length > 260 || story.length > 1 ? <button className="rv-link" onClick={() => setOpenId(open ? null : a.id)}>{open ? "Show less" : "Read all of it"}</button> : null}
+                    <button className="btn o sm rv-full" onClick={() => view(a)}>View full application →</button>
+                  </div>
                 </div>
               </div>
             );

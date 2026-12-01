@@ -202,3 +202,8 @@
 .rvp .rv-revbtn { font: 600 11.5px/1 var(--mono); padding: 5px 9px; border-radius: 7px; border: 1px dashed var(--line2); background: #fff; color: var(--tx2); cursor: pointer; }
 .rvp .rv-revbtn:hover { border-style: solid; border-color: var(--ok); color: var(--ok); }
 .rvp .rv-revd { cursor: pointer; }
+.rvp .rv-star { font: 600 11.5px/1 var(--mono); padding: 5px 9px; border-radius: 7px; border: 1px solid var(--line2); background: #fff; color: var(--tx2); cursor: pointer; }
+.rvp .rv-star:hover { border-color: #F59E0B; color: #B45309; }
+.rvp .rv-star.on { background: #FFFBEB; border-color: #F59E0B; color: #B45309; }
+.rvp .rv-rowact { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.rvp .rv-full { margin-left: auto; }
