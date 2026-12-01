@@ -39,6 +39,16 @@ const whyOf = (a: App): string[] => {
   if (/cash/i.test(String(a.answers?.pay_how ?? ""))) out.add("Vendor takes cash only");
   return [...out];
 };
+/* Who she is (Shayna, 1 Dec 2026: "married students, student parents, off campus, on campus ... first generation, no family support"):
+   her own answers (about_me, living) plus what Claude read in her story (ai_summary.tags) for applications sent before the question existed. */
+const LIVING: Record<string, string> = { "On campus": "On campus", "Off campus (my own place or with roommates)": "Off campus", "With my family": "With family", "Commuting from home": "Commuter", "No stable place right now": "Experiencing homelessness" };
+const whoOf = (a: App): string[] => {
+  const out = new Set<string>();
+  const me = a.answers?.about_me; if (Array.isArray(me)) me.forEach((x) => out.add(String(x)));
+  const lv = String(a.answers?.living ?? ""); if (LIVING[lv]) out.add(LIVING[lv]);
+  (a.ai_summary?.tags || []).forEach((t) => out.add(t));
+  return [...out];
+};
 type Pile = "all" | "strong" | "check" | "missing" | "cyes" | "cno" | "aino" | "aifund" | "aicloser" | "ticked";
 /* The pools Claude sorted every application into (ai_summary.call), each its own page: /review/fund, /review/closer, /review/no (Shayna, 1 Dec 2026). */
 const AI_PILE: Record<string, Pile> = { not: "aino", fund: "aifund", closer: "aicloser" };
@@ -67,6 +77,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const [sort, setSort] = useState<"need" | "ai" | "high" | "low" | "old" | "cmte">("need");
   /* Sort a mass pile by what matters (Shayna, 30 Nov 2026: "my school, region, need etc"). */
   const [why, setWhy] = useState("");
+  const [who, setWho] = useState("");
   const [cat, setCat] = useState(""); const [region, setRegion] = useState(""); const [school, setSchool] = useState("");
   /* "Reviewed by the EFF team": looked at, no decision yet (Shayna, 30 Nov 2026). */
   const [rev, setRev] = useState<Record<string, { at: string | null; by: string | null }>>({});
@@ -100,7 +111,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
-  const facet = (a: App) => { const n = need[a.id]; return (!why || whyOf(a).includes(why)) && (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
+  const facet = (a: App) => { const n = need[a.id]; return (!why || whyOf(a).includes(why)) && (!who || whoOf(a).includes(who)) && (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
   const kind = (a: App): Pile => (a.auto_flags?.some((f) => HARD.test(f)) ? "missing" : a.auto_flags?.length ? "check" : "strong");
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -201,6 +212,19 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
     );
   };
 
+  const whoRow = (() => {
+        const m = new Map<string, number>(); waiting.forEach((a) => whoOf(a).forEach((w) => m.set(w, (m.get(w) || 0) + 1)));
+        if (!m.size) return null;
+        return (
+          <div className="rv-mbar rv-why">
+            <span className="tiny"><b>Who she is:</b></span>
+            {[...m.entries()].sort((x, y) => y[1] - x[1]).map(([w, n]) => (
+              <button key={w} className={`rv-chip${who === w ? " on" : ""}`} onClick={() => { setWho(who === w ? "" : w); setShown(40); }}>{w} <b>{n}</b></button>
+            ))}
+            {who ? <button className="btn o sm" onClick={() => setWho("")}>Clear</button> : null}
+          </div>
+        );
+      })();
   const pileBanner = pile !== "all" && pile !== "ticked" && list.length > 0 && !busy ? (
         <div className="rv-banner">
           <b>{pile === "aino" ? `🚩 ${list.length} likely no. Read why on each one; untick anyone you want to keep.` : pile === "aifund" ? `✅ ${list.length} to fund: the grant fixes it. Check the bill, then approve.` : pile === "aicloser" ? `🔎 ${list.length} need a closer look. Each card says what to check.` : pile === "cyes" ? `The committee said yes to ${list.length}.` : pile === "cno" ? `The committee said no to ${list.length}.` : pile === "strong" ? `${list.length} ready: nothing missing and no flags.` : pile === "missing" ? `${list.length} not eligible or incomplete.` : `${list.length} need a person to look.`}</b>
@@ -223,6 +247,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
 
       {focus ? (<>
         {pileBanner}
+        {whoRow}
         <p className="rv-focusbar">
           <button className="btn o sm" onClick={() => setMany(list.map((a) => a.id), true)} disabled={!list.length}>Tick all {list.length}</button>
           <button className="btn o sm" onClick={() => setTick({})} disabled={!ticked.length}>Clear ticks</button>
@@ -248,6 +273,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
         <button className={`rv-chip${pile === "ticked" ? " on" : ""}`} onClick={() => setPile("ticked")}>Ticked <b>{ticked.length}</b></button>
       </div>
       {pileBanner}
+      {whoRow}
       {(() => {
         const m = new Map<string, number>(); waiting.forEach((a) => whyOf(a).forEach((w) => m.set(w, (m.get(w) || 0) + 1)));
         if (!m.size) return null;
@@ -323,6 +349,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
                   ) : null}
                   {need[a.id]?.reasons.length ? <p className={`rv-why${need[a.id].partial ? " part" : ""}`}>{need[a.id].reasons.join("  ·  ")}</p> : null}
                   {a.checks?.length ? <p className="tiny rv-cmte">Committee: {a.checks.map((c) => `${c.name.split(" ")[0]} ${c.verdict === "yes" ? "✓ yes" : c.verdict === "no" ? "✕ no" : "? not sure"}${c.note ? ` (${c.note})` : ""}`).join(" · ")}</p> : a.assigned_to ? <p className="tiny rv-cmte">With {a.assigned_to.split(" ")[0]} to check</p> : null}
+                  {whoOf(a).length ? <p className="tiny rv-who-tags">{whoOf(a).join(" · ")}</p> : null}
                   {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}
                   <div className="rv-facts">{facts.map((x) => { const v = a.answers?.[x.key]; const s = Array.isArray(v) ? v.join(", ") : v == null || v === "" ? "" : String(v); return s ? <span key={x.key} title={x.label}><i>{x.label.length > 34 ? `${x.label.slice(0, 32)}…` : x.label}</i> {s}</span> : null; })}</div>
                   {story.length ? <p className={`rv-story${open ? " open" : ""}`}>{open ? story.join("\n\n") : `${story[0].slice(0, 260)}${story[0].length > 260 || story.length > 1 ? "…" : ""}`}</p> : null}

@@ -24,7 +24,7 @@ const effRpc = <T,>(fn: string, _token: string, body: Record<string, unknown>) =
 
 const KEY = "eff-review-pass";
 type Prog = { status?: string; key: string; name: string; kind: string; role: "scorer" | "decider"; turnaround_hours: number | null; has_rubric: boolean; waiting: number; to_score: number };
-export type AiSum = { sum: string; checks?: string[]; fix?: "yes" | "part" | "no"; call?: "fund" | "closer" | "not"; why?: string; by?: string; at?: string };
+export type AiSum = { tags?: string[]; sum: string; checks?: string[]; fix?: "yes" | "part" | "no"; call?: "fund" | "closer" | "not"; why?: string; by?: string; at?: string };
 type DeskItem = { id: string; number: string; program: string; program_name: string; status: string; name: string; school: string | null; category: string | null; requested_cents: number | null; note: string | null };
 const DESK_STATUS: Record<string, string> = { submitted: "Waiting", reviewing: "Being read", more_info: "Sent back", awarded: "Awarded", not_selected: "Not this time", withdrawn: "Withdrawn", draft: "Draft" };
 type Me = { email: string; name: string | null; pledged: boolean; programs: Prog[] };
