@@ -302,3 +302,10 @@
 .rv-grid td button { min-width: 34px; padding: 4px 8px; border-radius: 8px; border: 1px solid #B799E3; background: #F7F2FF; color: #42127F; font-weight: 700; cursor: pointer; }
 .rv-grid td button:hover, .rv-grid td button.on { background: #42127F; color: #fff; }
 .rv-grid td span { color: #CFC6DE; }
+
+.rv-spread { margin: 8px 0 12px; padding: 10px 12px; border: 1px solid #E4DCF3; border-radius: 12px; background: #FBF9FF; }
+.rv-spread.warn { border-color: #C9A227; background: #FFF9E8; }
+.rv-spread-bars { display: grid; gap: 4px; margin-top: 6px; }
+.rv-spread-item { position: relative; display: block; font-size: 13px; padding: 3px 8px; z-index: 0; }
+.rv-spread-item i { position: absolute; left: 0; top: 0; bottom: 0; background: #E4DCF3; border-radius: 6px; z-index: -1; }
+.rv-spread-item em { color: #6F6885; font-style: normal; }

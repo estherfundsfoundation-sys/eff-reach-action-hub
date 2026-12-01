@@ -128,6 +128,17 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const over = mode === "award" && fundLeft != null && cents * ticked.length > fundLeft;
 
   const setMany = (ids: string[], on: boolean) => setTick((t) => { const n = { ...t }; ids.forEach((id) => { if (on) n[id] = true; else delete n[id]; }); return n; });
+  /* Fair spread (Shayna, 1 Dec 2026: "make sure we arent OVERLY giving to just one region"): take the strongest one region at a time, in turns. */
+  function pickFair() {
+    const n = Math.max(0, Math.min(200, Number(topN) || 0));
+    if (!n) return;
+    const by = new Map<string, App[]>();
+    list.filter((a) => kind(a) !== "missing" && !need[a.id]?.partial).forEach((a) => { const r = need[a.id]?.region || "Unknown"; by.set(r, [...(by.get(r) || []), a]); });
+    const queues = [...by.values()]; const out: App[] = [];
+    while (out.length < n && queues.some((q) => q.length)) queues.forEach((q) => { if (out.length < n && q.length) out.push(q.shift()!); });
+    setTick(Object.fromEntries(out.map((a) => [a.id, true])));
+    setPile("ticked");
+  }
   function pickTop() {
     const n = Math.max(0, Math.min(200, Number(topN) || 0));
     if (!n) return;
@@ -257,6 +268,26 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
       </table></div>
     );
   })() : null;
+  /* Where the money is going, by region: everyone already awarded this cycle plus who is ticked now. One region over 35% is flagged. */
+  const spreadRow = (() => {
+    const awarded = board.applications.filter((a) => a.status === "awarded");
+    if (!awarded.length && !ticked.length) return null;
+    const m = new Map<string, { aw: number; tk: number }>();
+    awarded.forEach((a) => { const r = needOf(a)?.region || "Unknown"; const v = m.get(r) || { aw: 0, tk: 0 }; v.aw++; m.set(r, v); });
+    ticked.forEach((a) => { const r = need[a.id]?.region || "Unknown"; const v = m.get(r) || { aw: 0, tk: 0 }; v.tk++; m.set(r, v); });
+    const total = awarded.length + ticked.length;
+    const rows = [...m.entries()].sort((x, y) => (y[1].aw + y[1].tk) - (x[1].aw + x[1].tk));
+    const heavy = rows.filter(([, v]) => total >= 6 && (v.aw + v.tk) / total > 0.35).map(([r]) => r);
+    return (
+      <div className={`rv-spread${heavy.length ? " warn" : ""}`}>
+        <b>Spread by region</b> <span className="tiny">(awarded so far + ticked now)</span>
+        <div className="rv-spread-bars">{rows.map(([r, v]) => (
+          <span key={r} className="rv-spread-item"><i style={{ width: `${Math.max(6, Math.round(((v.aw + v.tk) / total) * 100))}%` }} />{r} <b>{v.aw + v.tk}</b>{v.tk ? <em> ({v.tk} ticked)</em> : null}</span>
+        ))}</div>
+        {heavy.length ? <p className="tiny">⚠ {heavy.join(", ")} {heavy.length > 1 ? "have" : "has"} more than a third of the awards. Use "Tick the strongest, spread fairly", or untick a few there.</p> : null}
+      </div>
+    );
+  })();
   const pileBanner = pile !== "all" && pile !== "ticked" && list.length > 0 && !busy ? (
         <div className="rv-banner">
           <b>{pile === "aino" ? `🚩 ${list.length} likely no. Read why on each one; untick anyone you want to keep.` : pile === "aifund" ? `✅ ${list.length} to fund: the grant fixes it. Check the bill, then approve.` : pile === "aicloser" ? `🔎 ${list.length} need a closer look. Each card says what to check.` : pile === "cyes" ? `The committee said yes to ${list.length}.` : pile === "cno" ? `The committee said no to ${list.length}.` : pile === "strong" ? `${list.length} ready: nothing missing and no flags.` : pile === "missing" ? `${list.length} not eligible or incomplete.` : `${list.length} need a person to look.`}</b>
@@ -281,11 +312,13 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
         {pileBanner}
         {whoRow}
         {needRow}
-      {gridRow}
+        {gridRow}
+        {spreadRow}
         {who && cat ? <p className="tiny"><b>Pool:</b> {who} · {CATS.find((c) => c.key === cat)?.label} ({list.length})</p> : null}
         <p className="rv-focusbar">
           <button className="btn o sm" onClick={() => setMany(list.map((a) => a.id), true)} disabled={!list.length}>Tick all {list.length}</button>
           <button className="btn o sm" onClick={() => setTick({})} disabled={!ticked.length}>Clear ticks</button>
+          <span className="rv-top-n"><input className="ffield" inputMode="numeric" placeholder="20" value={topN} onChange={(e) => setTopN(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many" /><button className="btn p sm" onClick={pickFair} disabled={!topN}>Tick the strongest, spread fairly</button></span>
           <button className="btn o sm" onClick={() => setFocus(false)}>Show all tools</button>
         </p>
       </>) : (<>
@@ -311,6 +344,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
       {whoRow}
       {needRow}
       {gridRow}
+      {spreadRow}
       {(() => {
         const m = new Map<string, number>(); waiting.forEach((a) => whyOf(a).forEach((w) => m.set(w, (m.get(w) || 0) + 1)));
         if (!m.size) return null;
@@ -326,7 +360,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
       })()}
       <div className="rv-mbar">
         <input className="ffield" style={{ flex: 2, minWidth: 180 }} type="search" placeholder="Search name, school, or anything they wrote" value={q} onChange={(e) => { setQ(e.target.value); setShown(40); }} />
-        <span className="rv-top-n"><input className="ffield" inputMode="numeric" placeholder="7" value={topN} onChange={(e) => setTopN(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many" /><button className="btn o sm" onClick={pickTop} disabled={!topN}>Tick the strongest</button><button className="btn o sm" onClick={pickLow} disabled={!topN}>Tick the lowest</button></span>
+        <span className="rv-top-n"><input className="ffield" inputMode="numeric" placeholder="7" value={topN} onChange={(e) => setTopN(e.target.value.replace(/\D/g, "").slice(0, 3))} aria-label="How many" /><button className="btn o sm" onClick={pickTop} disabled={!topN}>Tick the strongest</button><button className="btn p sm" onClick={pickFair} disabled={!topN} title="The strongest, taken one region at a time">Tick the strongest, spread fairly</button><button className="btn o sm" onClick={pickLow} disabled={!topN}>Tick the lowest</button></span>
         <select className="ffield" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as "need")} aria-label="Order">
           <option value="need">Most need first</option><option value="ai">Suggested to fund first</option><option value="high">Highest score first</option><option value="low">Lowest score first</option><option value="old">Applied first</option><option value="cmte">Committee score first</option>
         </select>
