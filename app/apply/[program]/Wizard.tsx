@@ -15,7 +15,7 @@ const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
-  { key: "bill", title: "How EFF pays it", line: "Bills are paid straight to the company. Groceries and gas are sent by Zelle in your own name.", keys: ["amount", "due_date", "zelle_name", "zelle_contact", "zelle_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
+  { key: "bill", title: "How EFF pays it", line: "Bills are paid straight to the company. Groceries and gas are sent by Zelle in your own name.", keys: ["bill_total", "amount", "rest_plan", "due_date", "zelle_name", "zelle_contact", "zelle_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
   { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus the bill if this is a bill. A phone photo or screenshot is fine.", keys: [] },
   { key: "aid", title: "Money you've already tried", line: "So we know what's left.", keys: ["parent_plus", "plus_unsub", "tried", "eff_before", "eff_before_what"] },
   { key: "more", title: "Anything else", line: "Optional, but it helps us help you.", keys: ["anything_else"] },
@@ -67,6 +67,12 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const catCap = Number((String(answers.category ?? "").match(/up to \$(\d+)/) || [])[1] || 0);
   const overCat = step.key === "bill" && catCap > 0 && amt > catCap;
   const over = step.key === "bill" && prog.max_award && amt > Number(prog.max_award) && !overCat;
+  /* A bill much bigger than what EFF can give: she may still send it, but say plainly what usually happens. */
+  const billTotal = Number(String(answers.bill_total ?? "").replace(/[^0-9.]/g, ""));
+  const canGive = catCap || Number(prog.max_award || 0);
+  const gap = step.key === "bill" && billTotal > 0 && canGive > 0 ? billTotal - Math.min(amt || canGive, canGive) : 0;
+  const bigGap = gap > 0 && billTotal > canGive * 1.5;
+  const hasPlan = String(answers.rest_plan ?? "").trim().length >= 20;
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
@@ -101,6 +107,14 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         ))}
 
         {overCat ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>For this kind of help the most EFF can give is ${catCap}. Ask for up to ${catCap}.</p> : null}
+        {bigGap ? (
+          <div className="sc-note em-gap" role="status">
+            <b>Your bill is ${billTotal.toLocaleString()}, and the most EFF can give for this is ${canGive.toLocaleString()}.</b> That leaves about <b>${Math.round(gap).toLocaleString()}</b> still owed.
+            {hasPlan
+              ? <> Thank you for telling us how you&rsquo;ll cover the rest. That helps your request.</>
+              : <> Our grant is meant to finish a bill, not chip at it, so requests like this are often not approved when we can&rsquo;t see how the rest gets paid. You can still send it. Your chance is much better if you tell us below how you&rsquo;ll cover the other ${Math.round(gap).toLocaleString()} (a payment plan, financial aid on the way, family, a loan or another grant).</>}
+          </div>
+        ) : null}
         {over ? <p className="sc-note">EFF can give up to <b>${Number(prog.max_award).toLocaleString()}</b> right now. You can still ask; if it&rsquo;s more, tell us in &ldquo;Anything else&rdquo; how the rest will be covered.</p> : null}
 
         {step.key === "send" ? (

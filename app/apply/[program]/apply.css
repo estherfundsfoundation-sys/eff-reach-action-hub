@@ -68,3 +68,4 @@
 @keyframes em-pulse { 50% { box-shadow: 0 0 0 10px rgba(255,111,97,.08); } }
 @media (prefers-reduced-motion: reduce) { .sc .em-card, .sc .em-pre, .sc .em-track li.on i { animation: none; } .sc .em-bar i { transition: none; } }
 @media (prefers-color-scheme: dark) { .sc .em-dots li.on, .sc .em-track li.done i { color: #1b1227; } }
+.sc .em-gap { border-left: 4px solid #C9A227; background: #FFF9E8; color: #3a2e05; line-height: 1.5; }
