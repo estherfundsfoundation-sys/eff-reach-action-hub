@@ -310,3 +310,11 @@
 .rv-spread-item i { position: absolute; left: 0; top: 0; bottom: 0; background: #E4DCF3; border-radius: 6px; z-index: -1; }
 .rv-spread-item em { color: #6F6885; font-style: normal; }
 .rv-grid-cap { margin: 0; padding: 8px 10px; font-size: 13px; border-bottom: 1px solid #F0EAF8; }
+
+/* Amount range on the pools grid */
+.rv-amt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:0 0 10px}
+.rv-amt label{display:inline-flex;align-items:center;gap:2px;font-weight:600}
+.rv-amt input{width:72px;padding:6px 8px;border:1px solid #cdbfe6;border-radius:8px;font:inherit}
+.rv-amt button{border:1px solid #cdbfe6;background:#fff;border-radius:999px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.rv-amt button.on{background:#42127F;color:#fff;border-color:#42127F}
+.rv-amt .tiny{flex-basis:100%;color:#6F6885;font-size:12.5px}

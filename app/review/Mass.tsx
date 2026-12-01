@@ -103,6 +103,10 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const reviewedBy = (a: App) => (rev[a.id] ? rev[a.id].by : a.reviewed_by) || null;
   const [urgentOnly, setUrgentOnly] = useState(false); const [hidePartial, setHidePartial] = useState(false);
   const [paid, setPaid] = useState(0);
+  /* Shayna, 1 Dec 2026: "adjust a number like min and max and it shows who [is] requesting less than 50 70 100". Dollars, blank = no limit. */
+  const [amtMin, setAmtMin] = useState(""); const [amtMax, setAmtMax] = useState("");
+  const askOf = (a: App) => { if (a.requested_cents) return a.requested_cents / 100; const v = Number(String(a.answers?.amount ?? "").replace(/[^0-9.]/g, "")); return Number.isFinite(v) && v > 0 ? v : null; };
+  const inAmt = (a: App) => { if (!amtMin && !amtMax) return true; const v = askOf(a); if (v == null) return false; return (!amtMin || v >= Number(amtMin)) && (!amtMax || v <= Number(amtMax)); };
 
   useEffect(() => { try { const v = localStorage.getItem(quickKey(p.key)); if (v != null) setNoNote(v); } catch { /* private window */ } }, [p.key]);
 
@@ -112,7 +116,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const need = useMemo(() => Object.fromEntries(waiting.map((a) => [a.id, needOf(a)])) as Record<string, Need>, [waiting]);
   const schoolOf = (a: App) => String(a.answers?.school ?? a.school ?? "").trim();
   const schools = useMemo(() => { const m = new Map<string, number>(); waiting.forEach((a) => { const k = schoolOf(a); if (k) m.set(k, (m.get(k) || 0) + 1); }); return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])); }, [waiting]);
-  const facet = (a: App) => { const n = need[a.id]; return (!why || whyOf(a).includes(why)) && (!who || whoOf(a).includes(who)) && (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
+  const facet = (a: App) => { const n = need[a.id]; return inAmt(a) && (!why || whyOf(a).includes(why)) && (!who || whoOf(a).includes(who)) && (!cat || n?.cat === cat) && (!region || n?.region === region) && (!school || schoolOf(a) === school) && (!urgentOnly || n?.urgent) && (!hidePartial || !n?.partial) && (!bmOnly || starred(a)) && (!revFilter || (revFilter === "yes" ? !!reviewed(a) : !reviewed(a))); };
   const kind = (a: App): Pile => (a.auto_flags?.some((f) => HARD.test(f)) ? "missing" : a.auto_flags?.length ? "check" : "strong");
   const counts = useMemo(() => ({ all: waiting.length, strong: waiting.filter((a) => kind(a) === "strong").length, check: waiting.filter((a) => kind(a) === "check").length, missing: waiting.filter((a) => kind(a) === "missing").length }), [waiting]);
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -229,9 +233,18 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
   const gridRow = grid ? (() => {
     const whos = [...new Set(waiting.flatMap((a) => whoOf(a)))].sort();
     const cats = CATS.filter((c) => waiting.some((a) => need[a.id]?.cat === c.key));
-    const n = (w: string, c: string) => waiting.filter((a) => whoOf(a).includes(w) && need[a.id]?.cat === c).length;
+    const n = (w: string, c: string) => waiting.filter((a) => inAmt(a) && whoOf(a).includes(w) && need[a.id]?.cat === c).length;
     return (
       <div className="rv-grid">
+        <div className="rv-amt">
+          <b>Asking for</b>
+          <label>$<input inputMode="numeric" placeholder="min" value={amtMin} onChange={(e) => { setAmtMin(e.target.value.replace(/[^0-9]/g, "")); setShown(40); }} /></label>
+          <span>to</span>
+          <label>$<input inputMode="numeric" placeholder="max" value={amtMax} onChange={(e) => { setAmtMax(e.target.value.replace(/[^0-9]/g, "")); setShown(40); }} /></label>
+          {[50, 70, 100, 150, 250].map((v) => <button key={v} className={!amtMin && amtMax === String(v) ? "on" : ""} onClick={() => { setAmtMin(""); setAmtMax(String(v)); setShown(40); }}>${v} or less</button>)}
+          {amtMin || amtMax ? <button onClick={() => { setAmtMin(""); setAmtMax(""); }}>Any amount</button> : null}
+          <span className="tiny">{waiting.filter(inAmt).length} of {waiting.length} · asking ${waiting.filter(inAmt).reduce((t, a) => t + (askOf(a) || 0), 0).toLocaleString()} in all</span>
+        </div>
         <p className="rv-grid-cap"><b>Pools: student × need.</b> Tap a number to open that pool.{who || cat ? <> Showing <b>{[who, CATS.find((c) => c.key === cat)?.label].filter(Boolean).join(" · ")}</b>. <button className="btn o sm" onClick={() => { setWho(""); setCat(""); setShown(40); }}>Show everyone</button></> : null}</p>
         <table>
         <thead><tr><th>Student</th>{cats.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>
