@@ -36,6 +36,21 @@ export default function Quick({ pass, board, back, say }: { pass: string; board:
   const facts = useMemo(() => p.questions.filter((x) => x.kind !== "long" && x.kind !== "text" && !SKIP.test(x.key)), [p.questions]);
   const longs = useMemo(() => p.questions.filter((x) => x.kind === "long"), [p.questions]);
 
+  /* Bookmark and "Reviewed by EFF staff" from Quick check too (Shayna, 30 Nov 2026). Kept per application. */
+  const [bm, setBm] = useState<Record<string, boolean>>({});
+  const [bmNote, setBmNote] = useState<Record<string, string>>({});
+  const [revd, setRevd] = useState<Record<string, boolean>>({});
+  const isBm = (x: typeof a) => (x.id in bm ? bm[x.id] : !!x.my_bm);
+  const isRev = (x: typeof a) => (x.id in revd ? revd[x.id] : !!x.reviewed_at);
+  async function bookmark(on2: boolean, text: string | null) {
+    setBm((m) => ({ ...m, [a.id]: on2 }));
+    try { await rpc("eff_review_bm_set", { p_token: pass, p_id: a.id, p_on: on2, p_note: text }, 0); say(on2 ? (text != null ? "Note saved." : "Bookmarked. It's under your name at the top.") : "Bookmark taken off."); }
+    catch (e) { setBm((m) => ({ ...m, [a.id]: !on2 })); say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
+  async function markRead(on2: boolean) {
+    try { await rpc("eff_review_mark", { p_token: pass, p_ids: [a.id], p_on: on2 }, 0); setRevd((m) => ({ ...m, [a.id]: on2 })); say(on2 ? "Marked reviewed. She was told it's being reviewed." : "Reviewed mark taken off."); }
+    catch (e) { say(e instanceof Error ? e.message : "That didn't save.", true); }
+  }
   async function file(key: string) {
     try {
       const r = await fetch(`${MYEFF}/api/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass, action: "file", id: a.id, key }) });
@@ -70,6 +85,18 @@ export default function Quick({ pass, board, back, say }: { pass: string; board:
       <div className="rv-qbar"><i style={{ width: `${(i / queue.length) * 100}%` }} /></div>
       <h1 style={{ marginBottom: 2 }}>{fullName(a)}</h1>
       <p className="tiny">{a.number}{a.school ? ` · ${a.school}` : ""}{a.auto_score != null ? ` · automatic score ${a.auto_score}` : ""}</p>
+      <div className="rv-bmbar">
+        <button className={`rv-star${isBm(a) ? " on" : ""}`} onClick={() => bookmark(!isBm(a), null)}>{isBm(a) ? "★ Bookmarked" : "☆ Bookmark"}</button>
+        {isRev(a) ? <button className="rv-pill ok rv-revd" title="Take the reviewed mark off" onClick={() => markRead(false)}>✓ Reviewed</button> : <button className="rv-revbtn" onClick={() => markRead(true)}>✓ Reviewed by EFF staff</button>}
+        {isBm(a) ? <textarea className="ffield rv-note" rows={1} placeholder="Your private note (only you see it)" value={a.id in bmNote ? bmNote[a.id] : a.my_note || ""} onChange={(e) => setBmNote((m) => ({ ...m, [a.id]: e.target.value }))} onBlur={(e) => { if (e.target.value !== (a.my_note || "")) bookmark(true, e.target.value); }} /> : null}
+      </div>
+      {a.ai_summary?.sum ? (
+        <div className={`rv-ai ${a.ai_summary.call || ""}`}>
+          <p className="rv-aisum">{a.ai_summary.sum}</p>
+          {a.ai_summary.checks?.length ? <ul className="rv-aichk">{a.ai_summary.checks.map((c, k) => <li key={k}>{c}</li>)}</ul> : null}
+          <p className="rv-aicall"><b>{a.ai_summary.call === "fund" ? "Suggest: fund" : a.ai_summary.call === "not" ? "Suggest: not this time" : "Suggest: look closer"}</b>{a.ai_summary.why ? ` · ${a.ai_summary.why}` : ""}</p>
+        </div>
+      ) : null}
       {a.auto_flags?.length ? a.auto_flags.map((f) => <p key={f} className="tiny rv-flag">⚑ {f}</p>) : null}
       <div className="rv-facts">{facts.map((x) => { const v = a.answers?.[x.key]; const s = Array.isArray(v) ? v.join(", ") : v == null || v === "" ? "" : String(v); return s ? <span key={x.key} title={x.label}><i>{x.label.length > 44 ? `${x.label.slice(0, 42)}…` : x.label}</i> {s}</span> : null; })}</div>
       {story.length ? <p className="rv-story open">{story.join("\n\n")}</p> : null}
