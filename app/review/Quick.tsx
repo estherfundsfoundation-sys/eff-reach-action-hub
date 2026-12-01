@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { rpc } from "../scholarships/lib";
 import { isTick, type App, type Board } from "./Review";
+import { SendBack, Answered } from "./SendBack";
 
 /* Quick check (Shayna, 11 Nov 2026: "build so i can get this done"). The committee's fast lane: one application on the
    screen, a few boxes to tick, then Yes / Not sure / No, and the next one opens by itself. A check is advice, not a
@@ -91,6 +92,8 @@ export default function Quick({ pass, board, back, say }: { pass: string; board:
         {isRev(a) ? <button className="rv-pill ok rv-revd" title="Take the reviewed mark off" onClick={() => markRead(false)}>✓ Reviewed</button> : <button className="rv-revbtn" onClick={() => markRead(true)}>✓ Reviewed by EFF staff</button>}
         {isBm(a) ? <textarea className="ffield rv-note" rows={1} placeholder="Your private note (only you see it)" value={a.id in bmNote ? bmNote[a.id] : a.my_note || ""} onChange={(e) => setBmNote((m) => ({ ...m, [a.id]: e.target.value }))} onBlur={(e) => { if (e.target.value !== (a.my_note || "")) bookmark(true, e.target.value); }} /> : null}
       </div>
+      {board.role === "decider" ? <div className="rv-bmbar"><SendBack a={a} pass={pass} say={say} done={() => { setOn({}); setNote(""); setI(i + 1); window.scrollTo({ top: 0 }); }} /></div> : null}
+      <Answered a={a} />
       {a.ai_summary?.sum ? (
         <div className={`rv-ai ${a.ai_summary.call || ""}`}>
           <p className="rv-aisum">{a.ai_summary.sum}</p>

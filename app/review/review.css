@@ -235,3 +235,9 @@
 .rvp .rv-readbar.on { background: #F0FDF4; border-color: #BBF7D0; color: #166534; font-weight: 600; }
 .rvp .rv-bmbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
 .rvp .rv-bmbar .rv-note { flex: 1; min-width: 200px; }
+.rvp .rv-backbtn { font: 600 13px/1 inherit; padding: 8px 12px; border-radius: 9px; border: 1px solid #FDE68A; background: #FFFBEB; color: #92400E; cursor: pointer; }
+.rvp .rv-backbtn:hover { border-color: #F59E0B; }
+.rvp .rv-sendback { flex: 1; display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: #FFFBEB; border: 1px solid #FDE68A; }
+.rvp .rv-answered { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #EFF6FF; border: 1px solid #BFDBFE; font-size: 14px; display: grid; gap: 4px; }
+.rvp .rv-answered p { margin: 0; }
+.rvp .rv-anshead { font-weight: 700; color: #1D4ED8; font-size: 13px; }

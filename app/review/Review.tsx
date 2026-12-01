@@ -5,6 +5,7 @@ import { rpc } from "../scholarships/lib";
 import Payouts from "./Payouts";
 import Quick from "./Quick";
 import Mass from "./Mass";
+import { SendBack, Answered } from "./SendBack";
 import "./review.css";
 
 /* reach.estherfundsfoundation.org/review (Shayna, 10 Nov 2026: "i want reach.estherfundsfoundation.org to have its own sign in to review").
@@ -35,7 +36,7 @@ export type App = {
   documents: { key: string; name: string }[]; name: string | null; school: string | null; level: string | null; state: string | null;
   mine: { scores: Record<string, number>; total: number; note: string | null } | null; score_avg: number | null; score_count: number;
   others: { name: string; total: number; note: string | null }[] | null;
-  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; reviewed_at?: string | null; reviewed_by?: string | null;
+  auto_score?: number | null; auto_flags?: string[] | null; shortlist?: boolean; my_bm?: boolean; my_note?: string | null; ai_summary?: AiSum | null; asked?: string | null; student_reply?: string | null; student_reply_at?: string | null; resubmitted_at?: string | null; reviewed_at?: string | null; reviewed_by?: string | null;
   assigned_me?: boolean; assigned_to?: string | null; my_check?: { verdict: string; note: string | null } | null;
   checks?: { name: string; verdict: "yes" | "unsure" | "no"; note: string | null }[];
   auto_detail?: { lines?: Array<{ label: string; got: number; max: number }>; student?: { school?: string | null; domain?: string | null; edu?: boolean } } | null;
@@ -411,6 +412,8 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
           )}
         </div>
       ) : null}
+      {board.role === "decider" && open ? <div className="rv-bmbar"><SendBack a={a} pass={pass} say={say} done={() => next(nextId)} /></div> : null}
+      <Answered a={a} />
       <div className={`rv-bmbar${bm ? " on" : ""}`}>
         <button className={`rv-star${bm ? " on" : ""}`} onClick={() => bookmark(!bm, null)}>{bm ? "★ Bookmarked" : "☆ Bookmark"}</button>
         {bm ? <textarea className="ffield rv-note" rows={1} placeholder="Your private note (only you see it)" value={bmNote} onChange={(e) => setBmNote(e.target.value)} onBlur={(e) => { if (e.target.value !== (a.my_note || "")) bookmark(true, e.target.value); }} /> : <span className="tiny">Save her to your list under your name.</span>}

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { rpc } from "../scholarships/lib";
 import type { App, Board } from "./Review";
+import { Answered } from "./SendBack";
 import { needOf, CATS, REGION_NAMES, type Need } from "./need";
 
 /* Review many at once, for deciders (Shayna, 11 Nov 2026: "i need a way of like a mass review through my review account ...
@@ -262,6 +263,7 @@ export default function Mass({ pass, board, view, quickStart, back, say, reviewe
                       {a.requested_cents ? <span className="rv-pill">asks {money(a.requested_cents)}</span> : null}
                     </span>
                   </div>
+                  <Answered a={a} />
                   {a.ai_summary?.sum ? (
                     <div className={`rv-ai ${a.ai_summary.call || ""}`}>
                       <p className="rv-aisum">{a.ai_summary.sum}</p>

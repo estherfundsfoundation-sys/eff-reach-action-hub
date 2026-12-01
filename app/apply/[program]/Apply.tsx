@@ -103,13 +103,17 @@ export default function Apply({ programKey }: { programKey: string }) {
     try { const a = await call<App>("eff_reach_doc_remove", { p_token: pass.token, p_id: app.id, p_key: key }); setApp((cur) => ({ ...(cur || {}), ...a })); }
     catch (e) { setErr(e instanceof Error ? e.message : "That didn't work."); }
   }
+  /* Her answer to what EFF asked when it sent the application back (Shayna, 30 Nov 2026). Shown to reviewers beside the ask. */
+  const [reply, setReply] = useState("");
   async function send() {
     const pass = readPass(); if (!pass) return;
+    if (app?.status === "more_info" && reply.trim().length < 5) { setErr("Answer what EFF asked in the box at the top before you send it again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     setState("sending"); setErr("");
     try {
       if (timer.current) clearTimeout(timer.current);
       const saved = await save(answers);
       if (!saved) { setState("idle"); return; }
+      if (app?.status === "more_info") await call("eff_reach_reply", { p_token: pass.token, p_id: saved.id, p_text: reply.trim() });
       const a = await call<App>("eff_reach_application_submit", { p_token: pass.token, p_id: saved.id });
       setApp((cur) => ({ ...(cur || {}), ...a })); setState("idle");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -248,6 +252,13 @@ export default function Apply({ programKey }: { programKey: string }) {
               <p style={{ margin: 0 }}>{w.line}</p>
               {emergency ? <Tracker app={app} prog={prog} clock={["submitted", "reviewing"].includes(app.status) ? decideBy(app.due_by) : null} /> : ["submitted", "reviewing"].includes(app.status) && decideBy(app.due_by) ? <p className="ap-clock">{decideBy(app.due_by)}</p> : null}
               {app.more_info ? <p className="sc-note"><b>EFF asked:</b> {app.more_info}</p> : null}
+              {app.status === "more_info" ? (
+                <label className="sc-step" style={{ display: "block", margin: "12px 0 0" }}>
+                  <b>Your answer to EFF</b>
+                  <textarea rows={4} maxLength={3000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Answer what EFF asked. If it's a document, upload it below and say so here." style={{ width: "100%", marginTop: 6 }} />
+                  <span className="sc-small">Then fix anything below and press &ldquo;Send it again&rdquo;.</span>
+                </label>
+              ) : null}
               {app.decision_note ? <p className="sc-note">{app.decision_note}</p> : null}
               {emergency && reapplyAt ? (canReapply
                 ? <p style={{ margin: "12px 0 0" }}><button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>Start a new request</button></p>
