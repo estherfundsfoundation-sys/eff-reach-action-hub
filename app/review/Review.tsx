@@ -304,7 +304,10 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, quick }: {
       </div>
       <h2>Waiting ({waiting.length})</h2>
       {waiting.length ? <div className="rv-list">{waiting.map(row)}</div> : <p className="tiny">{q ? "No matches." : "Nothing waiting right now. Thank you."}</p>}
-      {rest.length ? <><h2>Decided or with the student ({rest.length})</h2><div className="rv-list">{rest.map(row)}</div></> : null}
+      {[["more_info", "↩ Sent back, waiting on the student"], ["awarded", "✓ Approved"], ["not_selected", "✕ Not this time"], ["withdrawn", "Withdrawn"], ["draft", "Not sent yet"]].map(([st, label]) => {
+        const g = rest.filter((a) => a.status === st);
+        return g.length ? <details key={st} className="rv-group" open={st === "more_info"}><summary><h2>{label} ({g.length})</h2></summary><div className="rv-list">{g.map(row)}</div></details> : null;
+      })}
     </>
   );
 }

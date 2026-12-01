@@ -241,3 +241,8 @@
 .rvp .rv-answered { margin: 8px 0; padding: 10px 12px; border-radius: 12px; background: #EFF6FF; border: 1px solid #BFDBFE; font-size: 14px; display: grid; gap: 4px; }
 .rvp .rv-answered p { margin: 0; }
 .rvp .rv-anshead { font-weight: 700; color: #1D4ED8; font-size: 13px; }
+.rvp .rv-group { margin: 14px 0; }
+.rvp .rv-group > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 8px; }
+.rvp .rv-group > summary::before { content: "▸"; color: var(--tx2); transition: transform .15s; }
+.rvp .rv-group[open] > summary::before { transform: rotate(90deg); }
+.rvp .rv-group > summary h2 { margin: 0; }
