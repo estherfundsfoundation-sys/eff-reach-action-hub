@@ -78,6 +78,12 @@ export default function Night() {
 
   useEffect(() => { rpc<Info>("eff_reach_night_public", {}, 60).then(setInfo).catch(() => null); }, []);
   useEffect(() => { if (sp.get("ics")) ics(); }, [sp]);
+  /* An ambassador's personal link (?a=<code>): kept for this browser so it still counts if the student comes back later. */
+  const [ref, setRef] = useState("");
+  useEffect(() => {
+    const a = (sp.get("a") || "").trim().slice(0, 40);
+    try { if (a) localStorage.setItem("reach-night-ref", a); setRef(a || localStorage.getItem("reach-night-ref") || ""); } catch { setRef(a); }
+  }, [sp]);
   useEffect(() => {
     if (timer.current) clearTimeout(timer.current);
     if (college || typed || q.trim().length < 2) { setHits([]); return; }
@@ -92,7 +98,7 @@ export default function Night() {
       const r = await rpc<{ ok: boolean; first_name?: string }>("eff_reach_night_register", { p: {
         first_name: first, last_name: last, email, student_type: type, about_me: about,
         unitid: college?.unitid ?? null, college: college?.name ?? q.trim(), college_state: college?.state ?? null,
-        learn, struggles, other, newsletter: news, ready_ok: ready, website: hp,
+        learn, struggles, other, newsletter: news, ready_ok: ready, website: hp, ref: ref || null,
       } }, 0);
       setDone(r.first_name || first);
       window.scrollTo({ top: 0, behavior: "smooth" });
