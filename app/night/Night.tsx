@@ -80,6 +80,8 @@ export default function Night() {
   useEffect(() => { if (sp.get("ics")) ics(); }, [sp]);
   /* An ambassador's personal link (?a=<code>): kept for this browser so it still counts if the student comes back later. */
   const [ref, setRef] = useState("");
+  const [ambs, setAmbs] = useState<{ code: string; name: string; school: string | null }[]>([]);
+  useEffect(() => { rpc<{ code: string; name: string; school: string | null }[]>("eff_reach_night_ambassadors", {}, 300).then((r) => setAmbs(r || [])).catch(() => null); }, []);
   useEffect(() => {
     const a = (sp.get("a") || "").trim().slice(0, 40);
     try { if (a) localStorage.setItem("reach-night-ref", a); setRef(a || localStorage.getItem("reach-night-ref") || ""); } catch { setRef(a); }
@@ -175,6 +177,15 @@ export default function Night() {
                 <div className="rn-choices">{STRUGGLES.map((t) => <label key={t} className={struggles.includes(t) ? "on" : ""}><input type="checkbox" checked={struggles.includes(t)} onChange={() => setStruggles(toggle(struggles, t))} />{t}</label>)}</div>
                 <label className="sc-field">Anything else you want us to know or cover? <span className="sc-small">(optional)</span><textarea rows={3} maxLength={1000} value={other} onChange={(e) => setOther(e.target.value)} /></label>
                 <p className="sc-small">Only EFF staff see this, and it&rsquo;s never shared on screen. If you need help right now, visit <Link href="/emergency">REACH Emergency</Link>. If you&rsquo;re in danger or thinking about hurting yourself, call or text 988, or call 911.</p>
+              </fieldset>
+
+              <fieldset><legend>Did an EFF ambassador invite you? <span>(optional)</span></legend>
+                <label className="sc-field">Which ambassador invited you?
+                  <select value={ambs.some((a) => a.code.toUpperCase() === ref.toUpperCase()) ? ambs.find((a) => a.code.toUpperCase() === ref.toUpperCase())!.code : ""} onChange={(e) => { setRef(e.target.value); try { localStorage.setItem("reach-night-ref", e.target.value); } catch { /* none */ } }}>
+                    <option value="">No one / I found it myself</option>
+                    {ambs.map((a) => <option key={a.code} value={a.code}>{a.name}{a.school ? ` · ${a.school}` : ""}</option>)}
+                  </select>
+                </label>
               </fieldset>
 
               <fieldset className="rn-last">
