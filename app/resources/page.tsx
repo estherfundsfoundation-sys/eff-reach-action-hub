@@ -3,6 +3,7 @@ import AllResources from "./AllResources";
 import "../scholarships/scholarships.css";
 import "../reach-home.css";
 import "../start/start.css";
+import "./resources.css";
 
 export const metadata: Metadata = {
   title: "All resources | REACH by Esther Funds Foundation",
