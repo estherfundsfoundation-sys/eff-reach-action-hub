@@ -5,7 +5,7 @@
    the fund can't cover the next student. Nothing is sent, and nobody is told anything, until "Send awards" at the end,
    which uses the same /api/review "decide" call as every other screen (fund, most-per-student and never-your-own rules,
    and each student's own email). Picks are kept in this browser so a closed tab doesn't lose them. */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { App, Board } from "./Review";
 import { needOf, catOf } from "./need";
 
@@ -18,7 +18,7 @@ const KEY = (k: string) => `reach-review-picks:${k}`;
 type Group = "all" | "small" | "bills";
 const SMALL = /groceries|gas|phone|medical|books|childcare/;
 
-export default function Pick({ pass, board, back, say }: { pass: string; board: Board; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void }) {
+export default function Pick({ pass, board, back, say, startPool }: { pass: string; board: Board; back: (changed: boolean) => void; say: (m: string, bad?: boolean) => void; startPool?: boolean }) {
   const p = board.program;
   const [picks, setPicks] = useState<Record<string, number>>({});   /* application id -> cents */
   const [skipped, setSkipped] = useState<Record<string, boolean>>({});
@@ -76,6 +76,13 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
     if (!note.trim()) setNote(`We received far more requests than our fund could cover, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
     setReview(true);
   }
+
+  const poolOpened = useRef(false);
+  useEffect(() => {
+    if (!startPool || poolOpened.current || !loaded || !pool.length) return;
+    poolOpened.current = true; openPool();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startPool, loaded, pool.length]);
 
   function yes() { if (!a || cents <= 0 || tooMuch || noRoom) return; setPicks((m) => ({ ...m, [a.id]: cents })); setHist((h) => [...h, a.id]); }
   function skip() { if (!a) return; setSkipped((m) => ({ ...m, [a.id]: true })); setHist((h) => [...h, a.id]); }
