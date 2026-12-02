@@ -31,3 +31,9 @@
 .rn-go{width:100%;margin-top:14px;font-size:17px;padding:14px}
 .rn-hp{position:absolute;left:-9999px;width:1px;height:1px}
 .rn-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.rn-link{word-break:break-all;font-size:17px;background:#f6f1fd;border-radius:10px;padding:12px}
+.rn-stats{display:flex;gap:12px;margin:18px 0}
+.rn-stats div{flex:1;background:#f6f1fd;border-radius:12px;padding:14px;text-align:center}
+.rn-stats b{display:block;font-size:30px;color:#42127F}
+.rn-stats span{font-size:13px;color:#6F6885}
+.rn-msg{background:#fff;border:1px dashed #cdbfe6;border-radius:10px;padding:12px;font-size:14.5px;line-height:1.5}
