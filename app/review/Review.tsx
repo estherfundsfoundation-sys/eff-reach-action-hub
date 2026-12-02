@@ -531,7 +531,7 @@ function AppView({ pass, board, a, say, busy, setBusy, back, reload, next }: { n
             <button className="btn o sm" disabled={busy} onClick={() => decide("not_selected")}>{p.kind === "emergency" ? "Not right now (refer)" : "Not this time"}</button>
             <button className="btn o sm" disabled={busy} onClick={() => decide("more_info")}>{p.kind === "emergency" ? "Need more information" : "Ask for more"}</button>
           </div>
-          {p.kind === "emergency" ? <p className="tiny">Approve tells her how she&rsquo;ll be paid (Zelle for groceries and gas, straight to the company for bills). Not right now sends your note, help she can reach today, and the date she can apply again (3 weeks). Need more information asks for what you write and lets her upload it.</p> : null}
+          {p.kind === "emergency" ? <p className="tiny">Approve tells her how she&rsquo;ll be paid (Zelle or Cash App for groceries and gas, straight to the company for bills). Not right now sends your note, help she can reach today, and the date she can apply again (3 weeks). Need more information asks for what you write and lets her upload it.</p> : null}
         </section>
       ) : null}
       {!open ? <section className="card"><p>{a.status === "awarded" ? `Awarded ${a.award_amount ? `$${a.award_amount}` : ""}` : "Not selected"} on {when(a.decided_at)}.</p>{a.decision_note ? <p className="tiny">Told the student: &ldquo;{a.decision_note}&rdquo;</p> : null}</section> : null}

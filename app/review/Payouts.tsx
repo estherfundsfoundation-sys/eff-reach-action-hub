@@ -15,7 +15,7 @@ type Data = { program: { key: string; name: string }; can_pay: boolean; fund_cen
 
 const money = (c: number | null | undefined) => `$${((c || 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 const day = (s: string | null) => (s ? new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" }) : "");
-const METHODS: [string, string][] = [["gift_card", "Gift card"], ["zelle", "Zelle"], ["card", "Card"], ["check", "Check"], ["bank_transfer", "Bank transfer"], ["other", "Other"]];
+const METHODS: [string, string][] = [["gift_card", "Gift card"], ["zelle", "Zelle"], ["card", "Card"], ["check", "Check"], ["bank_transfer", "Bank transfer"], ["other", "Cash App or other"]];
 
 export default function Payouts({ pass, program, back, say }: { pass: string; program: string; back: () => void; say: (m: string, bad?: boolean) => void }) {
   const [d, setD] = useState<Data | null>(null);

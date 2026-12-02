@@ -15,7 +15,7 @@ const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term", "living", "about_me"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
-  { key: "bill", title: "How EFF pays it", line: "Bills are paid straight to the company. Groceries and gas are sent by Zelle in your own name.", keys: ["bill_total", "amount", "rest_plan", "due_date", "zelle_name", "zelle_contact", "zelle_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
+  { key: "bill", title: "How EFF pays it", line: "Bills are paid straight to the company. Groceries and gas are sent by Zelle or Cash App in your own name.", keys: ["bill_total", "amount", "rest_plan", "due_date", "send_how", "zelle_name", "zelle_contact", "zelle_confirm", "cashapp_tag", "cashapp_name", "cashapp_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
   { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus the bill if this is a bill. A phone photo or screenshot is fine.", keys: [] },
   { key: "aid", title: "Money you've already tried", line: "So we know what's left.", keys: ["parent_plus", "plus_unsub", "tried", "eff_before", "eff_before_what"] },
   { key: "more", title: "Anything else", line: "Optional, but it helps us help you.", keys: ["anything_else"] },
@@ -284,7 +284,7 @@ export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: 
     { t: "Sent", s: app.submitted_at ? new Date(app.submitted_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "" },
     { t: app.status === "more_info" ? "EFF needs something" : "Being read", s: app.status === "more_info" ? "Add it below and send again" : "A real person at EFF" },
     { t: app.status === "not_selected" ? "Decided" : "Approved", s: app.status === "not_selected" ? "Not this time" : app.award_amount ? `$${Number(app.award_amount).toLocaleString()}` : prog.review_weekday != null ? "Reviewed every Thursday" : prog.turnaround_hours ? `Within ${prog.turnaround_hours} weekday hours` : "" },
-    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "To the company, or Zelle for groceries and gas" : "Straight to the bill" },
+    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "To the company, or Zelle or Cash App for groceries and gas" : "Straight to the bill" },
   ];
   if (stop === 0 || app.status === "withdrawn") return null;
   return (

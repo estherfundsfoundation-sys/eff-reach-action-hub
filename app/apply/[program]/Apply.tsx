@@ -82,7 +82,9 @@ export default function Apply({ programKey }: { programKey: string }) {
     } catch (e) { setErr(e instanceof Error ? e.message : "That didn't save."); setState("idle"); return null; }
   }
   function change(key: string, value: unknown) {
-    const next = { ...answers, [key]: value };
+    const next: Record<string, unknown> = { ...answers, [key]: value };
+    /* How EFF sends it only applies to groceries and gas: a new category starts that choice over. */
+    if (key === "category" && !/^(Groceries|Gas)/.test(String(value)) && next.send_how) next.send_how = "";
     setAnswers(next); setState("idle");
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => save(next), 900);
@@ -219,7 +221,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               <li><b>Tell us what happened</b><span>In your own words, with what you need and how much.</span></li>
               <li><b>Upload proof</b><span>Your Spring 2027 class schedule, your transcript, and the bill if this is a bill.</span></li>
               <li><b>EFF reviews it Thursday</b><span>A real person reads every request. You&rsquo;ll hear from us by Friday 5 PM ET.</span></li>
-              <li><b>We pay it</b><span>Bills go straight to the company. Groceries and gas are sent by Zelle in your own name.</span></li>
+              <li><b>We pay it</b><span>Bills go straight to the company. Groceries and gas are sent by Zelle or Cash App in your own name.</span></li>
             </ol>
             <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
           </>) : prog.kind === "emergency" ? (<>
