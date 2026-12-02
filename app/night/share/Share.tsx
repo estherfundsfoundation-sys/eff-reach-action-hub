@@ -48,7 +48,7 @@ export default function Share() {
         <section className="rn-hero"><div className="sc-wrap">
           <span className="sc-kick"><span className="dot" />For REACH ambassadors</span>
           <h1>Your REACH Night <em>link</em></h1>
-          <p>Share your own link for REACH Night (Monday, December 14 · 7 PM Eastern). Every student who registers through it is counted for you, and you can earn community service hours. You don&rsquo;t host anything: just help get the word out.</p>
+          <p>Share your own link for REACH Night (Monday, December 14 · 7 PM Eastern). Every student who registers through it is counted for you. You earn <b>1 community service hour for sharing</b>, plus <b>1 more hour for every 5 students who attend</b> through your link. You don&rsquo;t host anything: just help get the word out.</p>
         </div></section>
         <section className="sc-wrap rn-body">
           {me ? (
@@ -59,7 +59,8 @@ export default function Share() {
                 <button className="sc-btn" onClick={() => { navigator.clipboard?.writeText(me.link).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2000); }).catch(() => {}); }}>{copied ? "Copied!" : "Copy my link"}</button>
                 {typeof navigator !== "undefined" && "share" in navigator ? <button className="sc-btn ghost" onClick={() => navigator.share({ text }).catch(() => {})}>Share</button> : null}
               </div>
-              <div className="rn-stats"><div><b>{me.registered}</b><span>registered through you</span></div><div><b>{me.attended}</b><span>attended</span></div></div>
+              <div className="rn-stats"><div><b>{me.registered}</b><span>registered through you</span></div><div><b>{me.attended}</b><span>attended</span></div><div><b>{1 + Math.floor(me.attended / 5)}</b><span>service hours so far</span></div></div>
+              <p className="sc-small">1 hour for sharing + 1 for every 5 students who attend. {5 - (me.attended % 5)} more attending student{5 - (me.attended % 5) === 1 ? "" : "s"} for your next hour. Attendance is counted after REACH Night.</p>
               <h3 className="rn-gh">Your graphics</h3>
               <p className="sc-small">Made just for you, with your name and a QR code to your link. Post them on your story, your feed and your GroupMes.</p>
               <div className="rn-gfx">
