@@ -92,3 +92,13 @@
 .rn-choices label{display:inline-flex;align-items:center;gap:6px;cursor:pointer;line-height:1.25}
 .rn-choices input{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
 @media (max-width:560px){.rn-form legend{flex-wrap:wrap;font-size:18px}.rn-form legend span{flex-basis:100%;padding-left:46px;margin-top:-6px}}
+/* Phones in dark mode gave the page light text on these white cards (2 Dec 2026): keep the cards' own ink. */
+.rn-done,.rn-card,.rn-form{color:var(--ink)}
+.rn-link{color:var(--m2)!important;border:1.5px solid #e1d3ee}
+.rn-link b{color:inherit}
+.rn-done h3,.rn-gh{color:var(--m2)}
+.rn-done .sc-small,.rn-card .sc-small{color:#5c5470}
+.rn-msg{color:var(--ink);background:#f7f1fb;border-radius:10px;padding:12px}
+.rn .sc-field{color:var(--ink)}
+.rn .sc-field input,.rn .sc-field select,.rn .sc-field textarea{color:var(--ink);-webkit-text-fill-color:var(--ink);color-scheme:light}
+.rn .sc-btn.ghost{color:var(--m2);border-color:var(--m1);background:#fff}
