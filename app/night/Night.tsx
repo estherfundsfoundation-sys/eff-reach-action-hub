@@ -80,6 +80,7 @@ export default function Night() {
   useEffect(() => { if (sp.get("ics")) ics(); }, [sp]);
   /* An ambassador's personal link (?a=<code>): kept for this browser so it still counts if the student comes back later. */
   const [ref, setRef] = useState("");
+  const [aq, setAq] = useState("");
   const [ambs, setAmbs] = useState<{ code: string; name: string; school: string | null }[]>([]);
   useEffect(() => { rpc<{ code: string; name: string; school: string | null }[]>("eff_reach_night_ambassadors", {}, 300).then((r) => setAmbs(r || [])).catch(() => null); }, []);
   useEffect(() => {
@@ -180,12 +181,17 @@ export default function Night() {
               </fieldset>
 
               <fieldset><legend>Did an EFF ambassador invite you? <span>(optional)</span></legend>
-                <label className="sc-field">Which ambassador invited you?
-                  <select value={ambs.some((a) => a.code.toUpperCase() === ref.toUpperCase()) ? ambs.find((a) => a.code.toUpperCase() === ref.toUpperCase())!.code : ""} onChange={(e) => { setRef(e.target.value); try { localStorage.setItem("reach-night-ref", e.target.value); } catch { /* none */ } }}>
-                    <option value="">No one / I found it myself</option>
-                    {ambs.map((a) => <option key={a.code} value={a.code}>{a.name}{a.school ? ` · ${a.school}` : ""}</option>)}
-                  </select>
-                </label>
+                {(() => {
+                  const picked = ambs.find((x) => x.code.toUpperCase() === ref.toUpperCase());
+                  const pick = (code: string) => { setRef(code); setAq(""); try { localStorage.setItem("reach-night-ref", code); } catch { /* none */ } };
+                  if (picked) return <p className="rn-picked">✓ <b>{picked.name}</b>{picked.school ? ` · ${picked.school}` : ""} <button type="button" onClick={() => pick("")}>Change</button></p>;
+                  const t = aq.trim().toLowerCase();
+                  const hitsA = t.length < 2 ? [] : ambs.filter((x) => (x.name + " " + (x.school || "")).toLowerCase().includes(t)).slice(0, 8);
+                  return (<>
+                    <label className="sc-field">Type the ambassador&rsquo;s name<input value={aq} onChange={(e) => setAq(e.target.value)} placeholder="First name or school" autoComplete="off" /></label>
+                    {hitsA.length ? <ul className="rn-hits">{hitsA.map((x) => <li key={x.code}><button type="button" onClick={() => pick(x.code)}><b>{x.name}</b><span>{x.school || "EFF ambassador"}</span></button></li>)}</ul> : t.length >= 2 ? <p className="sc-small">No ambassador by that name yet. That&rsquo;s okay, you can still register.</p> : null}
+                  </>);
+                })()}
               </fieldset>
 
               <fieldset className="rn-last">
