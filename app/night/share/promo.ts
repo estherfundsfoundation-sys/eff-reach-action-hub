@@ -68,7 +68,7 @@ export async function drawNight(kind: Kind, first: string, link: string): Promis
   // what they get (story only has room)
   if (story) {
     ctx.font = `600 36px ${FONT}`; ctx.fillStyle = P.cream;
-    for (const line of ["✦ Every free resource for college students", "✦ Help made for your own college", "✦ One live scholarship, on the spot"]) { ctx.fillText(line, cx, y); y += 52; }
+    for (const line of ["✦ Every free resource for college students", "✦ Help made for your own college", "✦ One live scholarship, plus gift cards"]) { ctx.fillText(line, cx, y); y += 52; }
     y += 16;
   }
 

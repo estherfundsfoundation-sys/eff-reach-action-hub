@@ -39,7 +39,7 @@ export default function Share() {
     setBusy(false);
   }
 
-  const text = me ? `Join me at REACH Night, a free virtual workshop from Esther Funds Foundation on Monday, December 14 at 7 PM ET: every free resource for college students, your own college's help, and one live scholarship given on the spot. Register here: ${me.link}` : "";
+  const text = me ? `Join me at REACH Night, a free virtual workshop from Esther Funds Foundation on Monday, December 14 at 7 PM ET: every free resource for college students, your own college's help, and one live scholarship and gift cards given on the spot. Register here: ${me.link}` : "";
 
   return (
     <div className="sc rn">

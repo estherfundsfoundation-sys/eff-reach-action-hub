@@ -139,7 +139,7 @@ export default function Night() {
         <section className="sc-wrap rn-get">
           <div><i>🧭</i><b>Every free resource</b><span>Money, food, housing, holds, mental health: where to go and what to say.</span></div>
           <div><i>🏫</i><b>Your own college</b><span>We&rsquo;ll have your school&rsquo;s help ready on REACH before the night.</span></div>
-          <div><i>🎁</i><b>One live scholarship, on the spot</b><span>One student who attends live walks away with a scholarship. Join from a computer, play along on your phone.</span></div>
+          <div><i>🎁</i><b>One live scholarship, plus gift cards</b><span>One student who attends live walks away with a scholarship, and we&rsquo;re giving away gift cards too. Join from a computer, play along on your phone.</span></div>
         </section>
 
         <section className="sc-wrap rn-body" id="register">
@@ -147,7 +147,7 @@ export default function Night() {
             <div className="rn-done" role="status">
               <h2>You&rsquo;re in, {done}! 🎉</h2>
               <p>We&rsquo;ll email you the link to join on the day of the workshop, Monday, December 14. Keep an eye on your inbox (and your spam folder).</p>
-              <p><b>Remember:</b> join from a computer and have your phone with you. You&rsquo;ll answer questions and enter the live scholarship drawing on your phone.</p>
+              <p><b>Remember:</b> join from a computer and have your phone with you. You&rsquo;ll answer questions and enter the live scholarship and gift card drawings on your phone.</p>
               <div className="rn-actions">
                 <button className="sc-btn" onClick={ics}>Add to my calendar</button>
                 <Link className="sc-btn ghost" href="/my-college">Look up my college now</Link>
@@ -210,13 +210,13 @@ export default function Night() {
               </fieldset>
 
               <fieldset className="rn-last">
-                <label className="rn-check"><input type="checkbox" checked={ready} onChange={(e) => setReady(e.target.checked)} /> <span><b>I&rsquo;ll join from a computer and have my phone with me.</b> The workshop is on the computer; you&rsquo;ll play along and enter the live scholarship drawing on your phone.</span></label>
+                <label className="rn-check"><input type="checkbox" checked={ready} onChange={(e) => setReady(e.target.checked)} /> <span><b>I&rsquo;ll join from a computer and have my phone with me.</b> The workshop is on the computer; you&rsquo;ll play along and enter the live scholarship and gift card drawings on your phone.</span></label>
                 <label className="rn-check"><input type="checkbox" checked={news} onChange={(e) => setNews(e.target.checked)} /> <span>Yes, send me the <b>EFF Newsletter</b> with new resources, grants and events. (Optional. Unsubscribe anytime.)</span></label>
               </fieldset>
 
               {err ? <p className="rn-err" role="alert">{err}</p> : null}
               <button className="sc-btn coral rn-go" disabled={busy || !ready}>{busy ? "Saving…" : "Register for REACH Night"}</button>
-              <p className="sc-small">Free. One scholarship is given live, on the spot, to a student who attends; details are shared during the workshop. Esther Funds Foundation is a 501(c)(3) nonprofit.</p>
+              <p className="sc-small">Free. One scholarship and gift cards are given live, on the spot, to students who attend; details are shared during the workshop. Esther Funds Foundation is a 501(c)(3) nonprofit.</p>
             </form>
           )}
         </section>
