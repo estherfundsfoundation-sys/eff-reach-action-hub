@@ -4,7 +4,7 @@ import { qrMatrix } from "../../campus/qr";
 
 export type Kind = "story" | "post";
 const SIZE: Record<Kind, [number, number]> = { story: [1080, 1920], post: [1080, 1350] };
-const P = { deep: "#1C0838", purple: "#42127F", lit: "#6B2BD1", lilac: "#C9B2F0", coral: "#FF6B5B", cream: "#FFF7EE", white: "#FFFFFF" };
+const P = { deep: "#1C0838", purple: "#42127F", lit: "#6B2BD1", lilac: "#E6C2F2", coral: "#FF6B5B", cream: "#FFF7EE", white: "#FFFFFF" };
 const FONT = "'Plus Jakarta Sans', system-ui, sans-serif";
 
 function img(src: string) {
@@ -28,17 +28,15 @@ export async function drawNight(kind: Kind, first: string, link: string): Promis
   const c = document.createElement("canvas"); c.width = W; c.height = H;
   const ctx = c.getContext("2d")!;
 
-  // night sky
-  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, P.deep); g.addColorStop(0.55, P.purple); g.addColorStop(1, "#2A0A55");
+  // REACH logo background: magenta-purple at top left to deep plum at bottom right, with faint diagonal pinstripes
+  const g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, "#741884"); g.addColorStop(0.45, "#55096E"); g.addColorStop(1, "#250142");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const glow = (x: number, y: number, r: number, col: string) => { const rg = ctx.createRadialGradient(x, y, 0, x, y, r); rg.addColorStop(0, col); rg.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H); };
-  glow(W * 0.85, H * 0.12, W * 0.7, "rgba(255,107,91,0.28)");
-  glow(W * 0.1, H * 0.75, W * 0.8, "rgba(107,43,209,0.55)");
-  // stars, same every time for the same name
-  let seed = 7; for (const ch of first) seed = (seed * 31 + ch.charCodeAt(0)) % 100003;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let i = 0; i < (story ? 140 : 100); i++) { ctx.globalAlpha = 0.25 + rnd() * 0.6; ctx.fillStyle = P.white; ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, rnd() * 2.4 + 0.6, 0, Math.PI * 2); ctx.fill(); }
-  ctx.globalAlpha = 1;
+  glow(W * 0.18, H * 0.08, W * 0.75, "rgba(180,70,200,0.22)");
+  ctx.save(); ctx.strokeStyle = "rgba(255,255,255,0.045)"; ctx.lineWidth = 2;
+  for (let x = -H; x < W; x += 14) { ctx.beginPath(); ctx.moveTo(x, H); ctx.lineTo(x + H, 0); ctx.stroke(); }
+  ctx.restore();
+
 
   ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
   const cx = W / 2; const pad = 90; let y = story ? 250 : 120;
