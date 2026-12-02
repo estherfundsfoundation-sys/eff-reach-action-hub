@@ -35,6 +35,7 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
   const [loaded, setLoaded] = useState(false);
   const [poolAmt, setPoolAmt] = useState("75");
   const [open, setOpen] = useState<string | null>(null);
+  const [poolOnly, setPoolOnly] = useState(false);   /* swipe only the starred pool, each at the pool amount */
 
   useEffect(() => { try { const v = localStorage.getItem(KEY(p.key)); if (v) setPicks(JSON.parse(v)); } catch { /* private window */ } setLoaded(true); }, [p.key]);
   useEffect(() => { if (loaded) { try { localStorage.setItem(KEY(p.key), JSON.stringify(picks)); } catch { /* private window */ } } }, [picks, loaded, p.key]);
@@ -54,13 +55,14 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
 
   const queue = useMemo(() => waiting
     .filter((a) => !(a.id in picks) && !skipped[a.id])
-    .filter((a) => (flagged ? !a.auto_flags?.some((f) => HARD.test(f)) : !a.auto_flags?.length))
-    .filter((a) => { const c = catOf(a)?.key || ""; return group === "all" || (group === "small" ? SMALL.test(c) : !SMALL.test(c)); })
+    .filter((a) => (poolOnly ? !!a.shortlist : flagged ? !a.auto_flags?.some((f) => HARD.test(f)) : !a.auto_flags?.length))
+    .filter((a) => { if (poolOnly) return true; const c = catOf(a)?.key || ""; return group === "all" || (group === "small" ? SMALL.test(c) : !SMALL.test(c)); })
     .sort((x, y) => (sort === "small" ? giveOf(x) - giveOf(y) : 0) || (need[y.id]?.score ?? 0) - (need[x.id]?.score ?? 0) || (x.submitted_at || "").localeCompare(y.submitted_at || "")),
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  [waiting, picks, skipped, flagged, group, sort, need]);
+  [waiting, picks, skipped, flagged, group, sort, need, poolOnly]);
   const a = queue[0];
-  const amt = a ? amtBy[a.id] ?? String(giveOf(a) / 100) : "";
+  const poolGive = (x: App) => Math.min(Math.round((Number(poolAmt) || 0) * 100), capOf(x));
+  const amt = a ? amtBy[a.id] ?? String((poolOnly ? poolGive(a) : giveOf(a)) / 100) : "";
   const setAmt = (v: string) => { if (a) setAmtBy((m) => ({ ...m, [a.id]: v })); };
   const cents = Math.round((Number(amt) || 0) * 100);
   const tooMuch = a ? cents > capOf(a) : false;
@@ -77,10 +79,15 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
     setReview(true);
   }
 
+  function swipePool() {
+    if (poolCents <= 0) return;
+    if (!note.trim()) setNote(`We received far more requests than our fund could cover, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
+    setPoolOnly(true);
+  }
   const poolOpened = useRef(false);
   useEffect(() => {
     if (!startPool || poolOpened.current || !loaded || !pool.length) return;
-    poolOpened.current = true; openPool();
+    poolOpened.current = true; swipePool();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startPool, loaded, pool.length]);
 
@@ -190,12 +197,15 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
       {meter}
       {pool.length ? (
         <div className="pk-pool">
-          <div><b>Your pool: {pool.length} student{pool.length === 1 ? "" : "s"}</b><span>Starred for this round. Open the pool to read each application, take anyone off, then approve them all at once.</span></div>
+          <div><b>Your pool: {pool.length} student{pool.length === 1 ? "" : "s"}</b><span>{poolOnly ? "You are swiping only the pool. Yes adds them at this amount. No leaves them out, with no email." : "Starred for this round. Swipe them one at a time, or approve them all as a list."}</span></div>
           <label><span>Each gets</span><b>$</b><input inputMode="decimal" value={poolAmt} onChange={(e) => setPoolAmt(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Amount each student in the pool gets" /></label>
-          <button className="btn p" onClick={openPool} disabled={poolCents <= 0}>Open my pool →</button>
+          <span className="pk-poolbtns">
+            {poolOnly ? <button className="btn o" onClick={() => setPoolOnly(false)}>Leave the pool</button> : <button className="btn p" onClick={swipePool} disabled={poolCents <= 0}>Swipe my pool →</button>}
+            <button className="btn o" onClick={openPool} disabled={poolCents <= 0}>Approve all as a list</button>
+          </span>
         </div>
       ) : null}
-      <div className="pk-filters">
+      <div className="pk-filters" style={poolOnly ? { display: "none" } : undefined}>
         <select value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Which requests">
           <option value="all">Every kind of request</option><option value="small">Groceries, gas and small bills</option><option value="bills">Holds, rent and utilities</option>
         </select>
@@ -230,7 +240,7 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
             <small className={tooMuch || noRoom ? "bad" : ""}>{tooMuch ? `The most for this kind of request is ${money(capOf(a))}.` : noRoom ? `Only ${money(Math.max(0, left || 0))} is left to give.` : askOf(a) ? `She asked for ${money(askOf(a))}.` : "No amount on her request."}</small>
           </div>
           <div className="sw-btns">
-            <button className="sw-b no" onClick={skip} aria-label="Skip">→<small>Skip</small></button>
+            <button className="sw-b no" onClick={skip} aria-label="Skip">→<small>{poolOnly ? "No" : "Skip"}</small></button>
             <button className="sw-b yes" onClick={yes} disabled={cents <= 0 || tooMuch || noRoom} aria-label="Yes, fund">✓<small>Yes</small></button>
           </div>
         </>

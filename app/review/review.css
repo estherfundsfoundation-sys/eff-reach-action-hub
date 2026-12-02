@@ -364,3 +364,5 @@
 .pk-list li .pk-open .sw-facts { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
 .pk-list li .pk-open span { white-space: normal; overflow: visible; }
 .pk-list li .pk-open p { white-space: pre-wrap; }
+
+.pk-poolbtns{display:flex;gap:8px;flex-wrap:wrap}
