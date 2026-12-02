@@ -76,7 +76,7 @@ export default function Share() {
               <p className="sc-small">Come back to this page anytime on this device to see your numbers.</p>
             </div>
           ) : (
-            <form className="rn-form" onSubmit={go}>
+            <form className="rn-form rn-card" onSubmit={go}>
               <h2>Get your link</h2>
               <input className="rn-hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={(e) => setHp(e.target.value)} name="website" />
               <label className="sc-field">Your full name<input required value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>

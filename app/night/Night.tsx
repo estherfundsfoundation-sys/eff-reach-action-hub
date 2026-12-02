@@ -110,24 +110,39 @@ export default function Night() {
   }
 
   const closed = info && !info.open;
+  const inviter = ambs.find((x) => x.code.toUpperCase() === ref.toUpperCase())?.name || null;
+  const [days, setDays] = useState<number | null>(null);
+  useEffect(() => {
+    const start = new Date(info?.starts_at || "2026-12-15T00:00:00Z").getTime();
+    const ymd = (t: number) => new Date(t).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const d = Math.round((Date.parse(ymd(start)) - Date.parse(ymd(Date.now()))) / 86400000);
+    setDays(d);
+  }, [info]);
 
   return (
     <div className="sc rn">
       <SiteTop />
       <main>
-        <section className="rn-hero"><div className="sc-wrap">
-          <span className="sc-kick"><span className="dot" />Free virtual workshop · by Esther Funds Foundation</span>
-          <h1>REACH Night: <em>Everything Within Reach</em></h1>
-          <p className="rn-when"><b>Monday, December 14</b> · 7:00 PM Eastern (6:00 PM Central) · about 90 minutes · online</p>
-          <p>Before you head back for spring, spend one evening with EFF. We&rsquo;ll walk through every resource REACH has for college students, look up what <b>your own college</b> offers, and share ways to get involved with EFF in 2027.</p>
-          <ul className="rn-pills">
-            <li>🎁 On-the-spot giveaways for students who attend live</li>
-            <li>💻 Join from a computer</li>
-            <li>📱 Bring your phone to play along</li>
-          </ul>
+        <section className="rn-hero"><div className="sc-wrap rn-heroin">
+          {inviter ? <p className="rn-inviter">💜 <b>{inviter}</b> invited you</p> : null}
+          <span className="rn-kick">Free virtual workshop · by Esther Funds Foundation</span>
+          <h1 className="rn-title"><span>REACH</span><span>NIGHT</span></h1>
+          <p className="rn-tag">Everything Within Reach</p>
+          <div className="rn-date">
+            <div><b>Mon, Dec 14</b><span>7 PM Eastern · 6 PM Central</span></div>
+            {days !== null && days >= 0 ? <div className="rn-count"><b>{days === 0 ? "Tonight" : days}</b><span>{days === 0 ? "see you at 7" : days === 1 ? "day to go" : "days to go"}</span></div> : null}
+          </div>
+          <p className="rn-lead">Before you head back for spring, spend one evening with EFF. We&rsquo;ll walk through every free resource REACH has for college students, look up what <b>your own college</b> offers, and share ways to get involved in 2027.</p>
+          <a className="rn-jump" href="#register">Save my seat ↓</a>
         </div></section>
 
-        <section className="sc-wrap rn-body">
+        <section className="sc-wrap rn-get">
+          <div><i>🧭</i><b>Every free resource</b><span>Money, food, housing, holds, mental health: where to go and what to say.</span></div>
+          <div><i>🏫</i><b>Your own college</b><span>We&rsquo;ll have your school&rsquo;s help ready on REACH before the night.</span></div>
+          <div><i>🎁</i><b>Live giveaways</b><span>For students who attend live. Join from a computer, play along on your phone.</span></div>
+        </section>
+
+        <section className="sc-wrap rn-body" id="register">
           {done ? (
             <div className="rn-done" role="status">
               <h2>You&rsquo;re in, {done}! 🎉</h2>
