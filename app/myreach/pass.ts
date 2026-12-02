@@ -66,6 +66,7 @@ export type App = {
   decision_note: string | null; more_info: string | null; award_amount: number | null; updated_at: string;
   events: Array<{ at: string; kind: string; actor: string }>; program_name?: string; program_kind?: string; program_open?: boolean; closes_at?: string | null;
   due_by?: string | null; payments?: Array<{ to: string; kind: string; amount: number; on: string }>; checkins?: Array<{ day: number; due_on: string; code: string | null; answered: boolean }>;
+  accept_code?: string | null; accept_by?: string | null; accepted_at?: string | null; accept_choice?: string | null;
 };
 export type Me = {
   email: string; is_member: boolean; applications: App[];

@@ -9,7 +9,8 @@ import { rpc } from "../scholarships/lib";
    also writes the money-out line in Budget & books. Nothing is erased: a payment is undone with a reason. */
 
 type Pay = { id: string; amount_cents: number; method: string; payee: string; reference: string | null; paid_on: string; note: string | null };
-type Award = { id: string; number: string; name: string | null; school: string | null; store: string | null; email: string | null; award_cents: number; paid_cents: number; decided_at: string | null; decided_by: string; payments: Pay[] };
+type Award = { id: string; number: string; name: string | null; school: string | null; store: string | null; email: string | null; award_cents: number; paid_cents: number; decided_at: string | null; decided_by: string; payments: Pay[];
+  accept_by?: string | null; accepted_at?: string | null; accept_choice?: string | null; accept?: Record<string, string> | null };
 type Data = { program: { key: string; name: string }; can_pay: boolean; fund_cents: number | null; awarded_cents: number; paid_cents: number; declined: number; waiting: number; awards: Award[] };
 
 const money = (c: number | null | undefined) => `$${((c || 0) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -84,10 +85,14 @@ export default function Payouts({ pass, program, back, say }: { pass: string; pr
                     <span className="tiny" style={{ display: "block" }}>Awarded {day(a.decided_at)} by {a.decided_by}{a.email ? ` · ${a.email}` : ""}</span></span>
                   <span className="rv-tags">
                     <span className="rv-pill">{money(a.award_cents)}</span>
+                    {paid || !a.accept_by ? null : a.accept_choice === "no" ? <span className="rv-pill soon">no longer needs it</span> : a.accepted_at ? <span className="rv-pill ok">✓ accepted</span>
+                      : new Date(a.accept_by) < new Date() ? <span className="rv-pill soon">no answer · 48 hrs passed</span> : <span className="rv-pill">accept by {new Date(a.accept_by).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" })} ET</span>}
                     {paid ? <span className="rv-pill ok">✓ paid {day(a.payments[a.payments.length - 1]?.paid_on || null)}</span> : <span className="rv-pill soon">not paid yet</span>}
                     {d.can_pay && !paid ? <button className="btn p sm" onClick={() => start(a)}>{open === a.id ? "Close" : "Mark paid"}</button> : null}
                   </span>
                 </div>
+                {a.accept && a.accept_choice === "yes" ? <p className="tiny" style={{ margin: "4px 0 0" }}><b>Pay:</b> {[a.accept.payee, a.accept.acct_name && `account name ${a.accept.acct_name}`, a.accept.account_no && `account/ID ${a.accept.account_no}`,
+                  a.accept.pay_how && ({ online: "online", phone: "by phone", mail: "mailed check", zelle: "Zelle", unsure: "not sure how yet" } as Record<string, string>)[a.accept.pay_how], a.accept.pay_link, a.accept.mail_to, a.accept.zelle, a.accept.note].filter(Boolean).join(" · ")}</p> : null}
                 {a.payments.map((p) => (
                   <p key={p.id} className="tiny" style={{ margin: "4px 0 0" }}>{money(p.amount_cents)} · {p.payee} · {day(p.paid_on)}{p.reference ? ` · ${p.reference}` : ""}{p.note ? ` · ${p.note}` : ""}
                     {d.can_pay ? <> · <button className="rv-link" onClick={() => undo(p)}>Undo</button></> : null}</p>
