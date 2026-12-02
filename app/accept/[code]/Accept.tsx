@@ -11,7 +11,7 @@ import { SiteTop, SiteFoot } from "../../myreach/ui";
    Nothing is taken back automatically when the time passes: National is told and decides. */
 type Info = { number: string; program: string; amount: number; by: string | null; accepted_at: string | null; choice: string | null; late: boolean; open: boolean; first_name: string | null; payee: string | null; emergency: string | null; paid: boolean };
 
-const HOW: [string, string][] = [["online", "Online, on their payment page"], ["phone", "By phone, with a card"], ["mail", "A mailed check"], ["zelle", "Zelle"], ["unsure", "I'm not sure yet"]];
+const HOW: [string, string][] = [["online", "Online, on their payment page"], ["phone", "By phone, with a card"], ["zelle", "Zelle"], ["unsure", "I'm not sure yet"]];
 const when = (s: string | null) => (s ? new Date(s).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" }) + " Eastern" : "");
 
 export default function Accept({ code }: { code: string }) {
@@ -91,10 +91,7 @@ export default function Accept({ code }: { code: string }) {
                   <h2 style={{ fontSize: 18 }}>How do they take a payment from someone else?</h2>
                   <div className="sc-pills">{HOW.map(([k, l]) => <button type="button" key={k} className={`sc-pill${a.pay_how === k ? " on" : ""}`} aria-pressed={a.pay_how === k} onClick={() => set("pay_how", k)}>{l}</button>)}</div>
                   {a.pay_how === "online" ? field("pay_link", "Their payment page", "https://", "Paste the link where a bill can be paid.") : null}
-                  {a.pay_how === "mail" ? (
-                    <label className="sc-field" style={{ color: "var(--i)", fontSize: 16, display: "block", marginTop: 12 }}><span style={{ fontWeight: 700 }}>Where the check goes</span>
-                      <textarea rows={3} maxLength={400} value={a.mail_to} onChange={(e) => set("mail_to", e.target.value)} placeholder="Office name, street, city, state, ZIP" /></label>
-                  ) : null}
+                  {a.pay_how === "online" ? <p className="sc-small">If this is your school: add EFF as an authorized payer on your student account with the email <b>nationals@estherfundsinc.org</b>, so we can sign in and pay it. EFF does not mail checks.</p> : null}
                   {a.pay_how === "zelle" ? field("zelle", "Zelle phone number or email", "The one their Zelle is under") : null}
                   {a.pay_how === "unsure" ? <p className="sc-small">That&rsquo;s okay. Ask them &ldquo;How can an outside organization pay toward my account?&rdquo; and reply to your EFF email with what they say.</p> : null}
                   <label className="sc-field" style={{ color: "var(--i)", fontSize: 16, display: "block", marginTop: 12 }}><span style={{ fontWeight: 700 }}>Anything else we should know? (optional)</span>
