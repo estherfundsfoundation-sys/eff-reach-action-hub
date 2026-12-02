@@ -7,13 +7,15 @@
 import { useEffect, useState } from "react";
 import { SiteFoot, SiteTop } from "../../myreach/ui";
 import { rpc } from "../../scholarships/lib";
+import { drawNight, saveNight, type Kind } from "./promo";
 
 type Ref = { ok: boolean; code: string; name: string; link: string; registered: number; attended: number };
 const KEY = "reach-night-share";
 
 export default function Share() {
   const [name, setName] = useState(""); const [email, setEmail] = useState(""); const [school, setSchool] = useState(""); const [hp, setHp] = useState("");
-  const [me, setMe] = useState<Ref | null>(null); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [copied, setCopied] = useState(false);
+  const [me, setMe] = useState<Ref | null>(null);
+  const [prev, setPrev] = useState<{ story?: string; post?: string }>({}); const [busy, setBusy] = useState(false); const [err, setErr] = useState(""); const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     try {
@@ -21,6 +23,12 @@ export default function Share() {
       if (s) rpc<Ref | null>("eff_reach_night_ref_stats", { p_code: s.code, p_email: s.email }, 0).then((r) => { if (r) setMe(r); }).catch(() => null);
     } catch { /* private window */ }
   }, []);
+
+  useEffect(() => {
+    if (!me) return;
+    const first = me.name.trim().split(/\s+/)[0] || "A friend";
+    (["story", "post"] as Kind[]).forEach((k) => drawNight(k, first, me.link).then((c) => setPrev((p) => ({ ...p, [k]: c.toDataURL("image/jpeg", 0.82) }))).catch(() => null));
+  }, [me]);
 
   async function go(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setErr("");
@@ -52,6 +60,16 @@ export default function Share() {
                 {typeof navigator !== "undefined" && "share" in navigator ? <button className="sc-btn ghost" onClick={() => navigator.share({ text }).catch(() => {})}>Share</button> : null}
               </div>
               <div className="rn-stats"><div><b>{me.registered}</b><span>registered through you</span></div><div><b>{me.attended}</b><span>attended</span></div></div>
+              <h3 className="rn-gh">Your graphics</h3>
+              <p className="sc-small">Made just for you, with your name and a QR code to your link. Post them on your story, your feed and your GroupMes.</p>
+              <div className="rn-gfx">
+                {(["story", "post"] as Kind[]).map((k) => (
+                  <figure key={k} className={`rn-g rn-g-${k}`}>
+                    {prev[k] ? <img src={prev[k]} alt={`Your REACH Night ${k}`} /> : <div className="rn-gwait">Drawing…</div>}
+                    <button type="button" className="sc-btn" onClick={() => saveNight(k, me.name.trim().split(/\s+/)[0] || "A friend", me.link)}>{k === "story" ? "Save my story" : "Save my post"}</button>
+                  </figure>
+                ))}
+              </div>
               <p className="sc-small">Ready-made message to post or text:</p>
               <p className="rn-msg">{text}</p>
               <p className="sc-small">Come back to this page anytime on this device to see your numbers.</p>
