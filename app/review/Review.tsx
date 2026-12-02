@@ -364,7 +364,7 @@ export const isTick = (r: { key: string }) => r.key.startsWith("t_");
 
 const QUICK_START: Record<string, string> = {
   "emergency-grant": "Thank you for applying for the EFF Emergency Grant. We're not able to award your request at this time. This is not a reflection of you or of your need. Please reach out to your college's financial aid office and dean of students about emergency funds on your campus, and visit reach.estherfundsfoundation.org/emergency for help near you. If things feel heavy, you can call or text 988 any time. \"For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.\" Jeremiah 29:11",
-  "reach-grocery-fund": "Thank you for applying to the REACH Grocery Fund. We received far more requests than we had cards to give, and we weren't able to select your application this time. The EFF Emergency Grant opens in January. Join the waiting list at reach.estherfundsfoundation.org/notify and we'll email you the day it opens. For food help near your campus right now, visit reach.estherfundsfoundation.org.",
+  "reach-grocery-fund": "Thank you for applying to the REACH Grocery Fund. We wish we could fund everyone, and we weren't able to select your application this time. The EFF Emergency Grant opens in January. Join the waiting list at reach.estherfundsfoundation.org/notify and we'll email you the day it opens. For food help near your campus right now, visit reach.estherfundsfoundation.org.",
 };
 const quickKey = (k: string) => `reach-review-quick:${k}`;
 

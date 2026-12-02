@@ -75,13 +75,13 @@ export default function Pick({ pass, board, back, say, startPool }: { pass: stri
   function openPool() {
     if (poolCents <= 0) return;
     setPicks((m) => { const n = { ...m }; for (const x of pool) n[x.id] = Math.min(poolCents, capOf(x) || poolCents); return n; });
-    if (!note.trim()) setNote(`We received far more requests than our fund could cover, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
+    if (!note.trim()) setNote(`We wish we could fund every request in full, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
     setReview(true);
   }
 
   function swipePool() {
     if (poolCents <= 0) return;
-    if (!note.trim()) setNote(`We received far more requests than our fund could cover, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
+    if (!note.trim()) setNote(`We wish we could fund every request in full, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
     setPoolOnly(true);
   }
   const poolOpened = useRef(false);
