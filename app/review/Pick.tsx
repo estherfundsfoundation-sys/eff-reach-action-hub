@@ -33,6 +33,8 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
   const [run, setRun] = useState<{ done: number; total: number; failed: string[] } | null>(null);
   const [sent, setSent] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [poolAmt, setPoolAmt] = useState("75");
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => { try { const v = localStorage.getItem(KEY(p.key)); if (v) setPicks(JSON.parse(v)); } catch { /* private window */ } setLoaded(true); }, [p.key]);
   useEffect(() => { if (loaded) { try { localStorage.setItem(KEY(p.key), JSON.stringify(picks)); } catch { /* private window */ } } }, [picks, loaded, p.key]);
@@ -64,6 +66,17 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
   const tooMuch = a ? cents > capOf(a) : false;
   const noRoom = left != null && cents > left;
 
+  /* The pool (2 Dec 2026, Shayna: "put them in a pool give me a button to approve then they will be emailed"): the students
+     National starred for this round. One tap puts them all in the picks at one amount and opens the list. */
+  const pool = waiting.filter((x) => x.shortlist);
+  const poolCents = Math.round((Number(poolAmt) || 0) * 100);
+  function openPool() {
+    if (poolCents <= 0) return;
+    setPicks((m) => { const n = { ...m }; for (const x of pool) n[x.id] = Math.min(poolCents, capOf(x) || poolCents); return n; });
+    if (!note.trim()) setNote(`We received far more requests than our fund could cover, and we wanted to help as many students as we could. Your grant is ${money(poolCents)}. It is a gift, not a loan.`);
+    setReview(true);
+  }
+
   function yes() { if (!a || cents <= 0 || tooMuch || noRoom) return; setPicks((m) => ({ ...m, [a.id]: cents })); setHist((h) => [...h, a.id]); }
   function skip() { if (!a) return; setSkipped((m) => ({ ...m, [a.id]: true })); setHist((h) => [...h, a.id]); }
   function undo() {
@@ -72,7 +85,8 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
     setPicks((m) => { const n = { ...m }; delete n[id]; return n; });
     setSkipped((m) => { const n = { ...m }; delete n[id]; return n; });
   }
-  async function file(key: string) {
+  async function file(key: string, of?: App) {
+    const a = of || queue[0];
     if (!a) return;
     try {
       const r = await fetch(`${MYEFF}/api/review`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pass, action: "file", id: a.id, key }) });
@@ -133,13 +147,22 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
             <li key={id}>
               <div><b>{name(s)}</b><span>{[fmt(s.answers?.category).split(" (")[0], s.school || fmt(s.answers?.school)].filter(Boolean).join(" · ")}</span></div>
               <em>{money(picks[id])}</em>
+              <button className="btn o sm" onClick={() => setOpen(open === id ? null : id)} aria-expanded={open === id}>{open === id ? "Close" : "View"}</button>
               <button className="btn o sm" disabled={busy} onClick={() => setPicks((m) => { const n = { ...m }; delete n[id]; return n; })} aria-label={`Take ${name(s)} off`}>Remove</button>
+              {open === id ? (
+                <div className="pk-open">
+                  <div className="sw-facts">{([["Asks", askOf(s) ? money(askOf(s)) : ""], ["For", fmt(s.answers?.category).split(" (")[0]], ["Owes in all", s.answers?.bill_total ? `$${fmt(s.answers?.bill_total)}` : ""], ["Lives", fmt(s.answers?.living)], ["Tried", fmt(s.answers?.tried)]] as [string, string][]).filter(([, v]) => v).map(([k, v]) => <span key={k}><i>{k}</i>{v}</span>)}</div>
+                  {need[id]?.reasons.length ? <p className="pk-why">{need[id].reasons.map((r) => <span key={r}>{r}</span>)}</p> : null}
+                  <div className="sw-story">{["what_happened", "school_impact", "anything_else"].map((k) => fmt(s.answers?.[k])).filter(Boolean).map((t, i) => <p key={i}>{t}</p>)}</div>
+                  {s.documents.length ? <p className="sw-files">{s.documents.map((f) => <button key={f.key} className="btn o sm" onClick={() => file(f.key, s)}>📄 {p.documents.find((x) => x.key === f.key)?.label || f.name}</button>)}</p> : null}
+                </div>
+              ) : null}
             </li>
           ); })}
         </ul>
       )}
       <label className="pk-note"><span>A note every picked student reads (optional)</span><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Leave blank to send the usual award email." /></label>
-      <button className="btn p sw-go" disabled={busy || !pickedIds.length || (left != null && left < 0)} onClick={send}>{busy ? "Sending…" : `Send awards to ${pickedIds.length} student${pickedIds.length === 1 ? "" : "s"} (${money(total)})`}</button>
+      <button className="btn p sw-go" disabled={busy || !pickedIds.length || (left != null && left < 0)} onClick={send}>{busy ? "Sending…" : `Approve and email ${pickedIds.length} student${pickedIds.length === 1 ? "" : "s"} (${money(total)})`}</button>
       <p className="tiny sw-help">Each student gets their own award email{p.kind === "emergency" ? " with the button to accept and say who to pay" : ""}. Nothing has been sent yet.</p>
     </div>
   );
@@ -158,6 +181,13 @@ export default function Pick({ pass, board, back, say }: { pass: string; board: 
         <button className="btn o sm" onClick={undo} disabled={!hist.length}>↶ Undo</button>
       </div>
       {meter}
+      {pool.length ? (
+        <div className="pk-pool">
+          <div><b>Your pool: {pool.length} student{pool.length === 1 ? "" : "s"}</b><span>Starred for this round. Open the pool to read each application, take anyone off, then approve them all at once.</span></div>
+          <label><span>Each gets</span><b>$</b><input inputMode="decimal" value={poolAmt} onChange={(e) => setPoolAmt(e.target.value.replace(/[^0-9.]/g, ""))} aria-label="Amount each student in the pool gets" /></label>
+          <button className="btn p" onClick={openPool} disabled={poolCents <= 0}>Open my pool →</button>
+        </div>
+      ) : null}
       <div className="pk-filters">
         <select value={group} onChange={(e) => setGroup(e.target.value as Group)} aria-label="Which requests">
           <option value="all">Every kind of request</option><option value="small">Groceries, gas and small bills</option><option value="bills">Holds, rent and utilities</option>

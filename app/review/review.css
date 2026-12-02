@@ -350,3 +350,17 @@
 .pk, .pk * { box-sizing: border-box; }
 .pk-list li, .pk-note textarea { max-width: 100%; }
 .pk-list li div { overflow: hidden; }
+
+/* Pick mode: the pool */
+.pk-pool{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;background:#f1fbf4;border:2px solid #1f8a4c;border-radius:16px;padding:14px 16px;margin:12px 0}
+.pk-pool div b{display:block;font-size:17px}.pk-pool div span{font-size:13.5px;color:#4a4560}
+.pk-pool label{display:flex;align-items:center;gap:6px;font-weight:700}.pk-pool label span{font-size:13px;color:#4a4560}
+.pk-pool input{width:74px;font:inherit;font-weight:800;font-size:18px;padding:6px 8px;border:1.5px solid #cfc7e2;border-radius:10px;box-sizing:border-box}
+.pk-list li{flex-wrap:wrap}
+.pk-open{flex:1 0 100%;background:#faf8ff;border-radius:12px;padding:12px 14px;margin-top:8px}
+@media (max-width:640px){.pk-pool{grid-template-columns:1fr}}
+.pk-list li .pk-open { display: block; flex: 1 0 100%; }
+.pk-list li .pk-open div { display: block; flex: none; }
+.pk-list li .pk-open .sw-facts { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; }
+.pk-list li .pk-open span { white-space: normal; overflow: visible; }
+.pk-list li .pk-open p { white-space: pre-wrap; }
