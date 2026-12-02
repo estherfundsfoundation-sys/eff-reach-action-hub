@@ -1,0 +1,33 @@
+.rn-hero{background:linear-gradient(160deg,#2A0A55,#42127F 60%,#5B1FB0);color:#fff;padding:64px 0 48px}
+.rn-hero h1{font-size:clamp(34px,6vw,64px);line-height:1.02;letter-spacing:-.03em;margin:12px 0}
+.rn-hero h1 em{color:#E8C65A;font-style:normal}
+.rn-hero p{max-width:640px;font-size:18px;line-height:1.55;color:#efe7ff}
+.rn-hero .rn-when{font-size:19px;color:#fff}
+.rn-pills{list-style:none;padding:0;margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px}
+.rn-pills li{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:7px 14px;font-weight:600}
+.rn-body{padding:32px 0 64px}
+.rn-form,.rn-done{max-width:720px;margin:0 auto;background:#fff;border:1px solid #e6def5;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(66,18,127,.08)}
+.rn-form h2,.rn-done h2{margin:0 0 6px;color:#42127F}
+.rn-form fieldset{border:0;border-top:1px solid #eee6fa;margin:18px 0 0;padding:16px 0 0}
+.rn-form legend{font-weight:800;font-size:17px;color:#1A1226;padding:0}
+.rn-form legend span,.rn-sub span{font-weight:400;color:#6F6885;font-size:14px}
+.rn-sub{font-weight:700;margin:14px 0 6px}
+.rn-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:560px){.rn-row{grid-template-columns:1fr}}
+.rn-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.rn-choices label{display:inline-flex;align-items:center;gap:6px;border:1px solid #d9cdef;border-radius:999px;padding:8px 13px;cursor:pointer;font-size:15px;background:#fff}
+.rn-choices label.on{background:#42127F;color:#fff;border-color:#42127F}
+.rn-choices input{position:absolute;opacity:0;pointer-events:none}
+.rn-hits{list-style:none;padding:0;margin:6px 0 0;border:1px solid #e6def5;border-radius:12px;overflow:hidden}
+.rn-hits button{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;background:#fff;border:0;border-bottom:1px solid #f1ecf9;padding:10px 12px;cursor:pointer;font:inherit}
+.rn-hits button:hover{background:#f6f1fd}
+.rn-hits span{font-size:13px;color:#6F6885}
+.rn-picked{font-size:16px}
+.rn-picked button,.rn-check{font:inherit}
+.rn-picked button{margin-left:8px;border:1px solid #d9cdef;background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer}
+.rn-check{display:flex;gap:10px;align-items:flex-start;margin:10px 0;font-size:15px;line-height:1.45}
+.rn-check input{margin-top:3px;width:18px;height:18px;flex:none}
+.rn-err{color:#b3123a;font-weight:600}
+.rn-go{width:100%;margin-top:14px;font-size:17px;padding:14px}
+.rn-hp{position:absolute;left:-9999px;width:1px;height:1px}
+.rn-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
