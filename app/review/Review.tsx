@@ -6,6 +6,7 @@ import Payouts from "./Payouts";
 import Quick from "./Quick";
 import Mass from "./Mass";
 import Swipe, { swipeCounts } from "./Swipe";
+import Pick from "./Pick";
 import { SendBack, Answered } from "./SendBack";
 import "./review.css";
 
@@ -86,6 +87,7 @@ export default function Review({ aiPool }: { aiPool?: "not" | "fund" | "closer" 
   const [massRev, setMassRev] = useState(false);
   const [massNo, setMassNo] = useState(false);
   const [swipe, setSwipe] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [massPool, setMassPool] = useState<"yes" | "maybe" | "no" | null>(null);
   const [quick, setQuick] = useState(false);
   const [aiFirst, setAiFirst] = useState<"not" | "fund" | "closer" | null>(aiPool || null);
@@ -179,10 +181,11 @@ export default function Review({ aiPool }: { aiPool?: "not" | "fund" | "closer" 
           : !me.pledged ? <Pledge pass={pass} me={me} say={say} done={loadMe} />
           : open && board ? <AppView key={open.id} next={(id) => id ? loadBoard(board.program.key, id) : (setOpen(null), loadBoard(board.program.key), loadMe())} pass={pass} board={board} a={open} say={say} busy={busy} setBusy={setBusy} back={() => { setOpen(null); loadBoard(board.program.key); loadMe(); }} reload={(gone) => gone ? (setOpen(null), loadBoard(board.program.key), loadMe()) : loadBoard(board.program.key, open.id)} />
           : board && mass ? <Mass pass={pass} board={board} reviewedOnly={massRev} noFirst={massNo} aiFirst={aiFirst} swipePool={massPool} view={(x) => setOpen(x)} quickStart={QUICK_START[board.program.key] || ""} say={say} back={() => { setMass(false); setMassRev(false); setMassNo(false); setAiFirst(null); setMassPool(null); loadBoard(board.program.key); loadMe(); }} />
+          : board && picking ? <Pick pass={pass} board={board} say={say} back={() => { setPicking(false); loadBoard(board.program.key); loadMe(); }} />
           : board && swipe ? <Swipe pass={pass} board={board} say={say} back={() => { setSwipe(false); loadBoard(board.program.key); loadMe(); }} openPool={(v) => { setSwipe(false); setMassPool(v); setMass(true); loadBoard(board.program.key); }} />
           : board && quick ? <Quick pass={pass} board={board} say={say} back={() => { setQuick(false); loadBoard(board.program.key); loadMe(); }} />
           : board && pay ? <Payouts pass={pass} program={board.program.key} say={say} back={() => { setPay(false); loadBoard(board.program.key); }} />
-          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} swipe={() => setSwipe(true)} pool={(v) => { setMassPool(v); setMass(true); }} pull={async (n) => { try { const r = await effRpc<{ pulled: number; left: number }>("eff_review_pull", "", { p_token: pass, p_program: board.program.key, p_n: n }); say(`Pulled in ${r.pulled}. ${r.left} still in the later pool.`); loadBoard(board.program.key); } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); } }} back={() => { setBoard(null); loadMe(); }} />
+          : board ? <BoardView board={board} pick={setOpen} money={() => setPay(true)} many={() => setMass(true)} pile={() => { setMassRev(true); setMass(true); }} nos={() => { setMassNo(true); setMass(true); }} quick={() => setQuick(true)} swipe={() => setSwipe(true)} choose={() => setPicking(true)} pool={(v) => { setMassPool(v); setMass(true); }} pull={async (n) => { try { const r = await effRpc<{ pulled: number; left: number }>("eff_review_pull", "", { p_token: pass, p_program: board.program.key, p_n: n }); say(`Pulled in ${r.pulled}. ${r.left} still in the later pool.`); loadBoard(board.program.key); } catch (e) { say(e instanceof Error ? e.message : "That didn't work.", true); } }} back={() => { setBoard(null); loadMe(); }} />
           : (
             <>
               <h1>Welcome{me.name ? `, ${me.name.split(" ")[0]}` : ""}.</h1>
@@ -266,7 +269,7 @@ function Pledge({ pass, me, say, done }: { pass: string; me: Me; say: (m: string
   );
 }
 
-function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick, pull, swipe, pool }: { board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void; pull: (n: number) => void; swipe: () => void; pool: (v: "yes" | "maybe" | "no") => void }) {
+function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick, pull, swipe, choose, pool }: { choose: () => void; board: Board; pick: (a: App) => void; back: () => void; money: () => void; many: () => void; pile: () => void; nos: () => void; quick: () => void; pull: (n: number) => void; swipe: () => void; pool: (v: "yes" | "maybe" | "no") => void }) {
   const sc = swipeCounts(board.applications);
   const noN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.ai_summary?.call === "not").length;
   const pileN = board.applications.filter((a) => ["submitted", "reviewing"].includes(a.status) && a.reviewed_at).length;
@@ -308,6 +311,7 @@ function BoardView({ board, pick, back, money: openMoney, many, pile, nos, quick
       <p className="sub">{board.role === "decider" ? "You score and decide." : "You score. A committee member who decides, or EFF National, makes the decision."}
         {p.max_award_cents != null ? ` Most per student: ${money(p.max_award_cents)}.` : ""}{p.fund_left_cents != null ? ` Left in the fund: ${money(p.fund_left_cents)}.` : ""}</p>
       <div className="sw-hero">
+        {board.role === "decider" ? <button className="btn p sw-go pk-go" onClick={choose}>Pick who gets funded, one at a time →</button> : null}
         <button className="btn p sw-go" onClick={swipe} disabled={!sc.left}>{sc.left ? `Swipe through them (${sc.left} left) →` : "You've swiped everyone"}</button>
         <div className="sw-pools">
           <button className="sw-pool yes" onClick={() => pool("yes")}><b>♥ Possible</b><span>{sc.yes}</span></button>
