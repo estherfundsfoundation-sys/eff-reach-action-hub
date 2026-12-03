@@ -129,7 +129,7 @@ export function routeFor(a: Record<string, unknown>): Route {
     || changed.some((x) => ["job", "income", "divorce", "death", "medical", "housing", "plus_denied"].includes(x))) return "review";
   const bal = Number(a.balance || 0);
   if (a.where === "finishing" && arr("for").includes("tuition") && (!bal || bal <= 2500)) return "campus";
-  return a.aid === "pending" || a.loans === "some_declined" || a.fafsa === "no" || a.plan === "didnt_know" || a.deadline === "none" || a.deadline === "later" ? "self" : "review";
+  return a.aid === "pending" || a.loans === "some_declined" || a.loans === "no_loans" || a.fafsa === "no" || a.plan === "didnt_know" || a.deadline === "none" || a.deadline === "later" ? "self" : "review";
 }
 
 /* Moves to try, worked out from the answers. Shown to the student after the pre-screen and to National as flags. */
@@ -140,7 +140,7 @@ export function movesFor(a: Record<string, unknown>): string[] {
   if (a.aid === "pending") m.push("Ask the financial aid office why your aid is still pending and what's needed to release it. Ask the bursar to hold off on dropping you while it's pending.");
   if (a.aid === "docs_asked") m.push("Send the financial aid office the documents they asked for. Your aid can't pay out until verification is done.");
   if (a.aid === "suspended") m.push("Ask about a SAP appeal and an academic plan. Write what got in the way of your grades and what's different now.");
-  if (a.loans === "some_declined") m.push("You may still have federal loans you didn't accept. Ask financial aid if you can accept them now for this term.");
+  if (a.loans === "some_declined" || a.loans === "no_loans") m.push("Accept the federal student loans you were offered first. Ask financial aid to accept them now for this term. Not wanting debt is understandable, but it isn't an exception: EFF and most emergency funds expect you to use the federal aid you were offered before they help with a balance.");
   if (a.plan === "didnt_know" || a.plan === "not_offered") m.push("Ask the bursar or business office for a payment plan, and whether the first payment stops the drop.");
   if (arr("changed").some((x) => ["job", "income", "divorce", "death", "medical"].includes(x)))
     m.push("Ask financial aid for a special circumstances review (professional judgment). Bring proof of what changed. They can recalculate your aid.");

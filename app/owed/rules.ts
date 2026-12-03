@@ -121,7 +121,7 @@ export function buildMoves(a: Ans): Move[] {
     steps: ["Ask how much Direct Loan eligibility you have left this year.", "Accept only what you need to clear the balance.", "First-time borrowers finish entrance counseling and sign the loan agreement at studentaid.gov."],
     say: "How much Direct Subsidized and Unsubsidized Loan eligibility do I have left for this award year? I'd like to accept enough to cover my balance.",
     words: ["remaining loan eligibility", "Direct Subsidized Loan", "Direct Unsubsidized Loan", "award year"],
-    honest: "A loan has to be paid back. Borrow only what keeps you enrolled.",
+    honest: "A loan has to be paid back, so borrow only what keeps you enrolled. But know this: EFF and most emergency funds expect you to use the federal aid you were offered first. Not wanting debt isn't an exception.",
   });
 
   if (undergrad && a.dep !== "ind") {
