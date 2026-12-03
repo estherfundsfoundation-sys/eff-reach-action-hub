@@ -33,13 +33,14 @@ export const MOVES: Move[] = [
     hook: "Additional unsubsidized loan after a Parent PLUS denial",
     intro: "A Parent PLUS denial feels like a dead end. It's a door. If your parent is turned down for adverse credit, you can borrow more in your own name, enough to cover a balance of up to $4,000 to $5,000 and stay enrolled.",
     amounts: [
-      ["Up to $4,000 more a year", "Freshmen and sophomores (under 60 credit hours)"],
-      ["Up to $5,000 more a year", "Juniors and seniors (60 credit hours or more)"],
+      ["Up to $4,000 more a year", "Freshmen and sophomores (your school decides your grade level, usually under 60 credit hours)"],
+      ["Up to $5,000 more a year", "Juniors and seniors (usually 60 credit hours or more)"],
     ],
     truth: [
       "This is for dependent undergraduates. When a parent is denied a Direct Parent PLUS Loan because of adverse credit history, the student becomes eligible for extra Direct Unsubsidized Loan money at the independent-student level.",
       "The denial has to be for credit. A parent who simply doesn't want to borrow does not open this door.",
       "If two parents apply and one is approved, the extra amount isn't available.",
+      "A parent who has only reached the Parent PLUS borrowing cap, without a credit denial, does not open this door either.",
       "Parent PLUS limits changed on July 1, 2026: a parent can now borrow up to $20,000 a year and $65,000 in total for each student. The extra unsubsidized amount after a denial still exists after July 1, 2026.",
     ],
     steps: [

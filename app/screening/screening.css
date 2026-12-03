@@ -79,3 +79,4 @@
 .sc .bs-sign input, .sc .bs-sign select { font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(66,18,127,.3); background: #fff; }
 .sc .bs-pill { font: 600 14px var(--rx-body, inherit); padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(66,18,127,.3); background: #fff; color: #42127F; cursor: pointer; }
 .sc .bs-pill.on { background: #42127F; color: #fff; border-color: #42127F; }
+.bs-owed { margin:14px 0 4px; font-weight:600; } .bs-owed a { color:#ffd35a; text-decoration:underline; text-underline-offset:3px; }

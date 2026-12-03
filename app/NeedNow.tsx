@@ -5,6 +5,7 @@ import { HomeSearch } from "./Front";
    help was difficult and she was lost). Before the film, before anything: "What do you need right now?"
    Six plain doors to the right tool, 988 always, and the film below for anyone who wants it. */
 const NEEDS = [
+  { href: "/owed", glyph: "💵", t: "I owe my school money", s: "See the aid you may be missing and exactly what to say. 5 minutes." },
   { href: "/emergency", glyph: "🚨", t: "I have an emergency", s: "Rent, a bill, a hold, a car. Get a step-by-step plan in 2 minutes." },
   { href: "/holdup", glyph: "🔓", t: "A hold is blocking my classes", s: "Find what you really owe and how to get it lifted." },
   { href: "/get-help", glyph: "🍎", t: "I need food or a place to stay", s: "Help near your campus and near you." },

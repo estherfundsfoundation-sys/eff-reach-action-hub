@@ -1,0 +1,39 @@
+/* What You May Be Owed. Builds on scholarships.css (.sc) and holdup.css (.hu). */
+.ow-title { margin:10px 0 14px; font:900 clamp(46px,11vw,112px)/.9 var(--rx-head); letter-spacing:-.04em; color:#fff; }
+.ow-title span { color:#ffd35a; }
+.ow-q { max-width:720px; margin-left:auto; margin-right:auto; }
+.ow-count { margin:0 0 8px; font-weight:800; font-size:13px; letter-spacing:.14em; text-transform:uppercase; color:var(--i2); }
+.ow-bar { height:8px; border-radius:8px; background:var(--pl); overflow:hidden; margin-bottom:18px; }
+.ow-bar i { display:block; height:100%; background:var(--pv); border-radius:8px; transition:width .25s; }
+.ow-opts { display:grid; gap:10px; margin-top:14px; }
+.ow-opt { min-height:56px; padding:12px 18px; text-align:left; border-radius:16px; border:2px solid var(--b); background:var(--s); color:var(--i); font:700 17px/1.3 var(--rx-body); cursor:pointer; }
+.ow-opt:hover { border-color:var(--pv); }
+.ow-opt.on { border-color:var(--p); background:var(--pl); }
+.ow-money { margin-top:14px; }
+.ow-money .hu-amt { width:220px; text-align:left; font-size:22px; min-height:56px; }
+.ow-nav { margin-top:20px; justify-content:space-between; }
+.ow-small { font-size:14px; opacity:.9; }
+.ow-first { font:800 clamp(20px,3.4vw,26px)/1.2 var(--rx-head) !important; letter-spacing:-.01em !important; color:var(--p); }
+.ow-note { margin:0 0 6px; padding:14px 16px; border-radius:16px; background:var(--pl); color:var(--i); line-height:1.5; }
+.ow-move h3 { margin:0 0 6px; font:800 22px/1.2 var(--rx-head); color:var(--i); }
+.ow-office { margin:0 0 6px !important; font-weight:800; font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--p) !important; }
+.ow-upto { margin:0 0 8px !important; font-size:16px; color:var(--i) !important; }
+.ow-upto b { font:900 34px/1 var(--rx-head); color:var(--g); letter-spacing:-.02em; }
+.ow-steps { list-style:decimal !important; padding-left:22px !important; margin:0 0 12px !important; display:block !important; line-height:1.55; color:var(--i); counter-reset:none !important; }
+.ow-steps li { margin:4px 0; }
+.ow-lab { margin:0 0 6px !important; font-weight:800; color:var(--i) !important; }
+.ow-words { margin:0 0 12px !important; display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:14px; }
+.ow-words span { font-weight:800; color:var(--i); }
+.ow-words i { font-style:normal; padding:4px 10px; border-radius:999px; background:var(--pl); color:var(--p); font-weight:700; }
+.ow-honest { margin:0 0 12px !important; }
+.ow-letter { margin-top:14px; padding:16px; border-radius:18px; border:1px dashed var(--pv); background:var(--s); }
+.ow-me { display:grid; gap:10px; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); margin-bottom:12px; }
+.ow-me label { display:grid; gap:4px; font-weight:700; font-size:14px; color:var(--i); }
+.ow-me input { width:100%; }
+.ow-to { margin:0 0 8px !important; font-size:14px; font-weight:700; color:var(--i) !important; }
+.ow-body { margin:0 0 10px; padding:14px; border-radius:14px; background:var(--pl); color:var(--i); font:15px/1.55 var(--rx-body); white-space:pre-wrap; word-break:break-word; overflow-x:auto; }
+.ow-fine { margin:10px 0 0; font-size:13px; line-height:1.5; color:var(--i2); }
+.ow-gloss { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); margin:0; }
+.ow-gloss dt { font-weight:800; color:var(--p); }
+.ow-gloss dd { margin:2px 0 0; line-height:1.5; color:var(--i2); }
+@media print { .ow-q, .ow-next, .ow-letter, .ow-move .sc-acts { display:none !important; } }

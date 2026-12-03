@@ -19,7 +19,7 @@ const MAIN = NAV.slice(1);
 /* The menu, grouped by what a student is trying to do (13 Nov 2026). Every page is here; nothing was taken out. */
 const GROUPS = [
   { t: "Help right now", items: [
-    { href: "/emergency", label: "Emergency plan" }, { href: "/screening", label: "Balance Screening" }, { href: "/holdup", label: "HOLD UP: clear a hold" },
+    { href: "/emergency", label: "Emergency plan" }, { href: "/owed", label: "What you may be owed" }, { href: "/screening", label: "Balance Screening" }, { href: "/holdup", label: "HOLD UP: clear a hold" },
     { href: "/get-help", label: "Food, housing & help near me" }, { href: "/emergency-aid", label: "Campus emergency aid lookup" }, { href: "https://my.estherfundsfoundation.org/lighthouse", label: "Talk to a person" } ] },
   { t: "Money for school", items: [
     { href: "/scholarships", label: "Scholarships" }, { href: "/scholarships/match", label: "Match me" }, { href: "/apply-with-me", label: "Apply With Me" },

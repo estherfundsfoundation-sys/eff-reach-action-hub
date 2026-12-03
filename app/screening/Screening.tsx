@@ -95,6 +95,7 @@ export default function Screening() {
               <div><b>We never ask for your SSN, FSA ID or passwords.</b><span>Not ours, not your school&rsquo;s. If anyone asks, it isn&rsquo;t us.</span></div>
               <div><b>Free, always.</b><span>Nobody should ever charge you to help with your aid.</span></div>
             </div>
+            <p className="bs-owed">New: <Link href="/owed">check what you may be owed</Link> first. It shows the aid you may be missing and the exact words to say, in about five minutes.</p>
             <div className="sc-acts"><button className="sc-btn coral" onClick={() => { setStep(0); setStage("pre"); }}>{Object.keys(pre).length ? "Continue my pre-screening" : "Start my pre-screening"}</button>
               {me?.cases.length ? <button className="sc-btn ghost" onClick={() => setStage("case")}>My screenings</button> : null}</div>
             <p className="sc-small">In danger or thinking about hurting yourself? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>.</p>
