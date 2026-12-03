@@ -95,7 +95,7 @@ export const FULL: { title: string; qs: Q[] }[] = [
   { title: "What would help", qs: [
     { key: "help_type", label: "What kind of help do you want? (pick all)", kind: "many", opts: [
       { v: "understand", l: "Help understanding my bill and aid" }, { v: "appeal", l: "Help writing an appeal or email" },
-      { v: "mentor", l: "Someone to walk me through it" }, { v: "money", l: "Help finding money" }, { v: "unknown", l: "I'm not sure" }] },
+      { v: "mentor", l: "Someone to walk me through it" }, { v: "money", l: "Help finding aid I may be missing at my school" }, { v: "unknown", l: "I'm not sure" }] },
     { key: "needs", label: "Do you need help with anything else? (pick all)", kind: "many", opts: [
       { v: "housing", l: "Housing" }, { v: "food", l: "Food" }, { v: "childcare", l: "Child care" }, { v: "transport", l: "Transportation" },
       { v: "health", l: "Health" }, { v: "mental", l: "Stress or mental health" }] },

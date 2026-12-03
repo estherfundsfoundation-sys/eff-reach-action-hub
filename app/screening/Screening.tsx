@@ -90,8 +90,9 @@ export default function Screening() {
             <span className="sc-kick"><span className="dot" aria-hidden="true" />REACH Balance Screening · free</span>
             <h1>Got a balance? <em>Let&rsquo;s look at it together.</em></h1>
             <p>If a balance, a hold or a bill is standing between you and your classes, start here. First a two-minute pre-screening with no documents. You get your first moves right away. Then, if you want, a full screening: you send us your details and screenshots, and a person at EFF reviews your whole case and writes you a plan.</p>
+            <p><b>A screening is mentoring. It is not a request for money.</b> EFF does not pay balances through a screening. We show you what to ask your school for and help you ask.</p>
             <div className="bs-promise">
-              <div><b>We&rsquo;re not your school&rsquo;s financial aid office.</b><span>We can&rsquo;t change your aid or promise money. We read your case like an aid advisor would and help you find every option.</span></div>
+              <div><b>This is mentoring, not money.</b><span>A screening doesn&rsquo;t ask EFF for money and EFF doesn&rsquo;t pay balances through it. We&rsquo;re not your school&rsquo;s financial aid office either. We read your case like an aid advisor would and show you every option to ask for.</span></div>
               <div><b>We never ask for your SSN, FSA ID or passwords.</b><span>Not ours, not your school&rsquo;s. If anyone asks, it isn&rsquo;t us.</span></div>
               <div><b>Free, always.</b><span>Nobody should ever charge you to help with your aid.</span></div>
             </div>
@@ -261,7 +262,7 @@ function Full({ pre, me, reload, done, back, setErr }: { pre: A; me: Me | null; 
           {!String(a.school || pre.school || "").trim() || a._school_here ? (
             <div className="bs-q"><label className="bs-label" htmlFor="q-school">Your college</label><SchoolPick a={a} set={(k, v) => { set(k, v); set("_school_here", true); }} /></div>
           ) : null}
-          <label className="bs-tick"><input type="checkbox" checked={!!a.ok_not_aid} onChange={(e) => set("ok_not_aid", e.target.checked)} /> I understand EFF is not my school&rsquo;s financial aid office. EFF can&rsquo;t change my aid or promise money. EFF reviews my case and helps me find options.</label>
+          <label className="bs-tick"><input type="checkbox" checked={!!a.ok_not_aid} onChange={(e) => set("ok_not_aid", e.target.checked)} /> I understand a Balance Screening is mentoring, not a request for money. EFF does not pay balances through a screening and is not my school&rsquo;s financial aid office. EFF reviews my case and shows me my options.</label>
           <label className="bs-tick"><input type="checkbox" checked={!!a.ok_no_secrets} onChange={(e) => set("ok_no_secrets", e.target.checked)} /> I didn&rsquo;t share my Social Security number, FSA ID or any password, and I covered them on my screenshots.</label>
           <label className="bs-tick"><input type="checkbox" checked={!!a.ok_true} onChange={(e) => set("ok_true", e.target.checked)} /> What I shared is true to the best of my knowledge, and EFF may contact me about it.</label>
           {msg ? <p className="bs-err">{msg}</p> : null}
