@@ -19,7 +19,9 @@ import { PRE, FULL, DOCS, ROUTE_LABEL, routeFor, movesFor, type Q, type Route } 
 type A = Record<string, unknown>;
 type Doc = { id: string; kind: string; name: string; size: number; at: string };
 type Case = { id: string; case_no: string; status: string; urgent: boolean; route: string | null; pre: A; full: A; docs: Doc[]; reply_note: string | null; plan_steps: string[]; submitted_at: string | null; replied_at: string | null;
-  consent: { name: string; signed_at: string; revoked_at: string | null; version: string } | null; consent_active: boolean; school_release: "on_file" | "will" | "cant" | null ; school_contact?: { ok: boolean; office: string | null; name: string | null; email: string | null; at: string } | null};
+  consent: { name: string; signed_at: string; revoked_at: string | null; version: string } | null; consent_active: boolean; school_release: "on_file" | "will" | "cant" | null ; school_contact?: { ok: boolean; office: string | null; name: string | null; email: string | null; at: string } | null;
+  plan_letters?: Letter[]; letter_sends?: { key: string; to: string; at: string }[] };
+type Letter = { key: string; title: string; office: string; subject: string; body: string };
 type Terms = { version: string; records: string[]; purpose: string; recipients: string; expires: string };
 type Me = { email: string; account: { first_name: string | null; last_name: string | null; phone: string | null; school: string | null; institution_id: string | null }; cases: Case[] };
 type School = { id: string; name: string; city: string; state: string };
@@ -326,6 +328,7 @@ function Cases({ me, reload, startNew, addMore }: { me: Me | null; reload: () =>
           <h2>{STATUS[c.status]?.label || c.status}</h2>
           <p>{STATUS[c.status]?.line}</p>
           {c.reply_note ? <div className="bs-plan"><h3>From EFF</h3><p>{c.reply_note}</p>{c.plan_steps?.length ? <ol>{c.plan_steps.map((s, i) => <li key={i}>{s}</li>)}</ol> : null}</div> : null}
+          {c.plan_letters?.length && p ? <Letters c={c} token={p.token} reload={reload} /> : null}
           {c.status === "need_info" ? <button className="sc-btn coral" onClick={addMore}>Add what EFF asked for</button> : null}
           {c.status !== "closed" && p ? <Consent c={c} token={p.token} reload={reload} /> : null}
           {c.status !== "closed" && p ? (
@@ -434,6 +437,57 @@ function Contact({ c, token, reload }: { c: Case; token: string; reload: () => P
         </>
       )}
       {msg ? <p className="sc-small">{msg}</p> : null}
+    </div>
+  );
+}
+
+/* Her letters (Case Plan, 4 Dec 2026). EFF writes them from her answers; she fills in every [bracket] and sends each one
+   herself (copy, or open in her own email), or presses "Send it for me": REACH sends it from "<her name> via REACH",
+   replies come to her, and she is copied (eff_bal_letter_send). EFF never speaks for her account here. */
+function Letters({ c, token, reload }: { c: Case; token: string; reload: () => Promise<Me | null> }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [edit, setEdit] = useState<Record<string, { subject: string; body: string; to: string }>>({});
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const letters = c.plan_letters || [];
+  const get = (l: Letter) => edit[l.key] || { subject: l.subject, body: l.body, to: "" };
+  const put = (l: Letter, patch: Partial<{ subject: string; body: string; to: string }>) => setEdit((x) => ({ ...x, [l.key]: { ...get(l), ...patch } }));
+  const brackets = (t: string) => (t.match(/\[[^\]]*\]/g) || []).length;
+  return (
+    <div className="bs-letters">
+      <h3>Your letters</h3>
+      <p className="sc-small">EFF wrote {letters.length === 1 ? "this letter" : `these ${letters.length} letters`} for you from your answers. Fill in everything in [brackets] (or delete what doesn&rsquo;t fit), then send each one to the office it&rsquo;s for. You can send it from your own email, or press &ldquo;Send it for me&rdquo;: we send it with your name, replies come straight to you, and you get a copy.</p>
+      {letters.map((l) => {
+        const v = get(l); const left = brackets(v.subject) + brackets(v.body);
+        const sent = (c.letter_sends || []).filter((x) => x.key === l.key);
+        return (
+          <div key={l.key} className={`bs-letter${open === l.key ? " on" : ""}`}>
+            <button className="bs-letter-h" onClick={() => setOpen(open === l.key ? null : l.key)}>
+              <b>{l.title}</b><span>To: {l.office}{sent.length ? ` · sent to ${sent.map((x) => x.to).join(", ")}` : ""}</span>
+            </button>
+            {open === l.key ? (
+              <div className="bs-letter-b">
+                <label className="sc-field"><span>Subject</span><input value={v.subject} onChange={(e) => put(l, { subject: e.target.value })} /></label>
+                <label className="sc-field"><span>Letter</span><textarea rows={12} value={v.body} onChange={(e) => put(l, { body: e.target.value })} /></label>
+                {left ? <p className="sc-small bs-warn">{left} thing{left === 1 ? "" : "s"} in [brackets] still to fill in.</p> : <p className="sc-small">Ready to send.</p>}
+                <label className="sc-field"><span>The {l.office.toLowerCase()} office&rsquo;s email</span><input type="email" value={v.to} onChange={(e) => put(l, { to: e.target.value })} placeholder="finaid@yourschool.edu" /></label>
+                <div className="sc-acts">
+                  <button className="sc-btn" disabled={busy || !!left || !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(v.to.trim())} onClick={async () => {
+                    if (!window.confirm(`Send this letter to ${v.to.trim()}? It goes out with your name, replies come to you, and you get a copy.`)) return;
+                    setBusy(true); setMsg("");
+                    try { await call("eff_bal_letter_send", { p_token: token, p_case: c.id, p_key: l.key, p_to: v.to.trim(), p_subject: v.subject, p_body: v.body }); fetch(`${MYEFF}/api/email/flush`, { method: "POST" }).catch(() => null); setMsg(`Sent to ${v.to.trim()}. Check your email for your copy.`); await reload(); }
+                    catch (e) { setMsg(e instanceof Error ? e.message : "It didn't send."); }
+                    setBusy(false);
+                  }}>Send it for me</button>
+                  <a className="sc-btn ghost" href={`mailto:${encodeURIComponent(v.to.trim())}?subject=${encodeURIComponent(v.subject)}&body=${encodeURIComponent(v.body)}`}>Open in my email</a>
+                  <button className="sc-btn ghost" onClick={() => { navigator.clipboard?.writeText(`${v.subject}\n\n${v.body}`).then(() => setMsg("Copied."), () => setMsg("Select the letter and copy it.")); }}>Copy</button>
+                </div>
+              </div>) : null}
+          </div>
+        );
+      })}
+      {msg ? <p className="sc-small">{msg}</p> : null}
+      <p className="sc-small">EFF teaches and navigates. Your school&rsquo;s financial aid office decides.</p>
     </div>
   );
 }

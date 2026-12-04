@@ -80,3 +80,19 @@
 .sc .bs-pill { font: 600 14px var(--rx-body, inherit); padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(66,18,127,.3); background: #fff; color: #42127F; cursor: pointer; }
 .sc .bs-pill.on { background: #42127F; color: #fff; border-color: #42127F; }
 .bs-owed { margin:14px 0 4px; font-weight:600; } .bs-owed a { color:#ffd35a; text-decoration:underline; text-underline-offset:3px; }
+/* Her letters (Case Plan) */
+.bs-letters { margin:14px 0; padding:16px; border-radius:16px; border:1px solid rgba(66,18,127,.18); background:#fff; }
+.bs-letters h3 { margin:0 0 6px; }
+.bs-letter { border:1px solid rgba(66,18,127,.14); border-radius:12px; margin-top:10px; overflow:hidden; }
+.bs-letter.on { border-color:rgba(66,18,127,.4); }
+.bs-letter-h { width:100%; text-align:left; display:grid; gap:2px; padding:12px 14px; background:#faf7ff; border:0; cursor:pointer; font:inherit; }
+.bs-letter-h span { font-size:13px; opacity:.7; }
+.bs-letter-b { padding:12px 14px; display:grid; gap:10px; }
+.bs-letter-b textarea { min-height:220px; }
+.bs-warn { color:#a3263a; font-weight:600; }
+/* One-tap check-in */
+.bs-check { max-width:560px; margin:40px auto; padding:0 16px; }
+.bs-check .sc-acts { flex-direction:column; align-items:stretch; }
+.bs-check .bs-opt { text-align:left; padding:14px 16px; border-radius:14px; border:1px solid rgba(66,18,127,.2); background:#fff; font:inherit; cursor:pointer; }
+.bs-check .bs-opt.on { border-color:#42127F; background:#f4eeff; }
+.bs-check .bs-opt b { display:block; }
