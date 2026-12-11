@@ -109,6 +109,8 @@ export default function Finals() {
   const pct = Math.min(100, (sent / goal) * 100);
   const value = pub?.value_cents ? `$${pub.value_cents / 100} ` : "";
   const closed = pub && !pub.open && !me?.app;
+  /* Fall 2026 is over (11 Dec 2026, Shayna: close it and thank everyone we gave a card to). */
+  const wrap = !!pub && !pub.open && sent > 0;
   /* The cards ran out: applying keeps going as a waitlist (eff_finals_sweep sends new cards in order). */
   const out = !!pub && pub.open && typeof pub.cards_left === "number" && pub.cards_left <= 0;
   const app = me?.app;
@@ -137,13 +139,18 @@ export default function Finals() {
         </div>
         <div className="sc-wrap ff-copy">
           <span className="ff-pres">Esther Funds Foundation presents</span>
-          <span className="ff-kick">the 2nd Annual</span>
+          <span className="ff-kick">{wrap ? "the 2nd Annual · that's a wrap" : "the 2nd Annual"}</span>
           <span className="ff-brand">Finals Fuel <small>Starbucks mass giveaway</small></span>
-          <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
-          <p className="ff-sub">{goal.toLocaleString()}+ college students around the country. Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
-          <div className="ff-meter" role="img" aria-label={`${sent} of ${goal} students fueled`}>
-            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>of {goal.toLocaleString()} students fueled</span><em>{out ? "all given out · waitlist open" : `${(pub?.cards_left ?? Math.max(0, goal - sent)).toLocaleString()} cards left`}</em></div>
-            <div className="ff-bar"><i style={{ width: `${pct}%` }} /></div>
+          {wrap ? (<>
+            <h1 id="ff-title" className="ff-h">Thank you. <em>{sent.toLocaleString()} students fueled.</em></h1>
+            <p className="ff-sub">This fall, Esther Funds Foundation sent <b>{sent.toLocaleString()} {value}Starbucks eGift cards</b> to college students across the country for finals week. To every student who got one: we&rsquo;re proud of you. Sip. Study. Finish strong.</p>
+          </>) : (<>
+            <h1 id="ff-title" className="ff-h">Your next coffee <em>is on us.</em></h1>
+            <p className="ff-sub">{goal.toLocaleString()}+ college students around the country. Finals week is heavy. Show us you&rsquo;re a college student with finals coming, and Esther Funds Foundation will email you a {value}<b>Starbucks eGift card</b>. Sip. Study. Finish strong.</p>
+          </>)}
+          <div className="ff-meter" role="img" aria-label={wrap ? `${sent} students fueled` : `${sent} of ${goal} students fueled`}>
+            <div className="ff-meter-top"><b>{sent.toLocaleString()}</b><span>{wrap ? "students fueled" : `of ${goal.toLocaleString()} students fueled`}</span><em>{wrap ? "Fall 2026 is closed" : out ? "all given out · waitlist open" : `${(pub?.cards_left ?? Math.max(0, goal - sent)).toLocaleString()} cards left`}</em></div>
+            <div className="ff-bar"><i style={{ width: `${wrap ? 100 : pct}%` }} /></div>
           </div>
           {out ? <p className="ff-sub ff-out">Every card we had is in a student&rsquo;s hands. <b>Join the waitlist</b>: if more cards come in, they go out in the order students applied.</p> : null}
           {!app && !closed ? <a className="sc-btn coral ff-jump" href="#ff-form">{out ? "Join the waitlist ☕" : "Get my coffee ☕"}</a> : null}
@@ -167,8 +174,8 @@ export default function Finals() {
 
       <main className="sc-wrap ff-main">
         {closed ? (
-          <section className="ff-card"><h2>{sent >= goal ? "We fueled all " + goal.toLocaleString() + " students." : "Finals Fuel isn't open right now."}</h2>
-            <p>{sent >= goal ? "Thank you for being part of it. Finals still matter, and REACH has free help all year." : "Check back soon, and in the meantime REACH has free help for finals and beyond."}</p>
+          <section className="ff-card"><h2>{wrap ? "Finals Fuel is closed for Fall 2026." : "Finals Fuel isn't open right now."}</h2>
+            <p>{wrap ? <>Every card has gone out, and we&rsquo;re not taking new applications. Thank you to every student who applied and to everyone who shared it. Follow <a href="https://www.instagram.com/estherfundsfoundation/" target="_blank" rel="noopener noreferrer">@estherfundsfoundation</a> to hear when Finals Fuel comes back. Finals still matter, and REACH has free help all year.</> : "Check back soon, and in the meantime REACH has free help for finals and beyond."}</p>
             <div className="sc-acts"><Link className="sc-btn coral" href="/">Open REACH</Link></div></section>
         ) : (
           <section id="ff-form" className="ff-card">
@@ -270,8 +277,8 @@ export default function Finals() {
 
         {wall.length ? (
           <section className="ff-wall" aria-labelledby="ff-wall-h">
-            <h2 id="ff-wall-h">Fueled by EFF ☕</h2>
-            <p className="sc-small">College students across the country who got their Finals Fuel. Go get &rsquo;em.</p>
+            <h2 id="ff-wall-h">{wrap ? "The Finals Fuel class of Fall 2026 ☕" : "Fueled by EFF ☕"}</h2>
+            <p className="sc-small">{wrap ? <>Thank you to all {sent.toLocaleString()} students we fueled this fall. Here are the {wall.length.toLocaleString()} who chose to be on the wall. Go get &rsquo;em.</> : <>College students across the country who got their Finals Fuel. Go get &rsquo;em.</>}</p>
             <div className="ff-wallgrid">
               {wall.map((w, i) => (
                 <div key={i} className="ff-ticket" style={{ ["--r" as string]: `${((i * 37) % 7) - 3}deg` } as React.CSSProperties}>
