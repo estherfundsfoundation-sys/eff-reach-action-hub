@@ -33,13 +33,13 @@ export default function Impact({ full = false }: { full?: boolean }) {
       <h2 id="ff-imp-h">Real coffee. Real students. Counted live.</h2>
       <p className="ff-imp-lead">Every number here comes straight from our records the moment a card is sent. Each student confirmed a college .edu email before EFF sent anything, and Esther Funds Foundation (a 501(c)(3), EIN 93-4917509) paid for every card.</p>
       <div className="ff-imp-stats">
-        <div><b>{d.sent.toLocaleString()}</b><span>coffees sent{d.goal ? ` of ${d.goal}` : ""}</span></div>
+        <div><b>{d.sent.toLocaleString()}</b><span>coffees sent{d.goal && d.sent < d.goal ? ` of ${d.goal}` : ""}</span></div>
         <div><b>{money(d.cents)}</b><span>given to students</span></div>
         <div><b>{d.colleges}</b><span>colleges reached</span></div>
         <div><b>{d.states}</b><span>states</span></div>
         <div><b>{d.hbcus}</b><span>HBCUs</span></div>
       </div>
-      {d.goal ? <div className="ff-imp-bar" role="img" aria-label={`${d.sent} of ${d.goal} sent`}><i style={{ width: `${Math.min(100, (d.sent / d.goal) * 100)}%` }} /></div> : null}
+      {d.goal && d.sent < d.goal ? <div className="ff-imp-bar" role="img" aria-label={`${d.sent} of ${d.goal} sent`}><i style={{ width: `${Math.min(100, (d.sent / d.goal) * 100)}%` }} /></div> : null}
       <h3>Where the coffee went</h3>
       <ul className="ff-imp-list">
         {list.map((r) => (
