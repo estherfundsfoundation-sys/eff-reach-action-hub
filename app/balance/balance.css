@@ -1,0 +1,29 @@
+/* Balance Review. Builds on scholarships.css (.sc), holdup.css (.hu) and owed.css (.ow). */
+.bv-steps { list-style:none; display:flex; flex-wrap:wrap; gap:8px; padding:0; margin:22px 0 14px; }
+.bv-steps button { padding:9px 14px; border-radius:999px; border:2px solid var(--b); background:var(--s); color:var(--i2); font:800 14px var(--rx-body); cursor:pointer; }
+.bv-steps li.on button { border-color:var(--p); background:var(--pl); color:var(--p); }
+.bv-steps li.done button { color:var(--i); }
+.bv-steps button:disabled { opacity:.45; cursor:default; }
+.bv-wide { width:100%; max-width:560px; font-size:18px; min-height:54px; }
+.bv-picked { margin:12px 0 0; font-weight:800; color:var(--g); }
+.bv-h3 { margin:22px 0 4px; font:800 20px/1.2 var(--rx-head); color:var(--i); }
+.bv-bill { list-style:none; padding:0; margin:12px 0 0; display:grid; gap:8px; }
+.bv-bill li { padding:12px 14px; border-radius:14px; border:2px solid var(--b); background:var(--s); display:grid; gap:4px; }
+.bv-bill li.on { border-color:var(--pv); background:var(--pl); }
+.bv-bill label { display:flex; gap:10px; align-items:center; font-weight:700; color:var(--i); cursor:pointer; }
+.bv-bill input[type=checkbox] { width:20px; height:20px; accent-color:var(--p); }
+.bv-bill small { color:var(--i2); padding-left:30px; }
+.bv-amt { display:flex; align-items:center; gap:6px; padding-left:30px; font-weight:800; color:var(--i); }
+.bv-amt input { max-width:200px; }
+.bv-q { margin:18px 0 0; padding-top:16px; border-top:1px solid var(--b); }
+.bv-q:first-of-type { border-top:0; padding-top:0; }
+.bv-qt { margin:0 0 4px; font:800 18px/1.3 var(--rx-head); color:var(--i); }
+.bv-chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.bv-chips .ow-opt { min-height:44px; padding:8px 14px; font-size:15px; }
+.bv-conf { display:inline-block; margin:6px 0 0; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800; background:#fff4d6; color:#7a5a00; }
+.bv-conf.ok { background:#e6f6ec; color:#14663a; }
+.bv-links { margin:0; padding-left:20px; line-height:1.9; }
+.bv-links a { color:var(--p); font-weight:700; }
+.bv .ow-letter summary { cursor:pointer; color:var(--i); }
+.bv .ow-letter summary span { color:var(--i2); font-weight:600; }
+@media print { .bv-steps, .bv .sc-acts, .ow-next { display:none !important; } }
