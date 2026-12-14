@@ -113,6 +113,7 @@ export default function Home() {
               : <Link key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></Link>)}</div>
           </div>
           <Link href="/experience" className="hm-walk"><span><small>What REACH means</small><b>Take the 5-minute walk through REACH with Nia</b></span><i aria-hidden="true">→</i></Link>
+          <Link href="/remind" className="hm-walk remind"><span><small>Never forget it</small><b>Remind me: tell REACH once, get it in your calendar and inbox</b></span><i aria-hidden="true">→</i></Link>
           <Link href="/peer" className="hm-walk peer"><span><small>Worried about a friend?</small><b>Become a REACH Peer: learn how to help them stay</b></span><i aria-hidden="true">→</i></Link>
         </div>
       </section>

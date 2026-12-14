@@ -31,7 +31,7 @@ const GROUPS = [
   { t: "My college", items: [
     { href: "/my-college", label: "My college's guide" }, { href: "/apply-with-me/college", label: "Apply to college" } ] },
   { t: "Stay enrolled", items: [
-    { href: `${MYEFF}/kit`, label: "The Survival Kit" }, { href: "/start", label: "Start here" }, { href: "/resources", label: "All resources" } ] },
+    { href: "/remind", label: "Remind me (never forget it)" }, { href: "/my-way", label: "My Way: ADHD & autism tools" }, { href: `${MYEFF}/kit`, label: "The Survival Kit" }, { href: "/start", label: "Start here" }, { href: "/resources", label: "All resources" } ] },
   { t: "Mind & heart", items: [
     { href: "/experience#ch-c", label: "One minute to breathe" }, { href: "https://selah.estherfundsfoundation.org", label: "Selah" }, { href: `${MYEFF}/kit/belong`, label: "You Belong Here" }, { href: `${MYEFF}/journey`, label: "Journey" } ] },
   { t: "Career & income", items: [

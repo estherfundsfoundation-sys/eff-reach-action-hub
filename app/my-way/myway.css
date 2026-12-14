@@ -1,0 +1,67 @@
+/* My Way (app/my-way): what the hub and its tools add on top of remind.css. Same mw-* family, same calm rules. */
+body .sc.mw .mw-h1.small { font-size: clamp(1.9em, 8.5vw, 2.6em); margin: 6px 0 14px; }
+body .sc.mw .mw-sec { margin: 22px 0 10px; font-size: .8em; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--i2); font-family: var(--rx-body), sans-serif; }
+.mw .mw-lede.sm { font-size: 1em; margin-bottom: 14px; }
+.mw .mw-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mw .center { text-align: center; justify-content: center; }
+.mw button.mw-back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px; border: 1.5px solid var(--b); background: transparent; color: var(--p); font-weight: 700; font-size: .9em; cursor: pointer; }
+
+.mw .mw-tools { display: grid; gap: 10px; }
+@media (min-width: 700px) { .mw .mw-tools { grid-template-columns: 1fr 1fr; } }
+.mw .mw-tool { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; width: 100%; min-height: 84px; padding: 14px 14px; border-radius: 20px; border: 1.5px solid var(--b); background: var(--s); color: var(--i); text-align: left; text-decoration: none; cursor: pointer; }
+.mw .mw-tool:hover { border-color: var(--p); }
+.mw .mw-tool i { font-style: normal; width: 44px; height: 44px; border-radius: 14px; background: var(--pl); color: var(--p); display: grid; place-items: center; font-weight: 800; font-size: 1.1em; }
+.mw .mw-tool b { display: block; font-size: 1.08em; line-height: 1.2; color: var(--i); } .mw .mw-tool small { display: block; margin-top: 3px; font-size: .86em; line-height: 1.4; color: var(--i2); }
+.mw .mw-tool:first-child { background: var(--p); border-color: var(--p); } .mw .mw-tool:first-child b { color: var(--s); } .mw .mw-tool:first-child small { color: var(--s); opacity: .9; } .mw .mw-tool:first-child i { background: var(--s); }
+.mw ul.mw-also { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mw ul.mw-also li { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--pl); display: grid; gap: 2px; }
+.mw ul.mw-also li::before { content: none; } .mw ul.mw-also a { font-weight: 700; } .mw ul.mw-also span { font-size: .88em; color: var(--i2); }
+
+.mw .mw-threerow { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: end; margin: 0 0 10px; }
+.mw .mw-threerow label.mw-field { margin: 0; }
+.mw .mw-threerow button.mw-tick:disabled { opacity: .35; cursor: default; }
+.mw .mw-threerow.isdone button.mw-tick { background: #2e9a66; border-color: #2e9a66; color: #fff; }
+.mw .mw-threerow.isdone input { text-decoration: line-through; color: var(--i2); }
+
+.mw ol.mw-steps { list-style: none; counter-reset: st; margin: 0 0 6px; padding: 0; display: grid; gap: 10px; }
+.mw ol.mw-steps li { counter-increment: st; margin: 0; padding: 12px 12px 12px 46px; border-radius: 16px; border: 1.5px solid var(--b); position: relative; }
+.mw ol.mw-steps li::before { content: counter(st); position: absolute; left: 10px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--p); color: var(--s); display: grid; place-items: center; font-weight: 800; font-size: .86em; }
+.mw ol.mw-steps label.mw-field { margin: 0 0 8px; }
+.mw ol.mw-steps label.mw-field input { font-size: 1em; min-height: 48px; }
+.mw ol.mw-steps textarea { display: block; width: 100%; min-height: 3.3em; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--b); background: var(--s); color: var(--i); font-size: 1em; font-weight: 600; line-height: 1.35; resize: vertical; }
+.mw .mw-steprow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; }
+.mw .mw-steprow label { min-width: 0; display: block; } .mw .mw-steprow label :is(input, select) { width: 100%; }
+.mw .mw-steprow :is(input, select) { min-height: 44px; padding: 0 5px 0 8px; border-radius: 12px; border: 1.5px solid var(--b); background: var(--s); color: var(--i); font-size: .84em; max-width: 100%; }
+.mw button.mw-x { width: 44px; height: 44px; justify-self: end; border-radius: 12px; border: 1.5px solid var(--b); background: transparent; color: var(--i2); font-size: 1.3em; line-height: 1; cursor: pointer; }
+
+.mw .mw-timer { text-align: left; }
+.mw button.mw-btn.big { min-height: 60px; padding: 0 28px; font-size: 1.12em; }
+.mw .mw-doing { margin: 0 0 4px; text-align: center; font-weight: 700; font-size: 1.06em; }
+.mw .mw-clock { margin: 6px 0 12px; text-align: center; font: 800 clamp(4.2em, 26vw, 7em)/1 "Bricolage Grotesque", var(--rx-head), sans-serif; letter-spacing: -.04em; color: var(--p); font-variant-numeric: tabular-nums; }
+.mw .mw-bar { height: 22px; border-radius: 999px; background: var(--pl); border: 1.5px solid var(--b); overflow: hidden; }
+.mw .mw-bar i { display: block; height: 100%; border-radius: 999px; background: var(--p); transition: width .3s linear; }
+.mw .mw-bar.still i { transition: none; }
+.mw .mw-timer input[type="range"], .mw .mw-card input[type="range"] { min-height: 44px; padding: 0; border: 0; accent-color: var(--p); }
+
+.mw ol.mw-line { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 0; }
+.mw ol.mw-line li { margin: 0; padding: 10px 0 10px 22px; border-left: 3px solid var(--pv); position: relative; display: grid; gap: 1px; }
+.mw ol.mw-line li::before { content: ""; position: absolute; left: -8px; top: 16px; width: 13px; height: 13px; border-radius: 50%; background: var(--p); }
+.mw ol.mw-line li b { font-size: 1.5em; line-height: 1.1; color: var(--p); font-variant-numeric: tabular-nums; } .mw ol.mw-line li span { font-size: .94em; }
+.mw ol.mw-line li.past b { color: #a14a10; }
+@media (prefers-color-scheme: dark) { .mw ol.mw-line li.past b { color: #ffb98a; } }
+
+.mw .mw-cards { display: grid; gap: 8px; margin: 0 0 14px; }
+@media (min-width: 700px) { .mw .mw-cards { grid-template-columns: 1fr 1fr; } }
+.mw .mw-cards button { min-height: 64px; padding: 12px 14px; border-radius: 16px; border: 1.5px solid var(--b); background: var(--pl); color: var(--i); font-size: 1.02em; font-weight: 700; line-height: 1.3; text-align: left; cursor: pointer; }
+.mw .mw-cards button.mine { background: var(--p); border-color: var(--p); color: var(--s); }
+.mw .mw-show { position: fixed; inset: 0; z-index: 300; display: grid; align-content: center; justify-items: center; gap: 28px; padding: 28px 22px; background: var(--s); color: var(--i); cursor: pointer; }
+.mw .mw-show p { margin: 0; max-width: 16em; text-align: center; font: 800 clamp(30px, 9.5vw, 64px)/1.15 "Bricolage Grotesque", var(--rx-head), sans-serif; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.mw .mw-myplan { margin: 6px 0 0; padding: 14px 16px; border-radius: 16px; background: var(--pl); }
+.mw .mw-myplan b { display: block; margin: 0 0 6px; } .mw .mw-myplan ol { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+
+.mw .mw-scripts { display: grid; gap: 10px; margin: 0 0 12px; } .mw .mw-scripts .mw-card { margin: 0; padding: 6px 14px 12px; }
+.mw button.mw-scripthead { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: 8px 0; border: 0; background: none; color: var(--i); text-align: left; cursor: pointer; }
+.mw button.mw-scripthead b { font-size: 1.06em; line-height: 1.25; } .mw button.mw-scripthead small { font-size: .82em; color: var(--i2); }
+.mw button.mw-scripthead[aria-expanded="true"] b { color: var(--p); }
+.mw .mw-script pre { margin: 4px 0 0; padding: 14px; border-radius: 14px; background: var(--pl); color: var(--i); font: inherit; font-size: .96em; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mw ol.mw-num { margin: 0 0 12px; padding-left: 1.4em; display: grid; gap: 10px; } .mw ol.mw-num li { margin: 0; }

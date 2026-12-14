@@ -61,3 +61,11 @@ body .sc .hm-askcard h2 { margin:0 0 8px; font-size:clamp(28px,7vw,40px); color:
 .hm-walk.peer { background:#fff; color:#2a0a55 !important; border:1.5px solid #cdb9f3; margin-top:10px; }
 .hm-walk.peer small { color:#6a2bc9; }
 .hm-walk.peer i { background:#42127f; color:#fff; }
+.hm-walk.remind { background:#f1eafb; color:#2a0a55 !important; margin-top:10px; }
+.hm-walk.remind small { color:#6a2bc9; }
+.hm-walk.remind i { background:#42127f; color:#fff; }
+@media (prefers-color-scheme: dark) {
+  .hm-walk.peer, .hm-walk.remind { color:#f4eefc !important; border-color:#3b2a57; }
+  .hm-walk.peer small, .hm-walk.remind small { color:#e8c65a; }
+  .hm-walk.peer i, .hm-walk.remind i { background:#cdb4f5; color:#1b1227; }
+}
