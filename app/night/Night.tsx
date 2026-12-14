@@ -134,6 +134,7 @@ export default function Night() {
           </div>
           <p className="rn-lead">Before you head back for spring, spend one evening with EFF. We&rsquo;ll walk through every free resource REACH has for college students, look up what <b>your own college</b> offers, and share ways to get involved in 2027.</p>
           <a className="rn-jump" href="#register">Save my seat ↓</a>
+          <p style={{ marginTop: 14 }}><Link href="/night/toolkit" style={{ color: "#fff", fontWeight: 700 }}>Open your REACH Night toolkit →</Link></p>
         </div></section>
 
         <section className="sc-wrap rn-get">

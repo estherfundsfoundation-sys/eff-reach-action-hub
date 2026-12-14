@@ -1,0 +1,17 @@
+.tk .tk-title { font-size: clamp(38px, 8vw, 72px); line-height: 1; margin: 10px 0 14px; letter-spacing: -0.03em; }
+.tk .tk-jump { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.tk .tk-jump a { background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 999px; padding: 7px 12px; font-size: 14px; text-decoration: none; }
+.tk .tk-college, .tk .tk-topic, .tk .tk-more { padding-top: 34px; }
+.tk h2 { font-size: clamp(24px, 4.5vw, 34px); margin: 0 0 6px; letter-spacing: -0.02em; }
+.tk h2 i { font-style: normal; }
+.tk .tk-why { color: #5b5470; margin: 0 0 14px; }
+.tk .tk-college { background: #f6f1ff; border-radius: 22px; padding: 24px; margin-top: 28px; }
+.tk .tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.tk .tk-card { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid #e6defa; border-radius: 16px; padding: 16px; text-decoration: none; color: #1a1226; transition: transform .15s, box-shadow .15s; }
+.tk .tk-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(66,18,127,.12); }
+.tk .tk-card b { font-size: 17px; }
+.tk .tk-card span { color: #5b5470; font-size: 15px; line-height: 1.4; }
+.tk .tk-card em { font-style: normal; color: #42127f; font-weight: 700; margin-top: auto; }
+.tk .tk-more { padding-bottom: 40px; }
+.tk .tk-crisis { font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .tk .tk-card { transition: none; } }
