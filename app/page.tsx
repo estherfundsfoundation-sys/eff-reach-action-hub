@@ -29,7 +29,8 @@ const LETTERS = [
 
 const NEEDS = [
   { href: "/emergency", t: "I have an emergency", s: "Rent, a bill, a car, a hold. A step-by-step plan in 2 minutes." },
-  { href: "/screening", t: "I owe my school", s: "Free Balance Screening. EFF reads your case and sends you a plan." },
+  { href: "/balance", t: "I owe my school money", s: "Balance Review: see what can come off your bill, money you may be owed, and the emails to send." },
+  { href: "/screening", t: "I want EFF to read my balance", s: "Free Balance Screening. EFF reads your case and sends you a plan." },
   { href: "/holdup", t: "A hold is blocking my classes", s: "See what you really owe and how to get the hold lifted." },
   { href: "/get-help", t: "I need food or a place to stay", s: "Help near your campus and near you." },
   { href: "/scholarships", t: "I need money for school", s: "Scholarships checked by EFF, matched to you." },

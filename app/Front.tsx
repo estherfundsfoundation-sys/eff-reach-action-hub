@@ -7,7 +7,8 @@ import { useLibrary } from "./content/useLibrary";
 /* Two additions to the REACH home page (13 Nov 2026), in the look REACH already has (Shayna chose to keep it):
    HomeSearch, one search box over every resource in the library, and Best, the tools students use most. */
 const BEST = [
-  { href: "/screening", k: "New", t: "Balance Screening", s: "Your balance, read like an aid advisor would." },
+  { href: "/balance", k: "New", t: "Balance Review", s: "What can come off your bill, and the emails to send. Every state." },
+  { href: "/screening", k: "Free", t: "Balance Screening", s: "Your balance, read like an aid advisor would." },
   { href: "/eff-interview-coach", k: "Career", t: "Mock Interview Coach", s: "56 professions. Practice out loud, get scored, try again." },
   { href: "/scholarships/match", k: "Money", t: "Scholarship Match", s: "Only what you qualify for, with the reason why." },
   { href: "/apply-with-me", k: "Money", t: "Apply With Me", s: "We build the application with you. You press submit." },
