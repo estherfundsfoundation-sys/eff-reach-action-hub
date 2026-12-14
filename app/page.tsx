@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { SiteTop, SiteFoot } from "./myreach/ui";
-import { HomeSearch } from "./Front";
+import { HomeSearch, CollegeFind } from "./Front";
 import { RealReachHome } from "./RealReach";
 import "./scholarships/scholarships.css";
 import "./reach-home.css";
 import "./reach-face.css";
+import "./home.css";
 
 /* REACH home, rebuilt as the face of the whole program (18 Nov 2026, Shayna: "IT IS CONFUSING ... our reach website
    is the face of reach ... reach is more than just help we offer workshops all kinds of things"). One page, in order:
@@ -27,18 +28,29 @@ const LETTERS = [
   { l: "H", t: "Hold on", x: "Every finished semester is a win. You're not behind. You're building." },
 ];
 
+/* The revamp home (14 Dec 2026): Nia asks one question, and every answer is one tap from the right tool. Then the
+   college search, the seven areas, and the five-minute walk. Everything that was on the home page before is still
+   below it. */
 const NEEDS = [
-  { href: "/emergency", t: "I have an emergency", s: "Rent, a bill, a car, a hold. A step-by-step plan in 2 minutes." },
-  { href: "/balance", t: "I owe my school money", s: "Balance Review: see what can come off your bill, money you may be owed, and the emails to send." },
-  { href: "/screening", t: "I want EFF to read my balance", s: "Free Balance Screening. EFF reads your case and sends you a plan." },
-  { href: "/holdup", t: "A hold is blocking my classes", s: "See what you really owe and how to get the hold lifted." },
-  { href: "/get-help", t: "I need food or a place to stay", s: "Help near your campus and near you." },
-  { href: "/scholarships", t: "I need money for school", s: "Scholarships checked by EFF, matched to you." },
-  { href: `${MYEFF}/lighthouse`, t: "I need someone to talk to", s: "Ask EFF privately. A real person answers." },
+  { href: "/balance", g: "🧾", t: "I owe my school money", s: "A balance or a hold" },
+  { href: "/emergency", g: "🚨", t: "Something happened", s: "Rent, a bill, a car" },
+  { href: "/get-help", g: "🍎", t: "I need food or a place to stay", s: "Help near your campus" },
+  { href: "/scholarships/match", g: "🎓", t: "I need money for school", s: "Scholarships you qualify for" },
+  { href: "/experience#ch-c", g: "💜", t: "I'm overwhelmed", s: "One minute to breathe, then a real person" },
+  { href: `${MYEFF}/kit`, g: "📚", t: "I'm falling behind", s: "Grades, classes, a plan" },
+];
+const AREAS = [
+  { href: "/emergency", t: "Help right now", s: "Food, rent and bills tonight" },
+  { href: "/balance", t: "Balances & holds", s: "See what can come off your bill" },
+  { href: "/scholarships", t: "Scholarships & aid", s: "Money you qualify for" },
+  { href: "/my-college", t: "My college", s: "6,072 schools, read for you" },
+  { href: `${MYEFF}/kit`, t: "Stay enrolled", s: "Grades, classes and plans" },
+  { href: `${MYEFF}/lighthouse`, t: "Mind & heart", s: "Stress, belonging, a real person" },
+  { href: "/eff-interview-coach", t: "Career & income", s: "Interviews, résumé and work" },
 ];
 
 const EFF_HELP = [
-  { href: "/apply/emergency-grant", k: "Financial assistance", t: "EFF Emergency Grant", s: "Up to $250 for an emergency that could push you out of school, paid to the bill." },
+  { href: "/notify", k: "Reopens January 2027", t: "EFF Emergency Grant", s: "EFF's financial assistance is closed right now. Get an email the day it opens." },
   { href: "/apply/transfer-fee", k: "Financial assistance · 2027", t: "EFF Transfer Fee Assistance", s: "Left with a balance? Don't drop out completely. Transfer somewhere affordable, and EFF covers up to $100 of the application fee." },
   { href: "/screening", k: "Free", t: "Balance Screening", s: "Send us your balance. EFF reviews it like an aid advisor and tells you exactly what to ask your school." },
 ];
@@ -75,17 +87,51 @@ export default function Home() {
     <main className="sc rh rx">
       <SiteTop />
 
-      <section className="rx-hero">
-        <div className="rx-hero-bg" style={{ backgroundImage: `url(${HERO})` }} aria-hidden="true" />
-        <div className="sc-wrap rx-hero-in">
-          <p className="rx-kick">REACH · by Esther Funds Foundation</p>
-          <h1>Before you drop out, <span>REACH.</span></h1>
-          <p className="rx-lede">REACH is Esther Funds Foundation&rsquo;s answer to college dropout: help when school gets hard, money for emergencies, workshops on campus, and people who show up.</p>
-          <div className="rx-paths">
-            <a href="#help" className="rx-path"><small>I&rsquo;m a student</small><b>I need help staying in school</b><i aria-hidden="true">→</i></a>
-            <a href="#workshops" className="rx-path alt"><small>Schools, churches &amp; partners</small><b>Bring REACH to my students</b><i aria-hidden="true">→</i></a>
+      <section className="hm-hero">
+        <div className="sc-wrap hm-heroin">
+          <div className="hm-copy">
+            <p className="hm-kick">REACH · by Esther Funds Foundation</p>
+            <h1>Before you drop out, <span>REACH.</span></h1>
+            <p className="hm-lede">Free help for the night college gets hard: what to do next, what to say, and who to ask at your own school.</p>
+            <p className="hm-free">Free · no sign-in · stays on your phone</p>
           </div>
-          <p className="rx-crisis">In crisis? Call or text <a href="tel:988">988</a>, any time. In danger, call <a href="tel:911">911</a>.</p>
+          <div className="hm-nia" aria-hidden="true">
+            <p className="hm-bub">Hey, I&rsquo;m Nia. Tell me what&rsquo;s going on.</p>
+            <img src="/xp-nia.webp" alt="" width={720} height={1080} />
+          </div>
+        </div>
+      </section>
+
+      <section id="help" className="hm-ask">
+        <div className="sc-wrap">
+          <div className="hm-askcard">
+            <h2>What&rsquo;s going on?</h2>
+            <div className="hm-needs">{NEEDS.map((n) => ext(n.href)
+              ? <a key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></a>
+              : <Link key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></Link>)}</div>
+          </div>
+          <Link href="/experience" className="hm-walk"><span><small>New here?</small><b>Take the 5-minute walk through REACH with Nia</b></span><i aria-hidden="true">→</i></Link>
+        </div>
+      </section>
+
+      <section className="rx-sec hm-college">
+        <div className="sc-wrap">
+          <p className="rh-kick">Your college, read for you</p>
+          <h2>Start with your own school.</h2>
+          <p className="rx-sub">Emergency money, holds, food, housing, aid appeals and who to ask. We read every college&rsquo;s own pages so you don&rsquo;t have to go hunting.</p>
+          <CollegeFind />
+        </div>
+      </section>
+
+      <section className="rx-sec hm-areas">
+        <div className="sc-wrap">
+          <p className="rh-kick">Everything in REACH</p>
+          <h2>Seven places to go.</h2>
+          <div className="hm-areagrid">{AREAS.map((n, i) => ext(n.href)
+            ? <a key={n.t} href={n.href}><em>{String(i + 1).padStart(2, "0")}</em><b>{n.t}</b><span>{n.s}</span></a>
+            : <Link key={n.t} href={n.href}><em>{String(i + 1).padStart(2, "0")}</em><b>{n.t}</b><span>{n.s}</span></Link>)}</div>
+          <HomeSearch />
+          <p className="rx-more">Not sure where to start? <Link href="/start">Answer 3 questions</Link> · <Link href="/resources">See every resource</Link> · <a href={`${MYEFF}/kit`}>The Survival Kit</a></p>
         </div>
       </section>
 
@@ -97,22 +143,11 @@ export default function Home() {
         </div>
       </section>
 
-      <section id="help" className="rx-sec">
-        <div className="sc-wrap">
-          <p className="rh-kick">For students</p>
-          <h2>What do you need right now?</h2>
-          <p className="rx-sub">Free, and you don&rsquo;t need an account. Tap the one that sounds like you.</p>
-          <div className="rx-grid">{NEEDS.map((n) => <Card key={n.href} {...n} />)}</div>
-          <HomeSearch />
-          <p className="rx-more">Not sure where to start? <Link href="/start">Answer 3 questions</Link> · <Link href="/resources">See every resource</Link> · <a href={`${MYEFF}/kit`}>The Survival Kit</a></p>
-        </div>
-      </section>
-
       <section className="rx-sec rx-eff">
         <div className="sc-wrap">
           <p className="rh-kick">From Esther Funds Foundation</p>
           <h2>EFF&rsquo;s own help.</h2>
-          <p className="rx-sub">One free My REACH account for all of it. EFF pays the bill or the school directly.</p>
+          <p className="rx-sub">One free My REACH account for all of it. EFF&rsquo;s financial assistance reopens in January 2027; Balance Screening is open now.</p>
           <div className="rx-grid three">{EFF_HELP.map((n) => <Card key={n.href} {...n} />)}</div>
         </div>
       </section>

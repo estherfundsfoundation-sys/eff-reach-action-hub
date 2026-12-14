@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { rpc } from "./scholarships/lib";
 import { useLibrary } from "./content/useLibrary";
 
 /* Two additions to the REACH home page (13 Nov 2026), in the look REACH already has (Shayna chose to keep it):
@@ -70,5 +71,26 @@ export function Best() {
         </div>
       </div>
     </section>
+  );
+}
+
+
+/* The home page's college finder: every US college, straight to its REACH guide. */
+type CHit = { unitid: number; name: string; city: string | null; state: string | null };
+export function CollegeFind() {
+  const [q, setQ] = useState(""); const [hits, setHits] = useState<CHit[]>([]); const [none, setNone] = useState(false);
+  useEffect(() => {
+    const t = q.trim(); setNone(false); if (t.length < 2) { setHits([]); return; }
+    const h = setTimeout(async () => {
+      try { const r = ((await rpc("eff_campus_search", { p_q: t })) as CHit[] || []).slice(0, 6); setHits(r); setNone(!r.length); } catch { setHits([]); }
+    }, 250);
+    return () => clearTimeout(h);
+  }, [q]);
+  return (
+    <div className="hm-find">
+      <label>Find my college<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Start typing your school" autoComplete="off" /></label>
+      {hits.length ? <ul>{hits.map((h) => <li key={h.unitid}><Link href={`/my-college/${h.unitid}`}><b>{h.name}</b><span>{[h.city, h.state].filter(Boolean).join(", ")}</span></Link></li>)}</ul> : null}
+      {none ? <p>No college by that name yet. Try fewer letters.</p> : null}
+    </div>
   );
 }
