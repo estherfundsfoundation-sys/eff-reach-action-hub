@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rpc, dueLabel, urgent, checkedOn, type Detail, type Deep } from "../lib";
+import { rpc, dueLabel, urgent, checkedOn, isChecked, type Detail, type Deep } from "../lib";
 import { Top, SaveButton, Foot } from "../parts";
 import { CalendarButton, ReportProblem } from "./actions";
 import "../scholarships.css";
@@ -28,6 +28,19 @@ const PROVIDER: Record<string, string> = { federal: "The federal government", st
 
 /* The checked facts, in plain words. Every line is what the provider's page states; a blank says so. */
 function DeepFacts({ d }: { d: Deep }) {
+  // A link REACH's reader found on the provider's site, with no facts read yet: say so, and claim nothing.
+  if (!isChecked({ deep: d })) {
+    return (
+      <section className="sc-box sc-deep">
+        <div className="sc-deep-top"><span className="sc-checked found">Found on their site</span></div>
+        <p style={{ margin: 0 }}>REACH found this on {d.provider ? `${d.provider}\u2019s` : "the provider\u2019s"} own site but hasn&rsquo;t read the details yet. Open their page for the amount, the deadline and who can apply.</p>
+        <div className="sc-acts" style={{ marginTop: 10 }}>
+          {d.source_url ? <a className="sc-btn ghost sm" href={d.source_url} target="_blank" rel="noopener noreferrer">Where REACH found it ↗</a> : null}
+        </div>
+        <p className="sc-small" style={{ margin: "8px 0 0" }}>If it isn&rsquo;t a scholarship, or the page is gone, please tell us below.</p>
+      </section>
+    );
+  }
   const deadline = d.rollover
     ? "Closed for this year. It usually opens again next cycle; we'll show the new date once we've checked it."
     : d.deadline_type === "fixed" && d.deadline_date
@@ -85,10 +98,11 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <div><span className={`sc-due${urgent(s) ? " hot" : ""}`}>{s.current ? dueLabel(s) : s.deep?.rollover ? "Closed for this year · expected again, not confirmed" : "This one has closed"}</span></div>
           <h1>{s.title}</h1>
           {s.sponsor ? <p className="sc-small" style={{ fontSize: 17 }}>Offered by {s.sponsor}</p> : null}
-          <div className="sc-bigamt">{hasAmount ? s.amount : <span className="sc-amt quiet">{s.deep ? "Amount not stated on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
+          <div className="sc-bigamt">{hasAmount ? s.amount : <span className="sc-amt quiet">{s.deep && isChecked(s) ? "Amount not stated on the provider\u2019s page" : s.deep ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
 
           <div className="sc-acts">
             {s.current ? <a className="sc-btn coral" href={s.url} target="_blank" rel="noopener noreferrer">Apply on their site ↗</a> : null}
+            {s.current ? <Link className="sc-btn" href={`/apply-with-me?add=${encodeURIComponent(s.slug)}`}>Apply with me</Link> : null}
             <SaveButton slug={s.slug} />
             {s.deadline && s.current ? <CalendarButton item={{ slug: s.slug, title: s.title, sponsor: s.sponsor, deadline: s.deadline }} /> : null}
           </div>

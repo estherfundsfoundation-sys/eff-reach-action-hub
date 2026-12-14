@@ -41,8 +41,34 @@ export type Detail = Card & {
   summary: string | null; url: string; eligibility: Record<string, unknown>; current: boolean; checked: string | null; seen: string | null;
   source: { name: string; url: string; permission: string; note: string | null };
 };
-export type Search = { total: number; page: number; pages: number; items: Card[]; verified_open?: number };
+export type College = { unitid: number; name: string; state?: string | null };
+export type Search = { total: number; page: number; pages: number; items: Card[]; verified_open?: number; scope?: "open" | "college" | "all"; college?: College | null; leads?: number };
 export type Stats = { current: number; closing_soon: number; sources: number; updated: string | null };
+/* eff_scholarships_stats2: "open" = open to students anywhere and carrying real facts; "campus" = only for
+   students at one college, across "colleges" colleges. */
+export type Stats2 = { open: number; open_soon: number; campus: number; colleges: number; current: number; updated: string | null };
+
+/* "Checked by EFF" means a record carries at least one fact read from the provider's own page (an amount, a
+   deadline or who can apply). A link REACH's reader found on a provider's site with nothing else yet is a lead:
+   it is shown as found, never as checked. */
+export const isChecked = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified
+  && (c.deep.amount_text || c.deep.amount_min != null || c.deep.amount_max != null || c.deep.deadline_type || c.deep.eligibility_text));
+export const isLead = (c: Pick<Card, "deep">) => Boolean(c.deep && !isChecked(c));
+
+// ---------- My college (this browser only) ----------
+export const COLLEGE_KEY = "reach-my-college";
+export function readCollege(): College | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(COLLEGE_KEY) || "null");
+    if (v && typeof v.unitid === "number" && typeof v.name === "string") return { unitid: v.unitid, name: v.name, state: typeof v.state === "string" ? v.state : null };
+    const xp = JSON.parse(localStorage.getItem("reach-xp") || "null");
+    if (xp?.college && typeof xp.college.unitid === "number" && typeof xp.college.name === "string") return { unitid: xp.college.unitid, name: xp.college.name, state: null };
+  } catch { /* private mode */ }
+  return null;
+}
+export function writeCollege(c: College | null) {
+  try { if (c) localStorage.setItem(COLLEGE_KEY, JSON.stringify(c)); else localStorage.removeItem(COLLEGE_KEY); } catch { /* private mode */ }
+}
 
 export const LEVELS = [
   { v: "high school", label: "High school" },
@@ -51,10 +77,14 @@ export const LEVELS = [
   { v: "trade school", label: "Trade school" },
 ];
 
+/* Whole calendar days until the deadline date: 0 today, 1 tomorrow. (It used to round up from the hours left, so
+   a deadline tomorrow read "2 days left".) */
 export function daysLeft(deadline: string | null) {
   if (!deadline) return null;
-  const end = new Date(`${deadline}T23:59:59`);
-  return Math.ceil((end.getTime() - Date.now()) / 86400000);
+  const [y, m, d] = deadline.split("-").map(Number);
+  if (!y || !m || !d) return null;
+  const now = new Date();
+  return Math.round((new Date(y, m - 1, d).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000);
 }
 export function dueLabel(c: Pick<Card, "deadline" | "deadline_kind">) {
   if (c.deadline) {

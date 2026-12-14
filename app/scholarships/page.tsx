@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { rpc, LEVELS, type Search, type Stats } from "./lib";
+import { rpc, LEVELS, type Search, type Stats2 } from "./lib";
 import { Top, Foot } from "./parts";
 import { CardView, BrowseBlock } from "./cards";
+import { ScopeBar } from "./Scope";
 import "./scholarships.css";
 
-/* REACH Scholarships: the directory. Server-rendered from MyEFF's eff_scholarships_find (one directory: REACH's
+/* REACH Scholarships: the directory. Server-rendered from MyEFF's eff_scholarships_find2 (one directory: REACH's
    listings plus EFF's checked deep records, which win where they exist; search, level, deadline window, state,
-   GPA, field, who it's for, amount, checked-only; 24 a page), cached five minutes. */
+   GPA, field, who it's for, amount, checked-only; 24 a page), cached five minutes.
+   14 Dec 2026: it opens on the scholarships any student can apply to (scope "open"). A scholarship only one
+   college's students can get shows under "At my college" (?scope=college&college=<unitid>), and "Everything"
+   (?scope=all) is the whole directory. Searching always looks through everything. */
 export const metadata: Metadata = {
   title: "Scholarships | REACH by Esther Funds Foundation",
   description: "Thousands of real scholarships, checked every morning. Search by level and deadline, get matched in two minutes, save your list, and never pay to apply.",
@@ -15,7 +19,7 @@ export const metadata: Metadata = {
   openGraph: { title: "REACH Scholarships", description: "Real scholarships, checked every morning. Find yours in two minutes.", images: [{ url: "/og.png", width: 1536, height: 1024, alt: "REACH Scholarships" }] },
 };
 
-type Params = { q?: string; level?: string; deadline?: string; sort?: string; page?: string; state?: string; gpa?: string; major?: string; focus?: string; amount?: string; checked?: string };
+type Params = { q?: string; level?: string; deadline?: string; sort?: string; page?: string; state?: string; gpa?: string; major?: string; focus?: string; amount?: string; checked?: string; scope?: string; college?: string };
 
 const FOCUS = [
   ["first_gen", "First in my family"], ["black", "Black / African American"], ["hispanic", "Hispanic / Latino"], ["native", "Native / Indigenous"],
@@ -27,18 +31,21 @@ const STATES = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD M
 export default async function Page({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
   const page = Math.max(1, Number.parseInt(p.page ?? "1", 10) || 1);
-  let data: Search | null = null; let stats: Stats | null = null;
+  let data: Search | null = null; let stats: Stats2 | null = null;
+  const want = p.scope === "college" && /^\d{1,9}$/.test(p.college ?? "") ? "college" : p.scope === "all" ? "all" : "open";
   try {
     [data, stats] = await Promise.all([
-      rpc<Search>("eff_scholarships_find", { p: { q: p.q || null, level: p.level && p.level !== "all" ? p.level : null, deadline: p.deadline || "upcoming", sort: p.sort || "deadline", page, state: p.state || null,
-        gpa: p.gpa || null, major: p.major || null, focus: p.focus || null, amount_min: p.amount || null, verified: p.checked === "1" } }),
-      rpc<Stats>("eff_scholarships_stats"),
+      rpc<Search>("eff_scholarships_find2", { p: { q: p.q || null, level: p.level && p.level !== "all" ? p.level : null, deadline: p.deadline || "upcoming", sort: p.sort || "deadline", page, state: p.state || null,
+        gpa: p.gpa || null, major: p.major || null, focus: p.focus || null, amount_min: p.amount || null, verified: p.checked === "1", scope: want, unitid: want === "college" ? p.college : null } }),
+      rpc<Stats2>("eff_scholarships_stats2"),
     ]);
   } catch { /* shown below */ }
+  const scope = data?.scope ?? want;
+  const college = scope === "college" ? data?.college ?? null : null;
   const filtered = Boolean(p.q || (p.level && p.level !== "all") || (p.deadline && p.deadline !== "upcoming") || p.state || (p.sort && p.sort !== "deadline") || p.gpa || p.major || p.focus || p.amount || p.checked);
   const href = (n: number) => {
     const q = new URLSearchParams();
-    for (const k of ["q", "level", "deadline", "sort", "state", "gpa", "major", "focus", "amount", "checked"] as const) if (p[k]) q.set(k, p[k]!);
+    for (const k of ["q", "level", "deadline", "sort", "state", "gpa", "major", "focus", "amount", "checked", "scope", "college"] as const) if (p[k]) q.set(k, p[k]!);
     q.set("page", String(n));
     return `/scholarships?${q}`;
   };
@@ -48,7 +55,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
       <Top on="/scholarships" />
       <section className="sc-hero">
         <div className="sc-wrap">
-          <span className="sc-kick"><span className="dot" aria-hidden="true" />{stats ? `${stats.current.toLocaleString()} open right now · checked every morning` : "Checked every morning"}</span>
+          <span className="sc-kick"><span className="dot" aria-hidden="true" />{stats ? `${stats.open.toLocaleString()} open to any student · ${stats.campus.toLocaleString()} more at ${stats.colleges.toLocaleString()} colleges` : "Checked every morning"}</span>
           <h1>Get paid <em>to learn.</em></h1>
           <p>Real scholarships from the people who give them, updated every day. Search, get matched in two minutes, save your list and put the deadlines in your calendar. Free, always. Never pay to apply.</p>
           <div className="sc-acts">
@@ -63,7 +70,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
       <div className="sc-wrap sc-section">
         <div className="sc-doors">
           <a className="sc-door" href="https://my.estherfundsfoundation.org/kit/pell"><b>Protect your Pell</b><span>New for 2026–27: too much scholarship money can cost you your Pell Grant. Check before you say yes.</span></a>
-          <Link className="sc-door" href="/scholarships?deadline=soon"><b>Closing soon</b><span>{stats ? `${stats.closing_soon.toLocaleString()} close in the next 30 days.` : "Due in the next 30 days."}</span></Link>
+          <Link className="sc-door" href="/scholarships?deadline=soon"><b>Closing soon</b><span>{stats ? `${stats.open_soon.toLocaleString()} open to any student close in the next 30 days.` : "Due in the next 30 days."}</span></Link>
           <Link className="sc-door" href="/scholarships?deadline=rolling"><b>Apply anytime</b><span>Rolling deadlines: no clock ticking.</span></Link>
           <Link className="sc-door" href="/scholarships/eff"><b>EFF&rsquo;s own</b><span>The scholarships Esther Funds Foundation gives.</span></Link>
           <a className="sc-door" href="/scholarshipwalk"><b>The Scholarship Walk</b><span>167 hand-picked, in the order they close.</span></a>
@@ -74,8 +81,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
         <p className="sc-small">Pick a door. Every scholarship in the directory is still here; these just sort them for you.</p>
         <BrowseBlock />
 
-        <h2 className="sc-bh">Or search everything</h2>
-        <form id="search" className="sc-filters" action="/scholarships">
+        <h2 className="sc-bh" id="search">Or search everything</h2>
+        <ScopeBar scope={scope} college={college} stats={stats} />
+        <form className="sc-filters" action="/scholarships">
+          {scope !== "open" ? <input type="hidden" name="scope" value={scope} /> : null}
+          {scope === "college" && college ? <input type="hidden" name="college" value={String(college.unitid)} /> : null}
           <label className="sc-field grow">Search<input name="q" defaultValue={p.q} placeholder="nursing, HBCU, first-gen, a sponsor…" /></label>
           <label className="sc-field">I&rsquo;m in<select name="level" defaultValue={p.level ?? "all"}><option value="all">Any level</option>{LEVELS.map((l) => <option key={l.v} value={l.v}>{l.label}</option>)}</select></label>
           <label className="sc-field">Deadline<select name="deadline" defaultValue={p.deadline ?? "upcoming"}><option value="upcoming">Still open</option><option value="soon">Next 30 days</option><option value="rolling">Apply anytime</option></select></label>
@@ -93,13 +103,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           </details>
           <button className="sc-btn">Search</button>
         </form>
-        <p className="sc-small">A GPA or field filter hides only listings that say you don&rsquo;t qualify. Ones marked &ldquo;✓ Checked by EFF&rdquo; were checked on the provider&rsquo;s own page; the rest are listed as their source shows them.</p>
+        <p className="sc-small">A GPA or field filter hides only listings that say you don&rsquo;t qualify. Ones marked &ldquo;✓ Checked by EFF&rdquo; were checked on the provider&rsquo;s own page; &ldquo;Found on their site&rdquo; means REACH found the link there and hasn&rsquo;t read the details yet; the rest are listed as their source shows them. A search looks through every scholarship, college ones included.</p>
 
         {!data ? (
           <div className="sc-empty"><h2>The list didn&rsquo;t load.</h2><p>That&rsquo;s on us, not you. Refresh in a minute, or take the <a href="/scholarshipwalk">Scholarship Walk</a> in the meantime.</p></div>
         ) : data.items.length ? (
           <>
-            <p className="sc-count">{data.total.toLocaleString()} {data.total === 1 ? "scholarship" : "scholarships"}{filtered ? " match" : " open"} · page {data.page} of {data.pages}{filtered ? <> · <Link href="/scholarships">clear</Link></> : null}</p>
+            <p className="sc-count">{(filtered ? data.total : data.total - (data.leads ?? 0)).toLocaleString()} {(filtered ? data.total : data.total - (data.leads ?? 0)) === 1 ? "scholarship" : "scholarships"}{filtered ? " match" : scope === "college" && college ? ` only for ${college.name} students` : scope === "open" ? " open to any student" : " open"}{!filtered && data.leads ? ` · plus ${data.leads.toLocaleString()} ${data.leads === 1 ? "link" : "links"} REACH found and hasn\u2019t read yet, listed last` : ""} · page {data.page} of {data.pages}{filtered ? <> · <Link href={scope === "college" && college ? `/scholarships?scope=college&college=${college.unitid}#search` : scope === "all" ? "/scholarships?scope=all#search" : "/scholarships#search"}>clear</Link></> : null}</p>
             <div className="sc-grid">{data.items.map((c) => <CardView key={c.slug} c={c} />)}</div>
             {data.pages > 1 ? (
               <nav className="sc-pages" aria-label="Pages">
@@ -109,6 +119,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
               </nav>
             ) : null}
           </>
+        ) : scope === "college" && college && !filtered ? (
+          <div className="sc-empty"><h2>REACH hasn&rsquo;t read {college.name}&rsquo;s own scholarships yet.</h2>
+            <p>Ask your financial aid office which ones you&rsquo;re in line for, see <Link href={`/my-college/${college.unitid}`}>what REACH has on {college.name}</Link>, or <Link href="/scholarships/missing">tell us one we&rsquo;re missing</Link>. Scholarships <Link href="/scholarships#search">open to any student</Link> are still yours to apply to.</p></div>
         ) : stats && !stats.current ? (
           <div className="sc-empty"><h2>The list is filling up.</h2><p>REACH is reading today&rsquo;s scholarships right now. Check back in a few minutes, or take the <a href="/scholarshipwalk">Scholarship Walk</a> while you wait.</p></div>
         ) : (

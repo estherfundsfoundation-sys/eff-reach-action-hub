@@ -60,6 +60,9 @@ export default function Builder() {
   useEffect(() => {
     const p = readPass(); setPass(p); setReady(true); load(p);
     const q = new URLSearchParams(location.search);
+    // A scholarship handed over from Match me or a scholarship's page: /apply-with-me?add=<slug>. It waits in this
+    // tab until she is signed in, then joins her list and its kit opens.
+    if (q.get("add")) { try { sessionStorage.setItem("reach-aw-add", q.get("add")!.slice(0, 120)); } catch { /* private mode */ } }
     if (q.get("kit")) { setKitId(q.get("kit")); setView("kit"); }
     else if (location.hash === "#tracker") setView("tracker");
     const up = () => { const n = readPass(); setPass(n); load(n); };
@@ -73,6 +76,18 @@ export default function Builder() {
     try { const r = await call<T & Me>(fn, { p_token: pass.token, ...body }); if (r && (r as Me).apps) setMe(onlySch(r as Me)); return r; }
     catch (e) { if (!(e instanceof SignedOut)) setErr(e instanceof Error ? e.message : "That didn't save."); return null; }
   }, [pass]);
+
+  useEffect(() => {
+    if (!pass || !me) return;
+    let slug: string | null = null;
+    try { slug = sessionStorage.getItem("reach-aw-add"); if (slug) sessionStorage.removeItem("reach-aw-add"); } catch { /* private mode */ }
+    if (!slug) return;
+    const open = (id: string) => { setKitId(id); setView("kit"); history.replaceState(null, "", `${location.pathname}?kit=${id}`); };
+    const have = me.apps.find((a) => a.slug === slug);
+    if (have) { open(have.id); return; }
+    run<{ id: string }>("eff_raw_app_save", { p: { slug } }).then((r) => { if (r?.id) open(r.id); });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pass, me === null]);
 
   function go(v: View, id?: string) {
     setView(v); if (id !== undefined) setKitId(id);
@@ -373,9 +388,9 @@ function MatchesView({ me, run, openKit }: { me: Me; run: <T>(fn: string, b: Rec
     if (!mp.level) { setErr("Add where you are in school (Your profile → School) so REACH can match you."); return; }
     setErr(""); setBusy(true);
     try {
-      const r = await fetch("/api/scholarships/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(mp) });
+      const r = await fetch("/api/scholarships/match", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...mp, checked: true }) });
       const j = await r.json(); if (!r.ok) throw new Error(j.error || "Try again in a minute.");
-      setRes(j.matches);
+      setRes([...(j.checked ?? []), ...j.matches]);
     } catch (e) { setErr(e instanceof Error ? e.message : "Try again in a minute."); }
     setBusy(false);
   }

@@ -24,7 +24,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   if (!b) notFound();
   const page = Math.max(1, Number.parseInt((await searchParams).page ?? "1", 10) || 1);
   let data: Search | null = null;
-  try { data = await rpc<Search>("eff_scholarships_find", { p: { deadline: "upcoming", sort: "deadline", ...b.find, page } }); } catch { /* shown below */ }
+  try { data = await rpc<Search>("eff_scholarships_find2", { p: { deadline: "upcoming", sort: "deadline", scope: "all", ...b.find, page } }); } catch { /* shown below */ }
   const href = (n: number) => `/scholarships/browse/${b.key}?page=${n}`;
   return (
     <main className="sc">

@@ -2,15 +2,19 @@
    (eff-scholarship-portal src/lib/scholarship-matching.ts) and pointed at the
    eligibility fields MyEFF's importer writes (academic_levels, residency,
    fields_of_study, institutions, gpa_min, categories). It explains every match
-   and flags what the student still has to confirm; the provider decides. */
+   and flags what the student still has to confirm; the provider decides.
+
+   14 Dec 2026: this scorer now ranks only the wider list (listings as their sources show them). The checked
+   records are matched in MyEFF by eff_sch_match2, which knows the student's college: a scholarship that only one
+   college's students can get is shown only to students at that college ("mine"). */
 import type { Card } from "./lib";
 
 export type Profile = {
-  level?: string | null; state?: string | null; school?: string | null; field?: string | null;
+  level?: string | null; state?: string | null; school?: string | null; unitid?: number | null; field?: string | null;
   gpa?: string | null; identity?: string[]; needs?: string[];
 };
-export type Candidate = Card & { eligibility?: Record<string, unknown> | null };
-export type Match = { item: Card; score: number; confidence: "strong" | "possible" | "broad"; reasons: string[]; cautions: string[] };
+export type Candidate = Card & { eligibility?: Record<string, unknown> | null; mine?: boolean };
+export type Match = { item: Card; score: number; confidence: "strong" | "possible" | "broad"; reasons: string[]; cautions: string[]; mine?: boolean };
 
 const list = (v: unknown) => (Array.isArray(v) ? v.map(String).map((x) => x.toLowerCase().trim()).filter(Boolean) : []);
 const norm = (v: unknown) => String(v ?? "").toLowerCase().trim();
@@ -26,6 +30,22 @@ const TAGS: Record<string, string[]> = {
   women: ["women", "woman"], immigrant: ["daca", "undocumented", "dreamer", "heritage-immigrant"],
 };
 
+/* The quiz's answers in the words MyEFF's eff_sch_match2 reads. */
+export const FOCUS_OF: Record<string, string> = {
+  "first-generation": "first_gen", "black-african-american": "black", "hispanic-latino": "hispanic", "native-indigenous": "native", aapi: "asian",
+  women: "women", "veteran-military": "military", disability: "disability", lgbtq: "lgbtq", immigrant: "immigrant", foster: "foster",
+  hbcu: "hbcu", "community-college": "community_college", "parenting-student": "parent",
+};
+export const LEVEL_OF: Record<string, string> = { "high school": "high_school", undergraduate: "undergraduate", graduate: "graduate", "trade school": "trade" };
+export const GPA_LOW: Record<string, string> = { "3.5-4.0": "3.5", "3.0-3.49": "3.0", "2.5-2.99": "2.5", "2.0-2.49": "2.0", "below-2.0": "1.9" };
+export function deepProfile(p: Profile, more: { enrollment?: string; citizenship?: string; need?: string } = {}) {
+  return {
+    state: p.state ? p.state.toUpperCase() : null, level: LEVEL_OF[p.level ?? ""] || null, gpa: p.gpa ? GPA_LOW[p.gpa] || null : null, major: p.field || null,
+    unitid: p.unitid ?? null, enrollment: more.enrollment || null, citizenship: more.citizenship || null, need: more.need || null,
+    focus: (p.identity ?? []).map((x) => FOCUS_OF[x]).filter(Boolean),
+  };
+}
+
 export function score(p: Profile, s: Candidate): Match {
   const e = s.eligibility ?? {};
   let n = 20; const reasons: string[] = []; const cautions: string[] = [];
@@ -35,7 +55,7 @@ export function score(p: Profile, s: Candidate): Match {
     else if (p.level) { n -= 45; cautions.push("The listed level may not match yours."); }
   }
   const states = list(e.residency);
-  if (states.length) {
+  if (states.length && !states.includes("us")) {
     const st = norm(p.state);
     if (st && states.includes(st)) { n += 18; reasons.push(`For students in ${p.state?.toUpperCase()}.`); }
     else if (st) { n -= 35; cautions.push("It's limited to students from certain states."); }
@@ -48,7 +68,8 @@ export function score(p: Profile, s: Candidate): Match {
     else cautions.push("Add your major to check the field requirement.");
   }
   const schools = list(e.institutions);
-  if (schools.length) {
+  if (s.mine) { n += 24; reasons.push("Only students at your college can get this one."); }
+  else if (schools.length) {
     if (p.school && overlaps([p.school], schools)) { n += 24; reasons.push("Your school is named: this one is for your campus."); }
     else if (p.school) { n -= 40; cautions.push("It's for students at a specific school."); }
     else { n -= 15; cautions.push("It's for students at one specific school."); }
@@ -66,11 +87,11 @@ export function score(p: Profile, s: Candidate): Match {
     const days = Math.ceil((new Date(`${s.deadline}T23:59:59Z`).getTime() - Date.now()) / 86400000);
     if (days >= 0 && days <= 30) { n += 8; reasons.push(`Closes in about ${days} day${days === 1 ? "" : "s"}. Worth doing now.`); }
   }
-  if (!levels.length && !states.length && !fields.length && !schools.length) cautions.push("Their eligibility isn't spelled out here; read the provider's page carefully.");
+  if (!levels.length && !states.length && !fields.length && !schools.length && !s.mine) cautions.push("Their eligibility isn't spelled out here; read the provider's page carefully.");
   n = Math.max(0, Math.min(100, n));
   const confidence = n >= 70 && cautions.length <= 1 ? "strong" : n >= 40 ? "possible" : "broad";
-  const { eligibility: _drop, ...item } = s; void _drop;
-  return { item, score: n, confidence, reasons: reasons.length ? reasons : ["Broadly open. Worth a look."], cautions };
+  const { eligibility: _drop, mine, ...item } = s; void _drop;
+  return { item, score: n, confidence, reasons: reasons.length ? reasons : ["Broadly open. Worth a look."], cautions, mine: Boolean(mine) };
 }
 
 export function rank(p: Profile, items: Candidate[], limit = 100) {

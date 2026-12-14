@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dueLabel, urgent, checkedOn, type Card } from "./lib";
+import { dueLabel, urgent, checkedOn, isChecked, isLead, type Card } from "./lib";
 import { SaveButton } from "./parts";
 import { GROUPS } from "./browse";
 
@@ -8,12 +8,13 @@ export function CardView({ c }: { c: Card }) {
   return (
     <article className="sc-card">
       {c.featured ? <span className="sc-feat">EFF pick</span> : null}
-      {c.deep?.verified ? <span className="sc-checked" title={`Checked on the provider's own page ${checkedOn(c.deep.last_verified_at) || ""}`}>✓ Checked by EFF</span> : null}
+      {isChecked(c) ? <span className="sc-checked" title={`Checked on the provider's own page ${checkedOn(c.deep?.last_verified_at) || ""}`}>✓ Checked by EFF</span>
+        : isLead(c) ? <span className="sc-checked found" title="REACH found this on the provider's own site and hasn't read the details yet">Found on their site</span> : null}
       <span className={`sc-due${urgent(c) ? " hot" : ""}`}>{urgent(c) ? "⏳ " : ""}{dueLabel(c)}</span>
-      <div className={c.amount && /\d/.test(c.amount) ? "sc-amt" : "sc-amt quiet"}>{c.amount && /\d/.test(c.amount) ? c.amount : c.deep ? "Amount not stated" : "Amount varies"}</div>
+      <div className={c.amount && /\d/.test(c.amount) ? "sc-amt" : "sc-amt quiet"}>{c.amount && /\d/.test(c.amount) ? c.amount : isLead(c) ? "Details on their page" : c.deep ? "Amount not stated" : "Amount varies"}</div>
       <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
       {c.sponsor ? <p className="sc-by">Offered by {c.sponsor}</p> : null}
-      {c.deep?.last_verified_at ? <p className="sc-by sc-last">Last checked {checkedOn(c.deep.last_verified_at)}</p> : null}
+      {isChecked(c) && c.deep?.last_verified_at ? <p className="sc-by sc-last">Last checked {checkedOn(c.deep.last_verified_at)}</p> : null}
       <SaveButton slug={c.slug} compact />
     </article>
   );
