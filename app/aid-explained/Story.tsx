@@ -60,6 +60,7 @@ export default function Story() {
             <div><b>2</b><span>Then we say it in plain words.</span></div>
             <div><b>3</b><span>Then you answer one easy question.</span></div>
           </div>
+          <p className="ae-alt">This is the reading version. <a href="/aid-explained">Play the story instead</a>: same eight parts, and you do something in each one.</p>
           <p className="ae-note"><b>One honest thing first.</b> Your school&rsquo;s financial aid office makes the decisions about your aid. This page helps you understand the rules, find the right door, bring the right papers and say the right words.</p>
 
           <nav className="ae-toc" aria-label="Parts">{CHAPTERS.map((c) => <a key={c.key} href={`#${c.key}`}><span>{c.n}</span>{c.title}</a>)}</nav>

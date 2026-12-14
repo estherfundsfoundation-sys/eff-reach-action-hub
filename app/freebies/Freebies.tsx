@@ -38,12 +38,27 @@ function tap(slug: string) {
   } catch { /* counting is optional */ }
 }
 
-function Card({ d, got, toggle, big }: { d: Deal; got: boolean; toggle: () => void; big?: boolean }) {
+/* A day that is n days before an ISO date, as an ISO date (the same on the server and in the browser). */
+function before(iso: string, n: number) {
+  const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+}
+const endsLabel = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+/* Remind me (14 Dec 2026): an offer with a last day opens REACH's reminder already filled in, two days early;
+   a free trial opens it with the words written, and she picks the day it would charge. */
+function remindHref(d: Deal) {
+  if (d.ends_on) return `/remind?title=${encodeURIComponent(`Claim ${d.brand}: ${d.title}`.slice(0, 130))}&day=${before(d.ends_on, 2)}`;
+  if (d.kind === "trial") return `/remind?q=${encodeURIComponent(`Cancel or keep my ${d.brand} free trial before it charges`)}`;
+  return "";
+}
+
+function Card({ d, got, toggle, big, ends }: { d: Deal; got: boolean; toggle: () => void; big?: boolean; ends?: boolean }) {
+  const remind = remindHref(d);
   return (
     <article className={`fb-card${big ? " big" : ""}${got ? " got" : ""}`}>
       <div className="fb-tags">
         <span className={`fb-kind k-${d.kind}`}>{KIND[d.kind] || d.kind}</span>
-        {d.closing_soon && d.ends_on ? <span className="fb-soon">Ends {new Date(`${d.ends_on}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span> : null}
+        {(ends || d.closing_soon) && d.ends_on ? <span className="fb-soon">Ends {endsLabel(d.ends_on)}</span> : null}
       </div>
       <p className="fb-brand">{d.brand}</p>
       <h3>{d.title}</h3>
@@ -53,6 +68,7 @@ function Card({ d, got, toggle, big }: { d: Deal; got: boolean; toggle: () => vo
       <div className="fb-acts">
         <a className="sc-btn sm" href={d.url} target="_blank" rel="noopener noreferrer" onClick={() => tap(d.slug)}>Get it ↗</a>
         <button type="button" className={`sc-btn sm ghost${got ? " on" : ""}`} aria-pressed={got} onClick={toggle}>{got ? "✓ Got it" : "I got it"}</button>
+        {remind && !got ? <Link className="fb-remind" href={remind}>⏰ Remind me</Link> : null}
       </div>
     </article>
   );
@@ -77,7 +93,15 @@ export default function Freebies({ data }: { data: Data | null }) {
   const answered = CHECKS.filter((c) => ans[c.id] !== undefined).length;
   const missing = CHECKS.filter((c) => ans[c.id] === c.when).flatMap((c) => c.slugs)
     .map((s) => deals.find((d) => d.slug === s)).filter((d): d is Deal => Boolean(d));
-  const ff = data?.free_friday;
+  /* Closing soon: every offer with a last day in the next six weeks, soonest first. Measured from the week the
+     server sent, so the server and the browser agree. */
+  const closing = useMemo(() => {
+    const from = data?.week || ""; if (!from) return [] as Deal[];
+    const limit = before(from, -45);
+    return deals.filter((d) => d.ends_on && d.ends_on <= limit).sort((a, b) => String(a.ends_on).localeCompare(String(b.ends_on)));
+  }, [deals, data]);
+  const ffRaw = data?.free_friday;
+  const ff = ffRaw && !closing.some((c) => c.slug === ffRaw.slug) ? ffRaw : null;
 
   async function share() {
     const url = "https://reach.estherfundsfoundation.org/freebies";
@@ -100,6 +124,21 @@ export default function Freebies({ data }: { data: Data | null }) {
           </div>
           {got.length ? <p className="fb-tally">🎉 You&rsquo;ve claimed <b>{got.length}</b> freebie{got.length === 1 ? "" : "s"}. Keep going.</p> : null}
         </div></section>
+
+        {closing.length ? (
+          <section className="sc-wrap fb-closing" aria-label="Closing soon">
+            <div className="fb-ff-label"><span>⏰ Closing soon</span><small>Claim {closing.length === 1 ? "this" : "these"} before the last day. After that {closing.length === 1 ? "it’s" : "they’re"} gone.</small></div>
+            <div className="fb-grid">{closing.map((d) => <Card key={d.slug} d={d} ends big={closing.length === 1} got={got.includes(d.slug)} toggle={() => toggle(d.slug)} />)}</div>
+          </section>
+        ) : null}
+
+        <aside className="sc-wrap fb-tip" aria-label="A tip for free trials">
+          <div>
+            <b>Free trial that asks for a card?</b>
+            <span>Set a reminder 48 hours before it renews, or pay with a virtual card that has a $1 limit, so nothing bills you by surprise.</span>
+          </div>
+          <Link className="sc-btn sm ghost" href={`/remind?q=${encodeURIComponent("Cancel or keep my free trial before it charges")}`}>⏰ Remind me</Link>
+        </aside>
 
         {ff ? (
           <section className="sc-wrap fb-ff" aria-label="Free Friday">
