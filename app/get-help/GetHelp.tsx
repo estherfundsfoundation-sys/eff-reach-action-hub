@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { SiteTop } from "../myreach/ui";
+import { SiteTop, SiteFoot } from "../myreach/ui";
 import { byKey, fullHref, type ReachResource } from "./resources";
 import { count } from "../Count";
 import CollegeGems from "../CollegeGems";
@@ -117,7 +117,7 @@ export default function GetHelp() {
     navigator.clipboard?.writeText(need.say).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1800); }).catch(() => {});
   }
 
-  return (
+  return (<>
     <main className="gh">
       <div className="gh-crisis" role="note">In crisis or worried about a friend? <a href="tel:988">Call or text 988</a> · In danger now? <a href="tel:911">911</a></div>
 
@@ -288,12 +288,9 @@ export default function GetHelp() {
         </div>
       ) : null}
 
-      <footer className="gh-foot">
-        <p>REACH is EFF&rsquo;s student support: <a href="/">REACH home</a> · <a href="/scholarships">Scholarships</a> · <a href="https://my.estherfundsfoundation.org/kit">Survival Kit</a></p>
-        <p className="gh-small">Before you drop out, REACH.</p>
-      </footer>
     </main>
-  );
+    <SiteFoot />
+  </>);
 }
 
 function Suggest({ school, inst, state, city }: { school: School | null; inst: string | null; state: string; city: string }) {

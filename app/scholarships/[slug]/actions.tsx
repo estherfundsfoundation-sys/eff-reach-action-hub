@@ -7,6 +7,13 @@ export function CalendarButton({ item }: { item: Pick<Card, "slug" | "title" | "
   return <button type="button" className="sc-btn ghost" onClick={() => downloadIcs([item], `${item.slug}.ics`)}>Add to my calendar</button>;
 }
 
+/* Hands the deadline to Remind me (/remind), which shows it for her to confirm before anything is saved. */
+export function RemindButton({ item }: { item: Pick<Card, "slug" | "title" | "deadline"> }) {
+  if (!item.deadline) return null;
+  const q = new URLSearchParams({ title: `Apply: ${item.title}`.slice(0, 140), day: item.deadline.slice(0, 10), kind: "form", note: `https://reach.estherfundsfoundation.org/scholarships/${item.slug}` });
+  return <a className="sc-btn ghost" href={`/remind?${q.toString()}`}>Remind me before it&rsquo;s due</a>;
+}
+
 const REASONS = [
   { v: "broken_link", label: "The link is broken" },
   { v: "expired", label: "It's already closed" },

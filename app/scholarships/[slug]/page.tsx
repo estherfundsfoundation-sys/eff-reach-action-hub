@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, hasAmount, amountIsShort, amountVaries, type Detail, type Deep } from "../lib";
 import { Top, SaveButton, Foot } from "../parts";
-import { CalendarButton, ReportProblem } from "./actions";
+import { CalendarButton, RemindButton, ReportProblem } from "./actions";
 import "../scholarships.css";
 
 /* One scholarship: what it is, when it closes, where to apply (the provider's own page),
@@ -108,6 +108,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
             {s.current ? <Link className="sc-btn" href={`/apply-with-me?add=${encodeURIComponent(s.slug)}`}>Apply with me</Link> : null}
             <SaveButton slug={s.slug} />
             {s.deadline && s.current ? <CalendarButton item={{ slug: s.slug, title: s.title, sponsor: s.sponsor, deadline: s.deadline }} /> : null}
+            {s.deadline && s.current ? <RemindButton item={{ slug: s.slug, title: s.title, deadline: s.deadline }} /> : null}
           </div>
 
           {s.deep ? <DeepFacts d={s.deep} /> : null}

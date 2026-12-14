@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { readSaved, writeSaved } from "./lib";
-import { SiteTop } from "../myreach/ui";
+import { SiteTop, SiteFoot } from "../myreach/ui";
 
 /* Shared pieces for REACH Scholarships: the top bar and the save heart. */
 
@@ -57,13 +57,13 @@ export function SaveButton({ slug, compact = false }: { slug: string; compact?: 
 }
 
 export function Foot() {
-  return (
+  return (<>
     <footer className="sc-foot">
       <div className="sc-wrap">
-        <p><b>How this list works.</b> Every morning REACH reads scholarship listings from providers&rsquo; own pages, open data and 26 university scholarship portals, checks that the links still work, and closes listings once their deadline passes. These scholarships are run by other organizations: EFF doesn&rsquo;t choose winners or see your application, and never charges you anything. Always check the provider&rsquo;s page. <b>Never pay to apply.</b></p>
+        <p><b>How this list works.</b> Every morning REACH reads scholarship listings from providers&rsquo; own pages, open data and colleges&rsquo; own scholarship portals, checks that the links still work, and closes listings once their deadline passes. These scholarships are run by other organizations: EFF doesn&rsquo;t choose winners or see your application, and never charges you anything. Always check the provider&rsquo;s page. <b>Never pay to apply.</b></p>
         <p>Saved scholarships and quiz answers stay on this device. Nothing is sent to EFF.</p>
-        <p><Link href="/">REACH home</Link> · <Link href="/get-help">Get Help</Link> · <a href="https://www.estherfundsfoundation.org">Esther Funds Foundation</a> · <a href="https://my.estherfundsfoundation.org/lighthouse">Talk to a person at EFF</a></p>
       </div>
     </footer>
-  );
+    <SiteFoot />
+  </>);
 }

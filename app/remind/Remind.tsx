@@ -103,7 +103,14 @@ export default function Remind() {
       if (p) await load(p); else setItems(readLocal());
       setReady(true);
       const pre = (q.get("q") || "").slice(0, 200);
-      if (pre.trim()) { setText(pre); setDraft(makeDraft(pre)); }
+      const given = (q.get("title") || "").replace(/\s+/g, " ").trim().slice(0, 140); const gday = q.get("day") || "";
+      if (given && /^\d{4}-\d{2}-\d{2}$/.test(gday)) {
+        /* another REACH page (a scholarship's deadline, say) handed over a day and a title: no guessing needed */
+        const gtime = /^\d{2}:\d{2}$/.test(q.get("time") || "") ? (q.get("time") as string) : ""; const allDay = !gtime;
+        const k = KINDS.some((x) => x.k === q.get("kind")) ? (q.get("kind") as Kind) : "other";
+        const due = fromParts(gday, gtime, allDay);
+        setDraft({ title: given, day: gday, time: gtime, allDay, kind: k, note: (q.get("note") || "").slice(0, 300), nudges: due ? defaultNudges(k, due, allDay) : [], touched: false, heard: given, repeat: "" });
+      } else if (pre.trim()) { setText(pre); setDraft(makeDraft(pre)); }
     })();
     const tick = setInterval(() => setNow(new Date()), 60000);
     const onPass = () => { const np = readPass(); setPass(np); if (!np) { setMe(null); setItems(readLocal()); } };
