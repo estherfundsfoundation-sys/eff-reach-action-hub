@@ -1,9 +1,16 @@
 /* The REACH revamp skin (14 Dec 2026). One header, one footer and one set of colors on every page that uses SiteTop.
    EFF royal purple and white, lavender for air, gold for the small moments, coral only for SOS. Loaded from ui.tsx.
    Selectors start with `body` so they win over each page's own stylesheet whatever order the CSS arrives in. */
-body .sc { --p:#42127f; --pv:#6a2bc9; --pl:#f1eafb; --b:#e6dcf6; --y:#e8c65a; background:#fff; }
-@media (prefers-color-scheme: light), (prefers-color-scheme: no-preference) { body .sc { --c:#42127f; --s:#fff; --i:#1a1226; --i2:#5e5672; } }
-@media (prefers-color-scheme: dark) { body .sc { --y:#e8c65a; background:#120a1d; } }
+body .sc { --y:#e8c65a; }
+@media (prefers-color-scheme: light), (prefers-color-scheme: no-preference) { body .sc { --p:#42127f; --pv:#6a2bc9; --pl:#f1eafb; --b:#e6dcf6; --c:#42127f; --s:#fff; --i:#1a1226; --i2:#5e5672; background:#fff; } }
+@media (prefers-color-scheme: dark) {
+  body .sc { background:#120a1d; }
+  .rk-top { background:rgba(18,10,29,.9) !important; border-bottom-color:rgba(205,180,245,.16) !important; }
+  .rk-links a { color:#f4eefc !important; } .rk-links a:hover { background:#2a1a40; } .rk-acct { color:#cdb4f5 !important; }
+  .rk-brand { background:#cdb4f5 !important; color:#1b1227 !important; } .rk-brand small { color:#42127f !important; }
+  .rk-menu { background:#1c1229 !important; border-color:#3b2a57 !important; color:#f4eefc !important; } .rk-menu i { background:#f4eefc !important; }
+  .hm-walk { background:#2a1a40 !important; } .hm-areagrid a:first-child { background:#2a1a40 !important; }
+}
 body .sc h1, body .sc h2 { font-family:"Bricolage Grotesque", var(--rx-head), sans-serif; letter-spacing:-.035em; }
 
 .rk-top { position:sticky; top:0; z-index:50; background:rgba(255,255,255,.9); backdrop-filter:blur(14px) saturate(160%); border-bottom:1px solid rgba(66,18,127,.1); font-family:var(--rx-body),sans-serif; }
