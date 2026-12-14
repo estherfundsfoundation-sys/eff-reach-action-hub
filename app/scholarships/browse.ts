@@ -22,7 +22,7 @@ const level: Browse[] = [
   { key: "graduate", group: "level", label: "Grad students", title: "Scholarships for graduate students", blurb: "Master's, doctoral and professional school.", find: { level: "graduate" } },
   { key: "trade-school", group: "level", label: "Trade school", title: "Scholarships for trade and technical school", blurb: "For students learning a trade or earning a certificate.", find: { level: "trade school" } },
 ];
-const FOR: Array<[string, string, string, string]> = [
+export const FOR: Array<[string, string, string, string]> = [
   ["first-gen", "first_gen", "First in my family", "first-generation college students"],
   ["black-students", "black", "Black / African American", "Black and African American students"],
   ["hispanic-latino", "hispanic", "Hispanic / Latino", "Hispanic and Latino students"],
@@ -38,7 +38,7 @@ const FOR: Array<[string, string, string, string]> = [
 ];
 const made: Browse[] = FOR.map(([key, focus, label, who]) => ({ key, group: "for", label, title: `Scholarships for ${who}`, blurb: `Scholarships that name ${who} in who they are for.`, find: { focus } }));
 
-const FIELDS: Array<[string, string, string]> = [
+export const FIELDS: Array<[string, string, string]> = [
   ["nursing", "Nursing", "nursing"], ["health", "Health & medicine", "health"], ["education", "Education & teaching", "education"],
   ["business", "Business", "business"], ["engineering", "Engineering", "engineering"], ["computer-science", "Computer science & tech", "computer"],
   ["science", "Science", "science"], ["math", "Math", "math"], ["arts", "Art & design", "art"], ["music", "Music", "music"],

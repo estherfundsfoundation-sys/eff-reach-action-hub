@@ -8,7 +8,7 @@ import { amountParts, amountRest, hasAmount } from "./lib";
 export function CardAmount({ amount, none }: { amount?: string | null; none: string }) {
   if (!hasAmount(amount)) return <div className="sc-amt quiet">{none}</div>;
   const p = amountParts(amount);
-  if (!p.head) return <div className="sc-amt quiet">{amountRest(p.rest, 96)}</div>;
+  if (!p.head) return <div className="sc-amt quiet lone">{amountRest(p.rest, 96)}</div>;
   return (
     <>
       <div className={p.size === "big" ? "sc-amt" : "sc-amt mid"}>{p.head}</div>

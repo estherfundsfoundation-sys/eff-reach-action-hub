@@ -10,9 +10,10 @@ import { SiteTop, SiteFoot } from "../myreach/ui";
 export const SCH_TABS = [
   { href: "/scholarships", label: "All scholarships" },
   { href: "/scholarships/match", label: "Match me" },
+  { href: "/scholarships/saved", label: "Saved" },
+  { href: "/scholarships#browse", label: "Browse lists" },
   { href: "/apply-with-me", label: "Apply With Me" },
   { href: "/apply-with-me/college", label: "Apply to college" },
-  { href: "/scholarships/saved", label: "Saved" },
   { href: "/scholarships/recipients", label: "Past recipients" },
   { href: "/scholarships/toolkits", label: "Toolkits" },
   { href: "https://my.estherfundsfoundation.org/kit/pell", label: "Protect my Pell" },
@@ -41,17 +42,19 @@ export function Top({ on }: { on: string }) {
   );
 }
 
-export function SaveButton({ slug, compact = false }: { slug: string; compact?: boolean }) {
+/* `icon`: the heart alone, for the directory's compact cards (it carries its own spoken label). */
+export function SaveButton({ slug, compact = false, icon = false }: { slug: string; compact?: boolean; icon?: boolean }) {
   const [on, setOn] = useState(false);
   useEffect(() => {
     const up = () => setOn(readSaved().includes(slug));
     up(); window.addEventListener("reach-saved", up);
     return () => window.removeEventListener("reach-saved", up);
   }, [slug]);
+  const label = on ? "Saved to this phone. Tap to take it off your list." : "Save to my list";
   return (
-    <button type="button" className={`sc-save${on ? " on" : ""}`} aria-pressed={on}
+    <button type="button" className={`sc-save${icon ? " icon" : ""}${on ? " on" : ""}`} aria-pressed={on} aria-label={icon ? label : undefined} title={icon ? label : undefined}
       onClick={() => { const cur = readSaved(); writeSaved(on ? cur.filter((s) => s !== slug) : [slug, ...cur.filter((s) => s !== slug)]); }}>
-      <span aria-hidden="true">{on ? "♥" : "♡"}</span>{compact ? (on ? "Saved" : "Save") : on ? "Saved to this phone" : "Save it"}
+      <span aria-hidden="true">{on ? "♥" : "♡"}</span>{icon ? null : compact ? (on ? "Saved" : "Save") : on ? "Saved to this phone" : "Save it"}
     </button>
   );
 }

@@ -44,7 +44,9 @@ export type Detail = Card & {
   source: { name: string; url: string; permission: string; note: string | null };
 };
 export type College = { unitid: number; name: string; state?: string | null };
-export type Search = { total: number; page: number; pages: number; items: Card[]; verified_open?: number; scope?: "open" | "college" | "all"; college?: College | null; leads?: number };
+/* `named` (eff_scholarships_find3): when a field, a state or a level is chosen, how many of the results are made for
+   that pick. They come first in `items`; null when none of the three is chosen. */
+export type Search = { total: number; page: number; pages: number; items: Card[]; verified_open?: number; scope?: "open" | "college" | "all"; college?: College | null; leads?: number; named?: number | null };
 export type Stats = { current: number; closing_soon: number; sources: number; updated: string | null };
 /* eff_scholarships_stats2: "open" = open to students anywhere and carrying real facts; "campus" = only for
    students at one college, across "colleges" colleges. */

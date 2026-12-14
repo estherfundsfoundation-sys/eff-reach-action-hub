@@ -296,3 +296,145 @@
 .sc-scope i { font-style:normal; font-weight:800; font-size:13px; opacity:.85; }
 .sc-scope-pick { margin:0 0 14px; padding:14px; border-radius:18px; background:var(--s); border:1px solid var(--b); max-width:560px; }
 .sc-sub-h { margin:16px 0 8px; font:800 16px/1.25 var(--rx-head); color:var(--p); }
+
+/* ── The directory, easier to get around (14 Dec 2026) ──────────────────────────────────────────────────────────
+   Measured on a phone before this: five screens of scrolling before the first scholarship, Search and "More" sent
+   her back to the top, and these tabs didn't show at all. */
+
+/* An old site-wide rule (globals.css: nav{display:none} under 1000px) hid the scholarship tabs on phones and
+   tablets, so there was no way to reach Saved from a phone. They are a row she can slide. */
+.sc-sub { display:block; position:relative; }
+@media (max-width:999px) {
+  .sc-sub .sc-wrap { padding-top:2px; padding-bottom:2px; padding-right:34px; }
+  .sc-sub a { display:inline-flex; align-items:center; min-height:44px; padding:0 11px; font-size:15px; }
+  .sc-sub::after { content:""; position:absolute; top:0; right:0; bottom:1px; width:34px; pointer-events:none; background:linear-gradient(90deg, transparent, var(--s) 70%); }
+}
+
+/* a shorter hero, so the scholarships are in reach */
+.sc-hero.sc-hero-dir { padding:24px 0 14px; }
+.sc-hero.sc-hero-dir h1 { margin:8px 0 8px; font-size:clamp(38px,6.4vw,66px); }
+.sc-hero.sc-hero-dir p { font-size:17px; line-height:1.45; }
+.sc-hero.sc-hero-dir .sc-acts { margin-top:14px; }
+.sc-hero-sm-p { display:none; }
+@media (max-width:640px) {
+  .sc-hero.sc-hero-dir { padding:18px 0 10px; }
+  .sc-hero.sc-hero-dir .sc-kick { font-size:11.5px; letter-spacing:.12em; }
+  .sc-hero.sc-hero-dir p { font-size:15.5px; }
+  .sc-hero-lg { display:none; }
+  .sc-hero-sm-p { display:block; }
+  .sc-hero.sc-hero-dir .sc-acts { margin-top:12px; gap:8px; }
+  .sc-hero.sc-hero-dir .sc-btn { min-height:46px; padding:0 16px; font-size:15px; }
+}
+
+.sc-hero.sc-hero-list { padding:22px 0 12px; }
+.sc-hero.sc-hero-list h1 { margin:8px 0 6px; }
+.sc-hero.sc-hero-list p { font-size:16px; line-height:1.45; }
+
+/* finder beside the results on a computer, above them on a phone.
+   minmax(0,1fr): without it a grid column grows to fit its widest child and the panel runs off the screen. */
+.sc-dir { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding-top:8px; padding-bottom:6px; scroll-margin-top:72px; }
+.sc-dir-side, .sc-dir-main { min-width:0; }
+/* overflow-anchor: the browser must not "follow" a card when the list changes under her (a card that moved from
+   the 3rd place to the 40th would drag the page with it); the page stays where she is. */
+.sc-dir-main { scroll-margin-top:76px; transition:opacity .15s; overflow-anchor:none; }
+html.sc-busy .sc-dir-main { opacity:.45; }
+@media (min-width:1000px) {
+  .sc-wrap.sc-dir { max-width:1180px; grid-template-columns:320px minmax(0,1fr); gap:26px; align-items:start; padding-top:14px; }
+  .sc-dir-side { position:sticky; top:78px; max-height:calc(100vh - 92px); overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; }
+}
+
+.sc-find { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px; border-radius:20px; background:var(--s); border:1px solid var(--b); box-shadow:0 10px 26px -22px rgba(66,18,127,.5); }
+.sc-find > * { min-width:0; }
+.sc-find-q { display:flex; gap:8px; margin:0; }
+.sc-find-q input[type="search"] { flex:1 1 auto; width:100%; min-width:0; min-height:48px; padding:10px 14px; border-radius:14px; border:2px solid var(--b); background:var(--s); color:var(--i); font:400 17px/1.3 inherit; font-family:inherit; appearance:none; -webkit-appearance:none; }
+.sc-find-q input[type="search"]:focus { border-color:var(--p); outline:none; }
+.sc-find-q .sc-btn { flex:none; min-height:48px; }
+
+/* the three views: one row she can slide on a phone */
+.sc-find .sc-scope { flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; margin:0; gap:6px; }
+.sc-find .sc-scope::-webkit-scrollbar { display:none; }
+.sc-find .sc-scope a, .sc-find .sc-scope button { flex:0 0 auto; min-height:44px; padding:0 13px; gap:6px; font-size:15px; white-space:nowrap; max-width:46vw; }
+.sc-find .sc-scope i { display:none; }
+.sc-find .sc-scope a span, .sc-find .sc-scope button span { overflow:hidden; text-overflow:ellipsis; }
+.sc-find .sc-scope-pick { margin:0; max-width:none; }
+.sc-scope-note { margin:0; }
+.sc-scope-note button { background:none; border:0; padding:0; color:var(--p); font:inherit; font-weight:700; text-decoration:underline; cursor:pointer; min-height:32px; }
+@media (min-width:1000px) { .sc-find .sc-scope { flex-wrap:wrap; overflow:visible; } .sc-find .sc-scope a, .sc-find .sc-scope button { max-width:100%; } .sc-find .sc-scope i { display:inline; } }
+
+/* filters that apply the moment she picks */
+.sc-find-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; }
+.sc-find-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.sc-sel { position:relative; display:block; min-width:0; }
+.sc-sel > span { display:none; margin:0 0 4px 4px; font-size:12.5px; font-weight:700; color:var(--i2); }
+.sc-sel select { display:block; width:100%; min-width:0; min-height:46px; padding:0 24px 0 11px; border-radius:999px; border:2px solid var(--b); background:var(--s); color:var(--i); font:600 16px/1.2 inherit; font-family:inherit; appearance:none; -webkit-appearance:none; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; cursor:pointer; }
+.sc-sel::after { content:""; position:absolute; right:12px; bottom:19px; width:7px; height:7px; border-right:2px solid var(--i2); border-bottom:2px solid var(--i2); transform:rotate(45deg); pointer-events:none; }
+.sc-sel.on select { border-color:var(--p); background:var(--pl); color:var(--p); font-weight:800; }
+.sc-sel.on::after { border-color:var(--p); }
+.sc-find-morebtn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:46px; padding:0 12px; border-radius:999px; border:2px dashed var(--b); background:var(--s); color:var(--p); font:700 16px/1 inherit; font-family:inherit; cursor:pointer; }
+.sc-find-morebtn.on { border-color:var(--p); color:var(--p); }
+.sc-find-morebtn b { min-width:22px; padding:3px 6px; border-radius:999px; background:var(--p); color:#fff; font-size:12.5px; text-align:center; }
+.sc-find-jump { display:none; align-items:center; min-height:40px; font-weight:700; font-size:15px; text-decoration:none; }
+.sc-find-more { display:none; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.sc-find-more.open { display:grid; }
+.sc-tog { grid-column:1 / -1; display:flex; align-items:center; gap:10px; min-height:46px; padding:6px 12px; border-radius:16px; border:2px solid var(--b); font-weight:600; font-size:15px; line-height:1.3; cursor:pointer; }
+.sc-tog input { flex:none; width:20px; height:20px; accent-color:var(--p); }
+.sc-tog.on { border-color:var(--p); background:var(--pl); }
+@media (min-width:1000px) {
+  .sc-find { padding:16px; gap:12px; }
+  /* every filter showing, two to a row */
+  .sc-find-fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .sc-find-row, .sc-find-more, .sc-find-more.open { display:contents; }
+  .sc-find-morebtn { display:none; }
+  .sc-find-jump { display:inline-flex; }
+  .sc-sel select { border-radius:14px; min-height:44px; }
+  .sc-sel::after { bottom:18px; }
+}
+
+/* what's on, each one tap to take off */
+.sc-on { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.sc-on a.x { display:inline-flex; align-items:center; gap:8px; min-height:40px; max-width:100%; padding:0 13px; border-radius:999px; background:var(--p); color:#fff !important; font-weight:700; font-size:14.5px; text-decoration:none; overflow-wrap:anywhere; }
+.sc-on a.x::after { content:"✕"; font-size:12px; opacity:.85; }
+.sc-on a.clear { display:inline-flex; align-items:center; min-height:40px; padding:0 8px; font-weight:700; font-size:14.5px; }
+@media (prefers-color-scheme: dark) { .sc-on a.x, .sc-find-morebtn b { color:#1b1227 !important; } }
+
+/* the results */
+.sc-rhead { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 12px; margin:2px 0 10px; }
+.sc-rhead .sc-count { margin:0; font-size:17px; line-height:1.3; color:var(--i); }
+.sc-rhead .sc-count b { font:900 24px/1 var(--rx-head); letter-spacing:-.02em; color:var(--p); }
+.sc-named { margin:0 0 10px; padding:10px 14px; border-radius:14px; background:var(--pl); border:1px solid var(--b); font-size:15.5px; line-height:1.4; font-weight:700; color:var(--i); }
+.sc-tip { margin:0 0 10px; line-height:1.45; }
+.sc-grid.sc-grid-dir { gap:10px; }
+.sc-divider { grid-column:1 / -1; margin:8px 0 0; padding-top:12px; border-top:2px dashed var(--b); }
+.sc-divider b { display:block; font:800 16px/1.3 var(--rx-head); color:var(--i2); }
+.sc-divider p { margin:4px 0 0; line-height:1.45; }
+.sc-uplink { margin:0 0 6px; text-align:center; }
+.sc-uplink a { display:inline-flex; align-items:center; min-height:44px; font-weight:700; }
+@media (min-width:1000px) { .sc-uplink { display:none; } }
+.sc-leadnote { margin:10px 0 0; }
+.sc-legend { margin:4px 0 0; font-size:14px; color:var(--i2); }
+.sc-legend summary { display:inline-flex; align-items:center; min-height:44px; cursor:pointer; font-weight:700; color:var(--p); }
+.sc-legend p { margin:0 0 6px; line-height:1.5; max-width:70ch; }
+
+/* the compact card: the name, then the money and the deadline side by side, the label last */
+.sc-card.sc-cx { gap:4px; padding:13px 14px 13px; border-radius:18px; }
+.sc-cx h3 { padding-right:46px; font-size:17px; line-height:1.3; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.sc-cx h3 a::after { border-radius:18px; }
+.sc-card.sc-cx .sc-save.icon { position:absolute; z-index:2; top:5px; right:5px; margin:0; width:46px; height:46px; min-height:0; padding:0; justify-content:center; border:0; border-radius:50%; background:transparent; color:var(--pv); font-size:23px; line-height:1; }
+.sc-card.sc-cx .sc-save.icon:hover { background:var(--pl); }
+.sc-card.sc-cx .sc-save.icon.on { background:transparent; color:#d6334f; }
+.sc-cx .sc-by { font-size:13.5px; line-height:1.35; display:-webkit-box; -webkit-line-clamp:1; -webkit-box-orient:vertical; overflow:hidden; }
+.sc-cx-facts { display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; margin-top:5px; }
+.sc-cx-facts > .sc-amt { order:1; flex:0 1 auto; min-width:0; font-size:21px; line-height:1.1; }
+.sc-cx-facts > .sc-amt.mid { font-size:17.5px; line-height:1.16; }
+.sc-cx-facts > .sc-amt.quiet { font-size:15px; font-weight:700; line-height:1.3; }
+.sc-cx-facts > .sc-due { order:2; flex:none; margin-left:auto; align-self:center; padding:4px 10px; font-size:12.5px; }
+.sc-cx-facts > .sc-amt.quiet.rest, .sc-cx-facts > .sc-amt.quiet.lone { order:3; flex:1 1 100%; margin-top:0; font-size:13.5px; font-weight:600; line-height:1.35; display:-webkit-box; -webkit-box-orient:vertical; overflow:hidden; }
+.sc-cx-facts > .sc-amt.quiet.rest { -webkit-line-clamp:1; }
+.sc-cx-facts > .sc-amt.quiet.lone { -webkit-line-clamp:2; }
+.sc-cx-facts:has(> .sc-amt.lone) > .sc-due { margin-left:0; }
+.sc-cx-foot { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:6px 0 0; font-size:12.5px; color:var(--i2); }
+.sc-cx-foot .sc-feat { position:static; }
+.sc-cx-foot .sc-checked { align-self:center; padding:3px 9px; font-size:11.5px; }
+.sc-cx-foot .sc-last { font-size:12.5px; opacity:.9; }
+/* An old site-wide rule colours every "h1 em" a fixed dark purple, which disappeared on the dark hero. */
+@media (prefers-color-scheme: dark) { .sc-hero h1 em { color:inherit; } }
