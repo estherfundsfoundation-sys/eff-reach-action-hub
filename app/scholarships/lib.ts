@@ -73,6 +73,41 @@ export const amountIsShort = (a?: string | null) => { const t = (a || "").trim()
 /* On a card a long sentence is cut at about two lines; the scholarship's own page shows all of it. */
 export const amountLine = (a?: string | null) => { const t = (a || "").trim(); return t.length > 96 ? t.slice(0, 94).replace(/[\s,;:(]+\S*$/, "") + "…" : t; };
 
+/* A long amount line ("$5,000 per year, renewable for up to three additional years (up to $20,000 total)") used to be
+   drawn whole in the biggest type, nine lines tall on a phone. amountParts splits it into the money at its start and
+   the rest of the provider's own sentence, in the same words and the same order: nothing is added, worked out or
+   reworded, and a number from the middle of a sentence (an income limit, a total fund) is never lifted into the
+   headline. When the line doesn't start with the money, its first clause is the headline if it is short and names a
+   dollar amount; otherwise there is no headline and the whole line is shown in the reading size. */
+export type AmountParts = { head: string; rest: string; size: "big" | "mid" | "plain" };
+const MONEY = String.raw`\$\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion))?`;
+const LEAD = new RegExp(String.raw`^(?:(?:up to|from|nearly|over|about|at least|approximately|around)\s)?(?:${MONEY}(?:\s[^\s$(),;:]+){1,3}\s(?:up\s)?to\s${MONEY}|${MONEY}(?:\s?(?:to|or|and|-|–)\s?${MONEY})*|\d{1,3}%(?:\sof\s(?:tuition|need))?)`, "i");
+const UNIT = /^(?:\s(?:per|a|each|every)\s(?:academic\s|school\s)?(?:year|semester|term|quarter|month|week)|\s(?:annually|yearly)|\/(?:year|yr|semester|term|month|week))(?![a-z])/i;
+const tidyRest = (r: string) => { let x = r.replace(/^[\s,;:.–-]+/, "").trim(); if (/^\([^()]*\)$/.test(x)) x = x.slice(1, -1).trim(); return x; };
+/* Where the first clause ends: " (", "; ", ": ", or a full stop that really ends a sentence (not "U.S. college"). */
+const clauseEnd = (t: string) => {
+  const at = [t.indexOf(" ("), t.indexOf("; "), t.indexOf(": ")].filter((i) => i > 0);
+  const dot = /[a-z0-9)]{2}\. (?=[A-Z])/.exec(t); if (dot) at.push(dot.index + 2);
+  return at.length ? Math.min(...at) : -1;
+};
+export const amountParts = (a?: string | null): AmountParts => {
+  const t = (a || "").replace(/\s+/g, " ").trim();
+  if (!t) return { head: "", rest: "", size: "plain" };
+  if (t.length <= 24) return { head: t, rest: "", size: "big" };
+  const m = LEAD.exec(t);
+  if (m) {
+    let head = m[0]; let rest = t.slice(head.length);
+    const u = UNIT.exec(rest); if (u && (head + u[0]).length <= 24) { head += u[0]; rest = rest.slice(u[0].length); }
+    if ((!rest || /^[\s,;:.()]/.test(rest)) && head.length <= 56) return { head, rest: tidyRest(rest), size: head.length <= 24 ? "big" : "mid" };
+  }
+  const cut = clauseEnd(t); const first = cut > 0 ? t.slice(0, cut) : t;
+  if (first.length <= 56 && /\$\s?\d/.test(first)) return { head: first, rest: cut > 0 ? tidyRest(t.slice(cut)) : "", size: first.length <= 24 ? "big" : "mid" };
+  if (t.length <= 56 && !/\d/.test(t)) return { head: t, rest: "", size: "mid" };
+  return { head: "", rest: t, size: "plain" };
+};
+/* The rest of an amount line on a card, cut at about two lines. */
+export const amountRest = (r: string, max = 88) => (r.length > max ? r.slice(0, max - 2).replace(/[\s,;:(]+\S*$/, "") + "…" : r);
+
 // ---------- My college (this browser only) ----------
 export const COLLEGE_KEY = "reach-my-college";
 export function readCollege(): College | null {

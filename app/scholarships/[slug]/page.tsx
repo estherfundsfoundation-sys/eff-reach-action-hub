@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, hasAmount, amountIsShort, amountVaries, type Detail, type Deep } from "../lib";
+import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, hasAmount, amountVaries, type Detail, type Deep } from "../lib";
+import { BigAmount } from "../amount";
 import { Top, SaveButton, Foot } from "../parts";
 import { CalendarButton, RemindButton, ReportProblem } from "./actions";
 import "../scholarships.css";
@@ -101,7 +102,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <div><span className={`sc-due${urgent(s) ? " hot" : ""}`}>{s.current ? dueLabel(s) : s.deep?.rollover ? "Closed for this year · expected again, not confirmed" : "This one has closed"}</span></div>
           <h1>{s.title}</h1>
           {s.sponsor ? <p className="sc-small" style={{ fontSize: 17 }}>Offered by {s.sponsor}</p> : null}
-          <div className="sc-bigamt">{amt ? (amountIsShort(amt) ? amt : <span className="sc-amt" style={{ lineHeight: 1.15, display: "block" }}>{amt}</span>) : <span className="sc-amt quiet">{s.deep && (isChecked(s) || isRead(s)) && !amountVaries(s.amount) ? "Amount not stated on the provider\u2019s page" : s.deep && !(isChecked(s) || isRead(s)) ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
+          <BigAmount amount={amt} none={s.deep && (isChecked(s) || isRead(s)) && !amountVaries(s.amount) ? "Amount not stated on the provider\u2019s page" : s.deep && !(isChecked(s) || isRead(s)) ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"} />
 
           <div className="sc-acts">
             {s.current ? <a className="sc-btn coral" href={s.url} target="_blank" rel="noopener noreferrer">Apply on their site ↗</a> : null}

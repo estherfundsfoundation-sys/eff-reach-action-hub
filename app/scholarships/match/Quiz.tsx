@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, isRead, hasAmount, amountIsShort, amountLine, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
+import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, isRead, hasAmount, amountParts, amountRest, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
+import { CardAmount } from "../amount";
 import { deepProfile, type Match, type Profile } from "../match";
 import { STATE_NAMES } from "../browse";
 import { Top, SaveButton, Foot } from "../parts";
@@ -38,10 +39,17 @@ const ME = [
 type More = { fafsa?: string; citizenship?: string; enrollment?: string; need?: string };
 const MORE_KEY = "reach-match-more";
 const plain = (w: string[] | undefined) => (w ?? []).map((x) => x.replace(/\s*✓$/, ""));
-const hasAmt = (c: Card) => hasAmount(c.amount);
-/* What a checked record says you get. A short dollar figure is shown big; a sentence ("Full tuition at…") or a long
-   range is shown as plain text; nothing stated says so. */
-const amtOf = (c: Card) => { const a = (c.amount || "").trim(); return a ? { text: amountLine(a), big: hasAmount(a) && (/\d/.test(a) ? a.length <= 46 : amountIsShort(a)) } : { text: "Amount is on their page", big: false }; };
+/* What a checked record says you get, for the "start with these" list: the money at the start of the provider's line
+   in the heavy type, the rest of that line small beneath it (amountParts in lib.ts). */
+function TodoAmount({ c }: { c: Card }) {
+  if (!hasAmount(c.amount)) return <p className="sc-todo-amt long">Amount is on their page</p>;
+  const p = amountParts(c.amount);
+  if (!p.head) return <p className="sc-todo-amt long">{amountRest(p.rest, 110)}</p>;
+  return (<>
+    <p className={`sc-todo-amt${p.size === "big" ? "" : " mid"}`}>{p.head}</p>
+    {p.rest ? <p className="sc-todo-amt long rest">{amountRest(p.rest, 110)}</p> : null}
+  </>);
+}
 
 export default function Quiz() {
   const [p, setP] = useState<Profile>({ identity: [] });
@@ -172,7 +180,7 @@ function Todo({ c, n }: { c: DeepHit; n: number }) {
       <div className="sc-todo-b">
         <span className={`sc-due${urgent(c) ? " hot" : ""}`}>{urgent(c) ? "⏳ " : ""}{dueLabel(c)}</span>
         <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
-        <p className={`sc-todo-amt${amtOf(c).big ? "" : " long"}`}>{amtOf(c).text}</p>
+        <TodoAmount c={c} />
         {c.sponsor ? <p className="sc-by">{c.part === "college" ? "Only at " : c.part === "state" ? "State aid · " : "Offered by "}{c.sponsor}</p> : null}
         {why.length ? <p className="sc-whyline"><b>You fit:</b> {why.join(" · ")}</p> : null}
         {c.check?.length ? <p className="sc-whyline soft"><b>Check on their page:</b> {c.check.join("; ")}</p> : null}
@@ -193,7 +201,7 @@ function DeepCard({ c, kind }: { c: DeepHit; kind: "fit" | "near" }) {
       {isRead(c) ? <span className="sc-checked read" title="REACH read these details off the provider's own page. Confirm them there before you apply.">Read from their page</span>
         : <span className="sc-checked">✓ Checked by EFF</span>}
       <span className={`sc-due${urgent(c) ? " hot" : ""}`}>{dueLabel(c)}</span>
-      <div className={amtOf(c).big ? "sc-amt" : "sc-amt quiet"}>{amtOf(c).text}</div>
+      <CardAmount amount={c.amount} none="Amount is on their page" />
       <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
       {why.length ? <p className="sc-whyline"><b>{kind === "fit" ? "You fit:" : "You have:"}</b> {why.join(" · ")}</p> : null}
       {kind === "near" && c.missing?.length ? <p className="sc-whyline warn"><b>Missing:</b> {c.missing.join(", ")}</p> : null}
@@ -211,7 +219,7 @@ function WideCard({ x }: { x: Match }) {
     <article className="sc-card">
       <span className={`sc-conf ${x.confidence}`}>{x.mine ? "At your college" : x.confidence === "strong" ? "Strong match" : x.confidence === "possible" ? "Good fit" : "Worth a look"}</span>
       <span className={`sc-due${urgent(x.item) ? " hot" : ""}`}>{dueLabel(x.item)}</span>
-      <div className={hasAmt(x.item) && x.item.amount!.length <= 46 ? "sc-amt" : "sc-amt quiet"}>{hasAmt(x.item) ? amountLine(x.item.amount) : "Amount varies"}</div>
+      <CardAmount amount={x.item.amount} none="Amount varies" />
       <h3><Link href={`/scholarships/${x.item.slug}`}>{x.item.title}</Link></h3>
       <ul className="sc-why">{x.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>
       {x.cautions.length ? <ul className="sc-why warn">{x.cautions.slice(0, 2).map((r) => <li key={r}>{r}</li>)}</ul> : null}

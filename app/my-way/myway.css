@@ -14,8 +14,8 @@ body .sc.mw .mw-sec { margin: 22px 0 10px; font-size: .8em; font-weight: 800; le
 .mw .mw-tool b { display: block; font-size: 1.08em; line-height: 1.2; color: var(--i); } .mw .mw-tool small { display: block; margin-top: 3px; font-size: .86em; line-height: 1.4; color: var(--i2); }
 .mw .mw-tool:first-child { background: var(--p); border-color: var(--p); } .mw .mw-tool:first-child b { color: var(--s); } .mw .mw-tool:first-child small { color: var(--s); opacity: .9; } .mw .mw-tool:first-child i { background: var(--s); }
 .mw ul.mw-also { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.mw ul.mw-also li { margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--pl); display: grid; gap: 2px; }
-.mw ul.mw-also li::before { content: none; } .mw ul.mw-also a { font-weight: 700; } .mw ul.mw-also span { font-size: .88em; color: var(--i2); }
+.mw ul.mw-also li { margin: 0; padding: 6px 14px 12px; border-radius: 16px; background: var(--pl); display: grid; gap: 2px; }
+.mw ul.mw-also li::before { content: none; } .mw ul.mw-also a { font-weight: 700; display: inline-flex; align-items: center; min-height: 40px; } .mw ul.mw-also span { font-size: .88em; color: var(--i2); }
 
 .mw .mw-threerow { display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: end; margin: 0 0 10px; }
 .mw .mw-threerow label.mw-field { margin: 0; }
