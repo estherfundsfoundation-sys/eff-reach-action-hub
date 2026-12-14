@@ -31,6 +31,8 @@ export type Deep = {
   eligibility_text: string | null; gpa_min: number | null; level: string | null; enrollment: string | null; citizenship: string | null;
   state_residency: string | null; states: string[]; major_field: string | null; demographic_focus: string | null; need_based: boolean;
   essay_required: boolean | null; num_awards: number | null; application_url: string | null; source_url: string | null; last_verified_at: string | null;
+  /* where the record came from: "seed" and "national" were checked by a person; "crawl" was found by REACH's reader */
+  origin?: "seed" | "national" | "crawl" | string | null;
 };
 export type Card = {
   slug: string; title: string; sponsor: string | null; amount: string | null; amount_numeric: number | null;
@@ -48,12 +50,15 @@ export type Stats = { current: number; closing_soon: number; sources: number; up
    students at one college, across "colleges" colleges. */
 export type Stats2 = { open: number; open_soon: number; campus: number; colleges: number; current: number; updated: string | null };
 
-/* "Checked by EFF" means a record carries at least one fact read from the provider's own page (an amount, a
-   deadline or who can apply). A link REACH's reader found on a provider's site with nothing else yet is a lead:
-   it is shown as found, never as checked. */
-export const isChecked = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified
-  && (c.deep.amount_text || c.deep.amount_min != null || c.deep.amount_max != null || c.deep.deadline_type || c.deep.eligibility_text));
-export const isLead = (c: Pick<Card, "deep">) => Boolean(c.deep && !isChecked(c));
+/* Three honest labels, never mixed up:
+   - "Checked by EFF": a person read the provider's own page and wrote down the facts.
+   - "Read from their page": REACH's reader (rules, no AI) found the scholarship's own page and read an amount,
+     a deadline or a minimum GPA off it. Usually right, so the student is told to confirm it there.
+   - "Found on their site": a link REACH found with nothing read yet. Shown as found, never as checked. */
+const hasFacts = (d?: Deep | null) => Boolean(d && (d.amount_text || d.amount_min != null || d.amount_max != null || d.deadline_type || d.eligibility_text));
+export const isChecked = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified && hasFacts(c.deep) && c.deep.origin !== "crawl");
+export const isRead = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified && hasFacts(c.deep) && c.deep.origin === "crawl");
+export const isLead = (c: Pick<Card, "deep">) => Boolean(c.deep && !isChecked(c) && !isRead(c));
 
 // ---------- My college (this browser only) ----------
 export const COLLEGE_KEY = "reach-my-college";

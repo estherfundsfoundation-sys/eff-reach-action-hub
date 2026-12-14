@@ -276,6 +276,8 @@
 .sc-leads ul { margin:0; padding-left:18px; display:grid; gap:6px; font-size:16px; line-height:1.35; }
 .sc-leads li { overflow-wrap:anywhere; }
 .sc-checked.found { background:var(--pl); color:var(--i2); }
+.sc-checked.read { background:#e8efff; color:#1f3f8f; }
+@media (prefers-color-scheme: dark) { .sc-checked.read { background:#18264d; color:#a9c0ff; } }
 
 .sc-scope { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 12px; }
 .sc-scope a, .sc-scope button { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 16px; border-radius:999px; border:2px solid var(--b); background:var(--s); color:var(--i) !important; font:700 15px/1.2 inherit; font-family:inherit; text-decoration:none; cursor:pointer; max-width:100%; }

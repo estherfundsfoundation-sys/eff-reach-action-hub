@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rpc, dueLabel, urgent, checkedOn, isChecked, type Detail, type Deep } from "../lib";
+import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, type Detail, type Deep } from "../lib";
 import { Top, SaveButton, Foot } from "../parts";
 import { CalendarButton, ReportProblem } from "./actions";
 import "../scholarships.css";
@@ -29,7 +29,8 @@ const PROVIDER: Record<string, string> = { federal: "The federal government", st
 /* The checked facts, in plain words. Every line is what the provider's page states; a blank says so. */
 function DeepFacts({ d }: { d: Deep }) {
   // A link REACH's reader found on the provider's site, with no facts read yet: say so, and claim nothing.
-  if (!isChecked({ deep: d })) {
+  const read = isRead({ deep: d });
+  if (!isChecked({ deep: d }) && !read) {
     return (
       <section className="sc-box sc-deep">
         <div className="sc-deep-top"><span className="sc-checked found">Found on their site</span></div>
@@ -66,9 +67,11 @@ function DeepFacts({ d }: { d: Deep }) {
   return (
     <section className="sc-box sc-deep">
       <div className="sc-deep-top">
-        {d.verified ? <span className="sc-checked">✓ Checked by EFF on the provider&rsquo;s own page</span> : <span className="sc-checked wait">EFF is re-checking this one</span>}
-        <span className="sc-small">Last checked {checkedOn(d.last_verified_at) || "not yet"}</span>
+        {read ? <span className="sc-checked read">Read from their page</span>
+          : d.verified ? <span className="sc-checked">✓ Checked by EFF on the provider&rsquo;s own page</span> : <span className="sc-checked wait">EFF is re-checking this one</span>}
+        {read ? null : <span className="sc-small">Last checked {checkedOn(d.last_verified_at) || "not yet"}</span>}
       </div>
+      {read ? <p className="sc-small" style={{ margin: "0 0 8px" }}>REACH read these details off {d.provider ? `${d.provider}’s` : "the provider’s"} own page automatically. A person at EFF hasn&rsquo;t checked them yet, so confirm them on their page before you apply.</p> : null}
       <dl className="sc-facts">{rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div className="sc-acts">
         {d.source_url ? <a className="sc-btn ghost sm" href={d.source_url} target="_blank" rel="noopener noreferrer">Where these facts came from ↗</a> : null}
@@ -98,7 +101,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <div><span className={`sc-due${urgent(s) ? " hot" : ""}`}>{s.current ? dueLabel(s) : s.deep?.rollover ? "Closed for this year · expected again, not confirmed" : "This one has closed"}</span></div>
           <h1>{s.title}</h1>
           {s.sponsor ? <p className="sc-small" style={{ fontSize: 17 }}>Offered by {s.sponsor}</p> : null}
-          <div className="sc-bigamt">{hasAmount ? s.amount : <span className="sc-amt quiet">{s.deep && isChecked(s) ? "Amount not stated on the provider\u2019s page" : s.deep ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
+          <div className="sc-bigamt">{hasAmount ? s.amount : <span className="sc-amt quiet">{s.deep && (isChecked(s) || isRead(s)) ? "Amount not stated on the provider\u2019s page" : s.deep ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
 
           <div className="sc-acts">
             {s.current ? <a className="sc-btn coral" href={s.url} target="_blank" rel="noopener noreferrer">Apply on their site ↗</a> : null}

@@ -103,7 +103,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Par
           </details>
           <button className="sc-btn">Search</button>
         </form>
-        <p className="sc-small">A GPA or field filter hides only listings that say you don&rsquo;t qualify. Ones marked &ldquo;✓ Checked by EFF&rdquo; were checked on the provider&rsquo;s own page; &ldquo;Found on their site&rdquo; means REACH found the link there and hasn&rsquo;t read the details yet; the rest are listed as their source shows them. A search looks through every scholarship, college ones included.</p>
+        <p className="sc-small">A GPA or field filter hides only listings that say you don&rsquo;t qualify. &ldquo;✓ Checked by EFF&rdquo; means a person at EFF checked it on the provider&rsquo;s own page. &ldquo;Read from their page&rdquo; means REACH read the amount or deadline off that page automatically, so confirm it there. &ldquo;Found on their site&rdquo; means REACH found the link and hasn&rsquo;t read the details yet. The rest are listed as their source shows them. A search looks through every scholarship, college ones included.</p>
 
         {!data ? (
           <div className="sc-empty"><h2>The list didn&rsquo;t load.</h2><p>That&rsquo;s on us, not you. Refresh in a minute, or take the <a href="/scholarshipwalk">Scholarship Walk</a> in the meantime.</p></div>

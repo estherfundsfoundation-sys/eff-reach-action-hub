@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { rpc, type Card } from "../../../scholarships/lib";
+import { rpc, isRead, type Card } from "../../../scholarships/lib";
 import { rank, deepProfile, type Candidate, type Match, type Profile } from "../../../scholarships/match";
 
 /* REACH Scholarships "Match me": the wider list. It ranks the open listings that EFF has not checked itself
@@ -33,8 +33,10 @@ export async function POST(request: Request) {
           .slice(0, 30)
           .map((c) => {
             const { why, check, ...item } = c;
+            // What a person checked and what REACH's reader read off the page are never called the same thing.
+            const lead = isRead(c) ? "REACH read this off their page (confirm it there)." : "Checked by EFF.";
             return { item: item as Card, score: 100, confidence: "strong" as const,
-              reasons: why?.length ? [`Checked by EFF. You meet: ${why.map((w) => w.replace(/ ✓$/, "")).join(", ")}.`] : ["Checked by EFF on the provider's own page."],
+              reasons: why?.length ? [`${lead} You meet: ${why.map((w) => w.replace(/ ✓$/, "")).join(", ")}.`] : [isRead(c) ? lead : "Checked by EFF on the provider's own page."],
               cautions: check?.length ? [`Check on their page: ${check.join("; ")}.`] : [] };
           });
       } catch { /* the wider list still stands */ }

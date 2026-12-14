@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
+import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, isRead, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
 import { deepProfile, type Match, type Profile } from "../match";
 import { STATE_NAMES } from "../browse";
 import { Top, SaveButton, Foot } from "../parts";
@@ -176,6 +176,7 @@ function Todo({ c, n }: { c: DeepHit; n: number }) {
         {c.sponsor ? <p className="sc-by">{c.part === "college" ? "Only at " : c.part === "state" ? "State aid · " : "Offered by "}{c.sponsor}</p> : null}
         {why.length ? <p className="sc-whyline"><b>You fit:</b> {why.join(" · ")}</p> : null}
         {c.check?.length ? <p className="sc-whyline soft"><b>Check on their page:</b> {c.check.join("; ")}</p> : null}
+        {isRead(c) ? <p className="sc-whyline soft">REACH read these details off their page. Confirm them there.</p> : null}
         <div className="sc-acts sc-todo-acts">
           <Link className="sc-btn sm" href={`/apply-with-me?add=${encodeURIComponent(c.slug)}`}>Apply with me</Link>
           <SaveButton slug={c.slug} compact />
@@ -189,14 +190,16 @@ function DeepCard({ c, kind }: { c: DeepHit; kind: "fit" | "near" }) {
   const why = plain(c.why);
   return (
     <article className="sc-card">
-      <span className="sc-checked">✓ Checked by EFF</span>
+      {isRead(c) ? <span className="sc-checked read" title="REACH read these details off the provider's own page. Confirm them there before you apply.">Read from their page</span>
+        : <span className="sc-checked">✓ Checked by EFF</span>}
       <span className={`sc-due${urgent(c) ? " hot" : ""}`}>{dueLabel(c)}</span>
       <div className={amtOf(c).big ? "sc-amt" : "sc-amt quiet"}>{amtOf(c).text}</div>
       <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
       {why.length ? <p className="sc-whyline"><b>{kind === "fit" ? "You fit:" : "You have:"}</b> {why.join(" · ")}</p> : null}
       {kind === "near" && c.missing?.length ? <p className="sc-whyline warn"><b>Missing:</b> {c.missing.join(", ")}</p> : null}
       {kind === "fit" && c.check?.length ? <p className="sc-whyline soft"><b>Check on their page:</b> {c.check.join("; ")}</p> : null}
-      {c.deep?.last_verified_at ? <p className="sc-by sc-last">Last checked {checkedOn(c.deep.last_verified_at)}</p> : null}
+      {isRead(c) ? <p className="sc-by sc-last">Confirm the details on their page</p>
+        : c.deep?.last_verified_at ? <p className="sc-by sc-last">Last checked {checkedOn(c.deep.last_verified_at)}</p> : null}
       <SaveButton slug={c.slug} compact />
     </article>
   );
