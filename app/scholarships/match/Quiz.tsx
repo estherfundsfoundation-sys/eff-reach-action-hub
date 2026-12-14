@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, isRead, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
+import { LEVELS, dueLabel, urgent, rpc, checkedOn, downloadIcs, isRead, hasAmount, amountIsShort, amountLine, readCollege, readSaved, writeSaved, type Card, type College } from "../lib";
 import { deepProfile, type Match, type Profile } from "../match";
 import { STATE_NAMES } from "../browse";
 import { Top, SaveButton, Foot } from "../parts";
@@ -38,10 +38,10 @@ const ME = [
 type More = { fafsa?: string; citizenship?: string; enrollment?: string; need?: string };
 const MORE_KEY = "reach-match-more";
 const plain = (w: string[] | undefined) => (w ?? []).map((x) => x.replace(/\s*✓$/, ""));
-const hasAmt = (c: Card) => Boolean(c.amount && /\d/.test(c.amount));
+const hasAmt = (c: Card) => hasAmount(c.amount);
 /* What a checked record says you get. A short dollar figure is shown big; a sentence ("Full tuition at…") or a long
    range is shown as plain text; nothing stated says so. */
-const amtOf = (c: Card) => { const a = (c.amount || "").trim(); return a ? { text: a, big: /\d/.test(a) && a.length <= 46 } : { text: "Amount is on their page", big: false }; };
+const amtOf = (c: Card) => { const a = (c.amount || "").trim(); return a ? { text: amountLine(a), big: hasAmount(a) && (/\d/.test(a) ? a.length <= 46 : amountIsShort(a)) } : { text: "Amount is on their page", big: false }; };
 
 export default function Quiz() {
   const [p, setP] = useState<Profile>({ identity: [] });
@@ -211,7 +211,7 @@ function WideCard({ x }: { x: Match }) {
     <article className="sc-card">
       <span className={`sc-conf ${x.confidence}`}>{x.mine ? "At your college" : x.confidence === "strong" ? "Strong match" : x.confidence === "possible" ? "Good fit" : "Worth a look"}</span>
       <span className={`sc-due${urgent(x.item) ? " hot" : ""}`}>{dueLabel(x.item)}</span>
-      <div className={hasAmt(x.item) && x.item.amount!.length <= 46 ? "sc-amt" : "sc-amt quiet"}>{hasAmt(x.item) ? x.item.amount : "Amount varies"}</div>
+      <div className={hasAmt(x.item) && x.item.amount!.length <= 46 ? "sc-amt" : "sc-amt quiet"}>{hasAmt(x.item) ? amountLine(x.item.amount) : "Amount varies"}</div>
       <h3><Link href={`/scholarships/${x.item.slug}`}>{x.item.title}</Link></h3>
       <ul className="sc-why">{x.reasons.slice(0, 3).map((r) => <li key={r}>{r}</li>)}</ul>
       {x.cautions.length ? <ul className="sc-why warn">{x.cautions.slice(0, 2).map((r) => <li key={r}>{r}</li>)}</ul> : null}

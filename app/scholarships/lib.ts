@@ -60,6 +60,19 @@ export const isChecked = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified && 
 export const isRead = (c: Pick<Card, "deep">) => Boolean(c.deep?.verified && hasFacts(c.deep) && c.deep.origin === "crawl");
 export const isLead = (c: Pick<Card, "deep">) => Boolean(c.deep && !isChecked(c) && !isRead(c));
 
+/* An amount worth showing: a number, or words that say what the award pays for ("Full tuition", "Tuition and
+   fees", "Last-dollar: covers what's left after other aid"). "Varies", "TBD", "Not stated" and "See the portal"
+   are not amounts. Before this, only an amount with a number in it counted, so a full-tuition scholarship said
+   "Amount not stated" on its card, right above "What you get: Full tuition". */
+const NO_AMOUNT = /^(\$+\s*)?(var|vair|tbd|to be (determined|announced)|not (stated|specified|listed|published|available)|n\/?a$|none|unknown|undetermined|(award )?amounts? (is |are )?(not|var|to be)|awards? var|see |contact )|^\$*$/i;
+export const hasAmount = (a?: string | null) => { const t = (a || "").trim(); return Boolean(t) && (/\d/.test(t) || !NO_AMOUNT.test(t)); };
+/* The page says the amount varies (not the same as saying nothing). */
+export const amountVaries = (a?: string | null) => /^(\$+\s*)?(var|vair)|^(award )?amounts? var|^awards? var/i.test((a || "").trim());
+/* Shown in the big type: any number, or a short phrase. A sentence is shown in the plain size. */
+export const amountIsShort = (a?: string | null) => { const t = (a || "").trim(); return /\d/.test(t) || t.length <= 24; };
+/* On a card a long sentence is cut at about two lines; the scholarship's own page shows all of it. */
+export const amountLine = (a?: string | null) => { const t = (a || "").trim(); return t.length > 96 ? t.slice(0, 94).replace(/[\s,;:(]+\S*$/, "") + "…" : t; };
+
 // ---------- My college (this browser only) ----------
 export const COLLEGE_KEY = "reach-my-college";
 export function readCollege(): College | null {

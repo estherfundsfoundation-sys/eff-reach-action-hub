@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { rpc, readSaved, writeSaved, downloadIcs, dueLabel, urgent, type Card } from "../lib";
+import { rpc, readSaved, writeSaved, downloadIcs, dueLabel, urgent, hasAmount, amountIsShort, amountLine, type Card } from "../lib";
 import { Top, Foot } from "../parts";
 
 /* The saved list lives in this browser (localStorage reach-saved-scholarships); the current
@@ -40,7 +40,7 @@ export default function Saved() {
             {[...items].sort((a, b) => (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999")).map((c) => (
               <article className="sc-card" key={c.slug} style={c.current === false ? { opacity: .6 } : undefined}>
                 <span className={`sc-due${c.current !== false && urgent(c) ? " hot" : ""}`}>{c.current === false ? "Closed" : dueLabel(c)}</span>
-                <div className={c.amount && /\d/.test(c.amount) ? "sc-amt" : "sc-amt quiet"}>{c.amount && /\d/.test(c.amount) ? c.amount : "Amount varies"}</div>
+                <div className={hasAmount(c.amount) && amountIsShort(c.amount) ? "sc-amt" : "sc-amt quiet"}>{hasAmount(c.amount) ? amountLine(c.amount) : "Amount varies"}</div>
                 <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
                 {c.sponsor ? <p className="sc-by">Offered by {c.sponsor}</p> : null}
                 <button type="button" className="sc-save on" style={{ position: "relative", zIndex: 2, marginTop: "auto", alignSelf: "flex-start" }}

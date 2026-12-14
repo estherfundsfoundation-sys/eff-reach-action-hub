@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dueLabel, urgent, checkedOn, isChecked, isRead, isLead, type Card } from "./lib";
+import { dueLabel, urgent, checkedOn, isChecked, isRead, isLead, hasAmount, amountIsShort, amountLine, amountVaries, type Card } from "./lib";
 import { SaveButton } from "./parts";
 import { GROUPS } from "./browse";
 
@@ -12,7 +12,7 @@ export function CardView({ c }: { c: Card }) {
         : isRead(c) ? <span className="sc-checked read" title="REACH read these details off the provider's own page. Confirm them there before you apply.">Read from their page</span>
         : isLead(c) ? <span className="sc-checked found" title="REACH found this on the provider's own site and hasn't read the details yet">Found on their site</span> : null}
       <span className={`sc-due${urgent(c) ? " hot" : ""}`}>{urgent(c) ? "⏳ " : ""}{dueLabel(c)}</span>
-      <div className={c.amount && /\d/.test(c.amount) ? "sc-amt" : "sc-amt quiet"}>{c.amount && /\d/.test(c.amount) ? c.amount : isLead(c) ? "Details on their page" : c.deep ? "Amount not stated" : "Amount varies"}</div>
+      <div className={hasAmount(c.amount) && amountIsShort(c.amount) ? "sc-amt" : "sc-amt quiet"}>{hasAmount(c.amount) ? amountLine(c.amount) : isLead(c) ? "Details on their page" : c.deep && !amountVaries(c.amount) ? "Amount not stated" : "Amount varies"}</div>
       <h3><Link href={`/scholarships/${c.slug}`}>{c.title}</Link></h3>
       {c.sponsor ? <p className="sc-by">Offered by {c.sponsor}</p> : null}
       {isChecked(c) && c.deep?.last_verified_at ? <p className="sc-by sc-last">Last checked {checkedOn(c.deep.last_verified_at)}</p> : null}

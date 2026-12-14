@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, type Detail, type Deep } from "../lib";
+import { rpc, dueLabel, urgent, checkedOn, isChecked, isRead, hasAmount, amountIsShort, amountVaries, type Detail, type Deep } from "../lib";
 import { Top, SaveButton, Foot } from "../parts";
 import { CalendarButton, ReportProblem } from "./actions";
 import "../scholarships.css";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const s = await load(slug);
   if (!s) return { title: "Scholarship | REACH" };
-  const desc = `${s.amount && /\d/.test(s.amount) ? `${s.amount}. ` : ""}${dueLabel(s)}.${s.sponsor ? ` Offered by ${s.sponsor}.` : ""} Found on REACH by Esther Funds Foundation.`;
+  const desc = `${hasAmount(s.amount) ? `${s.amount}. ` : ""}${dueLabel(s)}.${s.sponsor ? ` Offered by ${s.sponsor}.` : ""} Found on REACH by Esther Funds Foundation.`;
   return { title: `${s.title} | REACH Scholarships`, description: desc, openGraph: { title: s.title, description: desc, images: [{ url: "/og.png", width: 1536, height: 1024, alt: "REACH Scholarships" }] } };
 }
 
@@ -90,7 +90,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   const fields = Array.isArray(e.fields_of_study) ? (e.fields_of_study as string[]) : [];
   const schools = Array.isArray(e.institutions) ? (e.institutions as string[]) : [];
   const gpa = typeof e.gpa_min === "number" && e.gpa_min > 0 ? e.gpa_min : null;
-  const hasAmount = s.amount && /\d/.test(s.amount);
+  const amt = hasAmount(s.amount) ? (s.amount as string) : null;
 
   return (
     <main className="sc">
@@ -101,7 +101,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
           <div><span className={`sc-due${urgent(s) ? " hot" : ""}`}>{s.current ? dueLabel(s) : s.deep?.rollover ? "Closed for this year · expected again, not confirmed" : "This one has closed"}</span></div>
           <h1>{s.title}</h1>
           {s.sponsor ? <p className="sc-small" style={{ fontSize: 17 }}>Offered by {s.sponsor}</p> : null}
-          <div className="sc-bigamt">{hasAmount ? s.amount : <span className="sc-amt quiet">{s.deep && (isChecked(s) || isRead(s)) ? "Amount not stated on the provider\u2019s page" : s.deep ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
+          <div className="sc-bigamt">{amt ? (amountIsShort(amt) ? amt : <span className="sc-amt" style={{ lineHeight: 1.15, display: "block" }}>{amt}</span>) : <span className="sc-amt quiet">{s.deep && (isChecked(s) || isRead(s)) && !amountVaries(s.amount) ? "Amount not stated on the provider\u2019s page" : s.deep && !(isChecked(s) || isRead(s)) ? "Details are on the provider\u2019s page" : "Amount varies: see the provider\u2019s page"}</span>}</div>
 
           <div className="sc-acts">
             {s.current ? <a className="sc-btn coral" href={s.url} target="_blank" rel="noopener noreferrer">Apply on their site ↗</a> : null}
