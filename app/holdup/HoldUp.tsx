@@ -1,5 +1,6 @@
 "use client";
 
+import { count } from "../Count";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteFoot, SiteTop } from "../myreach/ui";
@@ -163,7 +164,7 @@ export default function HoldUp() {
     } catch { /* fine */ }
   }, [lines, shown, due, ans, step, school, ready]);
 
-  const go = (s: Step) => { setStep(s); requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" })); };
+  const go = (s: Step) => { if (s === "result") count("holdup"); setStep(s); requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   const t = useMemo(() => totals(lines), [lines]);
   const plan = useMemo(() => buildPlan(t, ans, due), [t, ans, due]);
   const left = daysUntil(due);

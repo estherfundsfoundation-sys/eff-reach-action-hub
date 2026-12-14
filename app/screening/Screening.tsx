@@ -1,5 +1,6 @@
 "use client";
 
+import { count } from "../Count";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { call, readPass, startCode, MYEFF, SignedOut } from "../myreach/pass";
@@ -115,7 +116,7 @@ export default function Screening() {
               <Field q={q} a={pre} set={set} big />
               <div className="bs-nav">
                 <button className="sc-btn ghost" onClick={() => (step ? setStep(step - 1) : setStage("intro"))}>← Back</button>
-                <button className="sc-btn coral" onClick={() => { if (last) { set("route", route); setStage("result"); } else setStep(step + 1); }}>{last ? "See my next moves" : "Next →"}</button>
+                <button className="sc-btn coral" onClick={() => { if (last) { set("route", route); setStage("result"); count("screening"); } else setStep(step + 1); }}>{last ? "See my next moves" : "Next →"}</button>
               </div>
               <p className="sc-small">Not sure? Skip it. &ldquo;I don&rsquo;t know&rdquo; is a real answer.</p>
             </section>
@@ -238,6 +239,7 @@ function Full({ pre, me, reload, done, back, setErr }: { pre: A; me: Me | null; 
   const save = useCallback(async (submit = false) => {
     if (!p) return null;
     const out = await call<Case>("eff_bal_save", { p_token: p.token, p: { id: c?.id || null, pre: { ...pre, route: routeFor(pre) }, full: { ...a, school: a.school || pre.school, institution_id: a.institution_id || pre.institution_id }, submit } });
+    if (submit) count("screening", "act");
     setC(out); return out;
   }, [p, c?.id, pre, a]);
   const first = useRef(true);

@@ -1,5 +1,6 @@
 "use client";
 
+import { count } from "../Count";
 import { CollegeMoves, EmailPlan, type Dossier } from "./CollegeMoves";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -138,7 +139,7 @@ export default function Emergency() {
       const r = await fetch(`${MYEFF}/api/reach/emergency`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = (await r.json()) as Plan;
       if (!r.ok) throw new Error(d.error || "failed");
-      setPlan(d);
+      setPlan(d); count("emergency");
       if (d.web && d.web.length) setWeb({ state: "done", items: d.web });
       else if (d.web_available && d.web === null) {
         setWeb({ state: "loading", items: [] });

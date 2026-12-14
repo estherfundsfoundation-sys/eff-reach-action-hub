@@ -1,5 +1,6 @@
 "use client";
 
+import { count } from "../Count";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { SiteFoot, SiteTop } from "../myreach/ui";
@@ -59,6 +60,7 @@ export default function Balance() {
   const [hits, setHits] = useState<Hit[]>([]);
   const [campus, setCampus] = useState<Campus | null>(null);
   useEffect(() => { setS(load()); setReady(true); }, []);
+  useEffect(() => { if (ready && s.step === 3 && s.school) count("balance"); }, [ready, s.step, s.school]);
   useEffect(() => { if (ready) try { localStorage.setItem(STORE, JSON.stringify(s)); } catch { /* fine */ } }, [s, ready]);
   useEffect(() => {
     const v = q.trim(); if (v.length < 2 || (s.school && v === s.school.name)) { setHits([]); return; }

@@ -1,5 +1,6 @@
 "use client";
 
+import { count } from "../Count";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { SiteFoot, SiteTop } from "../myreach/ui";
@@ -83,6 +84,7 @@ export default function Owed() {
   const val = s.a[q.key];
   const answered = q.optional || (q.multi ? Array.isArray(val) && val.length > 0 : q.kind === "money" ? String(val || "").trim() !== "" : !!val);
   const moves = useMemo(() => (s.done ? buildMoves(s.a) : []), [s.done, s.a]);
+  useEffect(() => { if (ready && s.done) count("owed"); }, [ready, s.done]);
   const total = totalUpTo(moves);
 
   const set = (k: keyof Ans, v: unknown) => setS((p) => ({ ...p, a: { ...p.a, [k]: v } }));

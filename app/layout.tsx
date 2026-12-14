@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import MovedNotice from "./MovedNotice";
+import Count from "./Count";
 
 export const metadata: Metadata = {
   title: "EFF Reach Action Hub | Student & Family Support",
@@ -28,5 +29,5 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   /* No EFF family bar on REACH (Shayna, 9 Oct 2026: remove it here as well). */
-  return <html lang="en"><body>{children}<MovedNotice /></body></html>;
+  return <html lang="en"><body>{children}<MovedNotice /><Count /></body></html>;
 }

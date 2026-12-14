@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteTop } from "../myreach/ui";
 import { byKey, fullHref, type ReachResource } from "./resources";
+import { count } from "../Count";
 import "./get-help.css";
 
 /* REACH Get Help: EFF's own 211 for college students. Ask like you'd text a
    friend, get help in plain words, nearest first. Local spots come from MyEFF's
-   database (eff_reach_find: HUD housing counselors synced weekly, plus spots
-   students and chapters suggested that a person approved); national lines and
-   EFF's tools come from resources.ts. Nothing about who searched is saved: the
+   database (eff_reach_help: HUD housing counselors synced weekly, plus spots
+   students and chapters suggested that a person approved, and since 14 Dec 2026
+   the paths from EFF's guide to her own college, any of the 6,072, so a search
+   no longer ends on "nothing near you"); national lines and EFF's tools come
+   from resources.ts. Nothing about who searched is saved: the
    database only counts searches that found nothing local, by need and state. */
 
 const SUPABASE = "https://voljlrqyruluuqrfqwww.supabase.co";
@@ -54,9 +57,14 @@ const STATES = "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD M
 const SUGGEST_NEEDS = [["food", "Food"], ["housing", "Housing"], ["money", "Money"], ["school", "School stuff"], ["mind", "Mental health"], ["health", "Health"],
   ["phone", "Phone/internet"], ["work", "Jobs"], ["family", "Kids/family"], ["ride", "Getting around"], ["legal", "Legal"], ["safety", "Safety"]] as const;
 
-type School = { id: string; name: string; city?: string | null; state?: string | null };
+type School = { unitid: number; name: string; city?: string | null; state?: string | null };
+type GItem = { id: string; title: string; summary: string | null; amount_text: string | null; turnaround: string | null; steps: string[]; form_url: string | null; contact: { phone?: string } | null; source_url: string; rechecking?: boolean };
+type Guide = { unitid: number; name: string; sections: Array<{ key: string; label: string; items: GItem[]; move: string | null }> };
+const SEC: Record<string, string> = { friday_night: "Tonight", emergency_money: "Emergency money", holds_balances: "Holds and balances", food: "Food", basic_needs: "Basic needs",
+  housing_emergencies: "A place to stay", financial_aid: "Your aid, looked at again", health_mind: "Health and mind", life_logistics: "Getting around and life", academic_survival: "Your classes" };
+const MONEY_NEEDS = ["school", "dropout", "money", "scholarships"];
 type Local = { id: string; source: string; name: string; summary: string | null; phone: string | null; url: string | null; address: string | null; city: string | null; state: string | null; cost: string; where: string };
-type Found = { state: string | null; city: string | null; local: Local[] };
+type Found = { state: string | null; city: string | null; local: Local[]; unitid: number | null; institution: string | null; guide: Guide | null };
 
 export default function GetHelp() {
   const [need, setNeed] = useState<Need | null>(null);
@@ -76,19 +84,25 @@ export default function GetHelp() {
   useEffect(() => {
     const q = schoolQ.trim();
     if (q.length < 2 || (school && q === school.name)) { setSchools([]); return; }
-    const t = setTimeout(() => rpc<School[]>("eff_search_institutions", { p_query: q, p_limit: 6 }).then(setSchools).catch(() => setSchools([])), 220);
+    const t = setTimeout(() => rpc<School[]>("eff_campus_search", { p_q: q }).then((x) => setSchools((x || []).slice(0, 6))).catch(() => setSchools([])), 220);
     return () => clearTimeout(t);
   }, [schoolQ, school]);
 
   const where = school ? school.name : state ? `${city ? `${city}, ` : ""}${state}` : "";
+  /* Her college's own paths for this need, fastest section first; Friday night only when nothing else fits. */
+  const guide = useMemo(() => {
+    const secs = (found?.guide?.sections || []).filter((x) => x.items?.length);
+    const main = secs.filter((x) => x.key !== "friday_night");
+    return (main.length ? main : secs).map((x) => ({ ...x, items: x.items.slice(0, 4) }));
+  }, [found]);
   const national = useMemo(() => (need ? need.national.map(byKey).filter(Boolean) as ReachResource[] : []), [need]);
 
   async function find() {
     if (!need) return;
     setErr(""); setBusy(true); setFound(null);
     try {
-      const f = await rpc<Found>("eff_reach_find", { p_need: need.db, p_state: school ? null : state || null, p_city: school ? null : city || null, p_institution: school?.id || null });
-      setFound(f);
+      const f = await rpc<Found>("eff_reach_help", { p_need: need.db, p_unitid: school?.unitid || null, p_state: school ? null : state || null, p_city: school ? null : city || null });
+      setFound(f); count("get-help");
       setTimeout(() => results.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
@@ -141,7 +155,7 @@ export default function GetHelp() {
           </label>
           {schools.length ? (
             <ul className="gh-schools" role="listbox">
-              {schools.map((s) => <li key={s.id}><button onClick={() => { setSchool(s); setSchoolQ(s.name); setSchools([]); }}>{s.name}{s.city ? <span> · {s.city}{s.state ? `, ${s.state}` : ""}</span> : null}</button></li>)}
+              {schools.map((s) => <li key={s.unitid}><button onClick={() => { setSchool(s); setSchoolQ(s.name); setSchools([]); }}>{s.name}{s.city ? <span> · {s.city}{s.state ? `, ${s.state}` : ""}</span> : null}</button></li>)}
             </ul>
           ) : null}
           <p className="gh-or">or</p>
@@ -170,6 +184,46 @@ export default function GetHelp() {
             <p className="gh-small">Calling is the scary part. Reading this word for word is completely fine.</p>
           </section>
 
+          {guide.length && found.guide ? (
+            <section>
+              <h2 className="gh-h2">At {found.guide.name}</h2>
+              <p className="gh-lead">From EFF&rsquo;s guide to your college, read on the college&rsquo;s own pages. Call first: offices change hours and funds run out.</p>
+              {guide.map((sec) => (
+                <div key={sec.key} className="gh-sec">
+                  <h3 className="gh-h3">{SEC[sec.key] || sec.label}</h3>
+                  <div className="gh-list">
+                    {sec.items.map((it) => (
+                      <article key={it.id} className="gh-res">
+                        <p className="gh-tag">On your campus{it.turnaround && it.turnaround.length <= 40 ? ` · ${it.turnaround}` : ""}{it.rechecking ? " · being re-checked" : ""}</p>
+                        <h3>{it.title}</h3>
+                        {it.summary ? <p>{it.summary}</p> : null}
+                        {it.amount_text ? <p className="gh-small">{it.amount_text}</p> : null}
+                        {it.steps?.length ? <ol className="gh-steps">{it.steps.slice(0, 3).map((x, i) => <li key={i}>{x}</li>)}</ol> : null}
+                        <div className="gh-acts">
+                          {it.contact?.phone ? <a className="gh-btn sm" href={`tel:${it.contact.phone.replace(/[^0-9+]/g, "")}`}>Call</a> : null}
+                          {it.form_url ? <a className="gh-btn sm" href={it.form_url} target="_blank" rel="noopener noreferrer">Open the form</a> : null}
+                          <a className="gh-btn sm ghost" href={it.source_url} target="_blank" rel="noopener noreferrer">Their page</a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <p className="gh-more"><a href={`/my-college/${found.guide.unitid}`}>Everything EFF found at {found.guide.name} →</a></p>
+            </section>
+          ) : null}
+
+          {MONEY_NEEDS.includes(need.key) ? (
+            <section className="gh-card gh-bal">
+              <h2>Owe your school money, or have a hold?</h2>
+              <p>Two free tools do the math and write the emails for you. Nothing you type is sent anywhere.</p>
+              <div className="gh-now-row">
+                <a className="gh-btn" href="/balance">Review my balance</a>
+                <a className="gh-btn ghost" href="/owed">See what I may be owed</a>
+              </div>
+            </section>
+          ) : null}
+
           <section>
             <h2 className="gh-h2">{found.local.length ? `Near ${where || "you"}` : "Near you"}</h2>
             {found.local.length ? (
@@ -189,7 +243,7 @@ export default function GetHelp() {
                 ))}
               </div>
             ) : (
-              <p className="gh-empty">We don&rsquo;t have a spot for this near {where || "you"} yet. 211 does: tap below and put in your zip. And if you know a place that helped you, add it so the next person finds it.</p>
+              <p className="gh-empty">{guide.length ? <>That&rsquo;s what your college offers. For help off campus, 211 knows your area: tap below and put in your zip.</> : <>We don&rsquo;t have a spot for this near {where || "you"} yet. 211 does: tap below and put in your zip.{found.unitid ? <> You can also see <a href={`/my-college/${found.unitid}`}>what EFF has for your college</a>.</> : null}</>} If you know a place that helped you, add it so the next person finds it.</p>
             )}
           </section>
 
@@ -227,7 +281,7 @@ export default function GetHelp() {
             </div>
           </section>
 
-          <Suggest school={school} state={state} city={city} />
+          <Suggest school={school} inst={found.institution} state={state} city={city} />
         </div>
       ) : null}
 
@@ -239,7 +293,7 @@ export default function GetHelp() {
   );
 }
 
-function Suggest({ school, state, city }: { school: School | null; state: string; city: string }) {
+function Suggest({ school, inst, state, city }: { school: School | null; inst: string | null; state: string; city: string }) {
   const [open, setOpen] = useState(false);
   const [f, setF] = useState({ name: "", summary: "", phone: "", url: "", email: "", cost: "free", website: "" });
   const [needs, setNeeds] = useState<string[]>([]);
@@ -249,7 +303,7 @@ function Suggest({ school, state, city }: { school: School | null; state: string
   async function send(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setBusy(true);
     try {
-      await rpc("eff_reach_suggest", { p: { ...f, needs, institution_id: school?.id || null, state: school ? null : state, city: school ? null : city } });
+      await rpc("eff_reach_suggest", { p: { ...f, needs, institution_id: inst || null, state: school ? school.state || null : state, city: school ? school.city || null : city } });
       setMsg("Got it. A person at EFF will check it, and then it shows up for everyone near you. Thank you for looking out."); setOpen(false);
     } catch (x) { setErr(x instanceof Error ? x.message : String(x)); }
     setBusy(false);

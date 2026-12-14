@@ -7,6 +7,7 @@
    mode (on by itself for reduced motion) shows the same story as a plain page with no movement.
    Nothing is sent anywhere: her college, what's on her plate and her 48-hour step stay in localStorage "reach-xp". */
 
+import { count } from "../Count";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { rpc } from "../scholarships/lib";
@@ -186,7 +187,7 @@ export default function Experience() {
   const save = useCallback((s: Saved) => { setSaved(s); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* none */ } }, []);
   const flipCalm = () => { const v = !calm; setCalm(v); try { localStorage.setItem("reach-calm", v ? "1" : "0"); } catch { /* none */ } };
   useEffect(() => {
-    const on = () => { let cur = -1; CHAPTERS.forEach((c, i) => { const el = document.getElementById(`ch-${c.key}`); if (el && el.getBoundingClientRect().top < window.innerHeight * 0.5) cur = i; }); setAt(cur); };
+    const on = () => { let cur = -1; CHAPTERS.forEach((c, i) => { const el = document.getElementById(`ch-${c.key}`); if (el && el.getBoundingClientRect().top < window.innerHeight * 0.5) cur = i; }); setAt(cur); if (cur >= 0) count("experience", "start"); if (cur === CHAPTERS.length - 1) count("experience"); };
     on(); window.addEventListener("scroll", on, { passive: true }); return () => window.removeEventListener("scroll", on);
   }, []);
   useEffect(() => {
