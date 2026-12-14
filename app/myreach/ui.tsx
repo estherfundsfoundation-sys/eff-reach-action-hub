@@ -37,7 +37,7 @@ const GROUPS = [
   { t: "Career & income", items: [
     { href: "/eff-interview-coach", label: "Mock Interview Coach" }, { href: "/practice", label: "Practice the Conversation" }, { href: "/resume", label: "Résumé Builder" } ] },
   { t: "REACH programs", items: [
-    { href: "/experience", label: "Walk through REACH with Nia" }, { href: "/workshops", label: "REACH Workshops" }, { href: "/workshop-request", label: "Book REACH on Tour" }, { href: "/campus", label: "REACH for Campuses" },
+    { href: "/first-time", label: "First time here? Take the tour" }, { href: "/experience", label: "Walk through REACH with Nia" }, { href: "/workshops", label: "REACH Workshops" }, { href: "/workshop-request", label: "Book REACH on Tour" }, { href: "/campus", label: "REACH for Campuses" },
     { href: "/for/families", label: "For families" }, { href: "/for/schools", label: "For schools & colleges" }, { href: "/organizations", label: "Organizations" },
     { href: "/sponsor", label: "Sponsor REACH" }, { href: "https://represent.estherfundsfoundation.org", label: "Campus Ambassadors" }, { href: `${MYEFF}/tiktok`, label: "TikTok team" } ] },
 ];

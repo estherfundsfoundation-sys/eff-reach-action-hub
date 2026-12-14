@@ -94,6 +94,7 @@ export default function Home() {
             <h1>Before you drop out, <span>REACH.</span></h1>
             <p className="hm-lede">Free help for the night college gets hard: what to do next, what to say, and who to ask at your own school.</p>
             <p className="hm-free">Free · no sign-in · stays on your phone</p>
+            <p className="hm-firstp"><Link href="/first-time" className="hm-first">First time here? Take the 2-minute tour <i aria-hidden="true">→</i></Link></p>
           </div>
           <div className="hm-nia" aria-hidden="true">
             <p className="hm-bub">Hey, I&rsquo;m Nia. Tell me what&rsquo;s going on.</p>
@@ -110,7 +111,7 @@ export default function Home() {
               ? <a key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></a>
               : <Link key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></Link>)}</div>
           </div>
-          <Link href="/experience" className="hm-walk"><span><small>New here?</small><b>Take the 5-minute walk through REACH with Nia</b></span><i aria-hidden="true">→</i></Link>
+          <Link href="/experience" className="hm-walk"><span><small>What REACH means</small><b>Take the 5-minute walk through REACH with Nia</b></span><i aria-hidden="true">→</i></Link>
         </div>
       </section>
 
