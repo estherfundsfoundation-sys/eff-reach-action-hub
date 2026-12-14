@@ -65,6 +65,10 @@ body .sc h1, body .sc h2 { font-family:"Bricolage Grotesque", var(--rx-head), sa
 .rk-fcols a { display:block; padding:5px 0; color:#f3ebff !important; text-decoration:none; font-size:15px; }
 .rk-fcols a:hover { text-decoration:underline; }
 .rk-fcrisis { margin:0; padding:14px 16px; border-radius:14px; background:rgba(255,255,255,.08); color:#fff; font-weight:600; }
-.rk-foot a { color:#fff; }
+/* The page's own link colour (.sc a) loads after this file, so the footer has to say it more firmly: 911 and 988
+   were dark purple on the dark footer in light mode. */
+.rk-foot a, .sc .rk-foot a, body .sc .rk-foot .rk-fcrisis a { color:#fff; }
+body .sc .rk-foot .rk-fcrisis a { font-weight:800; text-decoration:underline; }
+body .sc .rk-foot .rk-ffine a, .rk-foot .rk-ffine a { color:#e4d8fa; }
 .rk-ffine { margin:0; font-size:13.5px; line-height:1.6; color:#b9a8d8; }
 @media (prefers-reduced-motion: reduce) { .rk-sheet, .rk-panel, .rk-sospanel { animation:none; } }

@@ -71,6 +71,7 @@ const PARTNERS = [
 ];
 
 const LEAD = [
+  { href: "/peer", t: "Become a REACH Peer", s: "Learn five moves for when a friend says they're done with school. About half an hour, with a certificate good for one year." },
   { href: "https://represent.estherfundsfoundation.org", t: "Become a Campus Ambassador", s: "Bring REACH to your campus: drives, workshops and care." },
   { href: `${MYEFF}/tiktok`, t: "Join the TikTok team", s: "Make videos that tell students help is out there." },
   { href: "/apply", t: "Apply to EFF", s: "Everything EFF has open right now, in one place." },
@@ -112,6 +113,7 @@ export default function Home() {
               : <Link key={n.t} href={n.href}><i aria-hidden="true">{n.g}</i><span><b>{n.t}</b><small>{n.s}</small></span></Link>)}</div>
           </div>
           <Link href="/experience" className="hm-walk"><span><small>What REACH means</small><b>Take the 5-minute walk through REACH with Nia</b></span><i aria-hidden="true">→</i></Link>
+          <Link href="/peer" className="hm-walk peer"><span><small>Worried about a friend?</small><b>Become a REACH Peer: learn how to help them stay</b></span><i aria-hidden="true">→</i></Link>
         </div>
       </section>
 

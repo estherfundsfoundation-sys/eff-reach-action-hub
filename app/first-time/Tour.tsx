@@ -12,8 +12,8 @@ import { rpc, readCollege, writeCollege, type College } from "../scholarships/li
    where a real person is. Nothing is sent: the stop she is on and the college she picks stay in this browser
    ("reach-tour", "reach-my-college"). When a tool changes, change its line here too. */
 const MYEFF = "https://my.estherfundsfoundation.org";
-/* The REACH Peer training has its own page; its card on the last stop shows once that page is live. */
-const PEER_LIVE = false;
+/* The REACH Peer training (app/peer) has its own card on the last stop. */
+const PEER_LIVE = true;
 const NEEDS = [
   { k: "balance", g: "🧾", t: "I owe my school money", tool: "Balance Review", href: "/balance", what: "Pick your school, tick what’s on your bill and say what happened. You get what you can ask to have taken off, money you may be owed, and the emails already written." },
   { k: "emergency", g: "🚨", t: "Something happened", tool: "Emergency plan", href: "/emergency", what: "Five questions, then a numbered plan: who to call tonight, what your own campus has, and the words to say." },

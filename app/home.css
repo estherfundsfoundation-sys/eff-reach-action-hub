@@ -56,3 +56,8 @@ body .sc .hm-askcard h2 { margin:0 0 8px; font-size:clamp(28px,7vw,40px); color:
 .hm-hero a.hm-first { display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 18px; border-radius:999px; background:#e8c65a; color:#2a0a55 !important; font-weight:800; font-size:15.5px; text-decoration:none; box-shadow:0 10px 26px -10px rgba(0,0,0,.5); }
 .hm-hero a.hm-first i { font-style:normal; transition:transform .2s; } .hm-hero a.hm-first:hover i { transform:translateX(3px); }
 
+
+/* REACH Peer training, under the walk */
+.hm-walk.peer { background:#fff; color:#2a0a55 !important; border:1.5px solid #cdb9f3; margin-top:10px; }
+.hm-walk.peer small { color:#6a2bc9; }
+.hm-walk.peer i { background:#42127f; color:#fff; }
