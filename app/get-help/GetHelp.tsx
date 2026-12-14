@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SiteTop } from "../myreach/ui";
 import { byKey, fullHref, type ReachResource } from "./resources";
 import { count } from "../Count";
+import CollegeGems from "../CollegeGems";
 import "./get-help.css";
 
 /* REACH Get Help: EFF's own 211 for college students. Ask like you'd text a
@@ -212,6 +213,8 @@ export default function GetHelp() {
               <p className="gh-more"><a href={`/my-college/${found.guide.unitid}`}>Everything EFF found at {found.guide.name} →</a></p>
             </section>
           ) : null}
+
+          {MONEY_NEEDS.includes(need.key) && (found.unitid || school?.unitid) ? <CollegeGems unitid={(found.unitid || school?.unitid) as number} name={found.guide?.name || school?.name} /> : null}
 
           {MONEY_NEEDS.includes(need.key) ? (
             <section className="gh-card gh-bal">

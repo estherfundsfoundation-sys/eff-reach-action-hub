@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SiteFoot, SiteTop } from "../../myreach/ui";
 import { rpc } from "../../scholarships/lib";
 import Dossier, { type DossierData } from "./Dossier";
+import CollegeGems from "../../CollegeGems";
 import { EFF_ROUTES, fmtDate, host, type College, type Item } from "../data";
 
 const TYPES: Array<[string, string]> = [
@@ -124,6 +125,7 @@ export default function CollegeView({ c, dossier }: { c: College; dossier?: Doss
           </div>
 
           {dossier ? <Dossier d={dossier} name={c.name} /> : null}
+          <CollegeGems unitid={c.unitid} name={c.name} />
           {dossier && c.groups.length ? <h2 className="cr-more">More EFF found on the college&rsquo;s site</h2> : null}
           {c.groups.map((g) => (
             <section key={g.type} className="cr-group">

@@ -1,6 +1,7 @@
 "use client";
 
 import { count } from "../Count";
+import CollegeGems from "../CollegeGems";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { SiteFoot, SiteTop } from "../myreach/ui";
@@ -203,6 +204,8 @@ export default function Balance() {
                   {m.honest ? <p className="hu-warn ow-honest">{m.honest}</p> : null}
                   {m.say ? <div className="sc-acts"><Copy text={m.say} label="Copy what to say" /></div> : null}
                 </li>))}</ol></div> : null}
+
+              <CollegeGems unitid={s.school.unitid} name={schoolName} paths ask />
 
               {st?.transcript?.summary ? <div className="hu-card"><h2>Your transcript and {st.name} law</h2><p>{st.transcript.summary}</p>{st.transcript.statute ? <p className="ow-fine">Law: {st.transcript.statute}</p> : null}<Conf c={st.transcript.conf} />
                 <p className="ow-fine">Federal rule (34 CFR 668.14): for any term paid with federal aid, a school must release your transcript once that term&rsquo;s charges are paid or on a payment plan.</p></div> : null}

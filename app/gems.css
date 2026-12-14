@@ -1,0 +1,33 @@
+/* Hidden gems block (CollegeGems.tsx). Shown inside Balance Review, Get Help and a college's page, so it carries its
+   own look: it takes its text colour from the page around it and works in light and dark. Every rule starts with
+   .gm so the page's own link, list and heading rules can't change it (a purple link colour once hid the button text). */
+.gm { margin: 28px 0; text-align: left; }
+.gm .gm-h { font: 800 24px/1.15 var(--rx-head, inherit); letter-spacing: -.02em; margin: 0 0 6px; }
+.gm .gm-lead { margin: 0 0 14px; font-size: 16px; line-height: 1.5; opacity: .82; }
+.gm .gm-sub { font: 800 20px/1.2 var(--rx-head, inherit); letter-spacing: -.01em; margin: 28px 0 12px; }
+.gm ul.gm-list { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.gm ul.gm-list > li::before, .gm ul.gm-list > li::marker { content: none; }
+.gm li.gm-item { border: 1.5px solid color-mix(in srgb, currentColor 16%, transparent); border-radius: 18px; padding: 16px 16px 14px; background: color-mix(in srgb, currentColor 3%, transparent); margin: 0; }
+.gm .gm-chip { display: inline-block; font: 700 12px/1 inherit; letter-spacing: .05em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: #42127f; color: #fff; margin: 0 0 10px; }
+.gm .gm-chip.closed { background: transparent; color: inherit; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, currentColor 45%, transparent); }
+.gm .gm-item h3 { font: 800 18px/1.25 var(--rx-head, inherit); letter-spacing: -.01em; margin: 0 0 6px; }
+.gm .gm-item h3 a { color: inherit; text-decoration: none; }
+.gm .gm-item p { margin: 0 0 8px; font-size: 16px; line-height: 1.5; }
+.gm .gm-item p.gm-amt { font-weight: 800; }
+.gm .gm-item p.gm-small, .gm .gm-small { font-size: 14px; line-height: 1.45; opacity: .78; }
+.gm ol.gm-steps { list-style: decimal outside; margin: 6px 0 10px; padding: 0 0 0 24px; counter-reset: none; }
+.gm ol.gm-steps > li { display: list-item; list-style: decimal outside; margin: 0 0 6px; padding: 0; font-size: 16px; line-height: 1.45; }
+.gm ol.gm-steps > li::before { content: none; }
+.gm .gm-say { margin: 0 0 12px; padding: 14px 16px; border-left: 4px solid #6a2bc9; border-radius: 0 14px 14px 0; background: color-mix(in srgb, currentColor 5%, transparent); font-size: 17px; line-height: 1.5; }
+.gm .gm-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gm a.gm-btn, .gm button.gm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; font: 700 15px/1 inherit; text-decoration: none; cursor: pointer; background: #42127f; color: #fff; border: 1.5px solid #42127f; }
+.gm a.gm-btn.ghost, .gm button.gm-btn.ghost { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 35%, transparent); }
+.gm .gm-more { margin: 14px 0 0; font-size: 15px; line-height: 1.5; }
+@media (prefers-color-scheme: dark) {
+  .gm .gm-chip, .gm a.gm-btn, .gm button.gm-btn { background: #d9c6ff; color: #1b1227; border-color: #d9c6ff; }
+  .gm .gm-chip.closed, .gm a.gm-btn.ghost, .gm button.gm-btn.ghost { background: transparent; color: inherit; }
+  .gm .gm-chip.closed { border-color: transparent; }
+  .gm a.gm-btn.ghost, .gm button.gm-btn.ghost { border-color: color-mix(in srgb, currentColor 35%, transparent); }
+  .gm .gm-say { border-left-color: #b799e3; }
+}
+@media print { .gm .gm-acts, .gm .gm-more { display: none; } }
