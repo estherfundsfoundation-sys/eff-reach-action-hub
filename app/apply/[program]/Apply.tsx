@@ -7,6 +7,7 @@ import "./apply.css";
 import { SiteTop, SiteFoot } from "../../myreach/ui";
 import { SignIn } from "../../account/SignIn";
 import Wizard, { PreCheck, Tracker, WhileYouWait } from "./Wizard";
+import EarlyAccess from "./EarlyAccess";
 
 /* One EFF program: what it is, then the application. Drafts save as you go
    (eff_reach_application_save); documents upload straight to the private bucket;
@@ -166,7 +167,7 @@ export default function Apply({ programKey }: { programKey: string }) {
   const emergency = prog.kind === "emergency";
   /* Not approved: a new request opens 21 days after the decision (the server checks the date too). */
   const reapplyAt = app?.status === "not_selected" && app.decided_at ? new Date(new Date(app.decided_at).getTime() + 21 * 86400000) : null;
-  const canReapply = emergency && reapplyAt && Date.now() >= reapplyAt.getTime() && prog.open;
+  const canReapply = emergency && reapplyAt && Date.now() >= reapplyAt.getTime() && (prog.open || invite === "mine");
   async function reapply() {
     setErr(""); setState("saving");
     const a = await save({});
@@ -268,11 +269,12 @@ export default function Apply({ programKey }: { programKey: string }) {
           {!open && app?.status === "draft" && prog.key === "emergency-grant" ? <p className="sc-note">The EFF Emergency Grant is closed for now, so this request can&rsquo;t be sent. <Link href="/notify">Be notified when it opens again</Link>. Funding goes very quickly, so when you get our email, apply right away.</p> : null}
           {invite === "ok" && !prog.open && signedIn === false ? <p className="sc-note">EFF opened this application just for you. Sign in (or make your free account) with your email to start. Your answers save as you type.</p> : null}
           {invite === "bad" && !prog.open && !app ? <p className="sc-note" style={{ color: "#b3123a", fontWeight: 600 }}>{inviteErr || "This invitation link has expired or isn't valid. Ask EFF for a new one."}</p> : null}
+          {!open && emergency && app && ["not_selected", "draft"].includes(app.status) && invite !== "ok" ? <EarlyAccess program={prog.key} signedIn={signedIn} onSignedIn={load} /> : null}
           {!open && !app && !(invite === "ok" && signedIn === false) ? (
             prog.key === "reach-grocery-fund" ? (
               <div className="sc-empty"><p><b>The REACH Grocery Fund has reached its limit for this round,</b> so we aren&rsquo;t taking new applications. Join the waiting list and we&rsquo;ll email you the day the EFF Emergency Grant opens in January.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Join the waiting list</Link><a className="sc-btn ghost" href="https://my.estherfundsfoundation.org/kit/food">Find food help near me</a></p></div>
             ) : prog.key === "emergency-grant" ? (
-              <div className="sc-empty"><p><b>The EFF Emergency Grant is closed for now.</b> Sign up and we&rsquo;ll email you the day it opens again.</p><p>Funding goes very quickly. When you get our email, apply right away.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Be notified when it opens again</Link></p></div>
+              <><div className="sc-empty"><p><b>The EFF Emergency Grant is closed for now.</b> Sign up and we&rsquo;ll email you the day it opens again.</p><p>Funding goes very quickly. When you get our email, apply right away.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Be notified when it opens again</Link></p></div><EarlyAccess program={prog.key} signedIn={signedIn} onSignedIn={load} /></>
             ) : (
             <div className="sc-empty"><p>Applications aren&rsquo;t open right now. {signedIn ? "It will show on My REACH the day it opens." : "Make your free account so you're ready the day it opens."}</p>{!signedIn ? <Link className="sc-btn" href="/account">Make my account</Link> : null}</div>
             )

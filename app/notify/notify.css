@@ -68,3 +68,7 @@
 .nt-doors a:hover { border-color:var(--p); }
 .nt-doors b { display:block; color:var(--p); font-size:17px; margin-bottom:4px; }
 .nt-doors span { color:var(--i2); font-size:15px; line-height:1.4; }
+
+/* Early access pointer (EarlyAccess.tsx on the Emergency Grant page) */
+.nt .nt-early { font-size: 15px; margin-top: 12px; }
+.nt .nt-early a { color: inherit; font-weight: 700; text-decoration: underline; }

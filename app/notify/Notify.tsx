@@ -104,12 +104,14 @@ export default function Notify() {
               <p className="nt-sub">
                 We&rsquo;ll email <b>{me?.email || email}</b> the day the EFF Emergency Grant opens again. One email, with the link to apply. Funding goes very quickly, so when you get it, apply right away.
               </p>
+              <p className="nt-sub nt-early">Bill due before it opens? <Link href="/apply/emergency-grant#early">Ask for early access</Link>. It&rsquo;s by invitation only.</p>
             </>
           ) : (
             <>
               <h1 id="nt-title" className="nt-h">Be first <em>to know.</em></h1>
               <p className="nt-sub">The <b>EFF Emergency Grant</b> is closed for now. Make a free REACH account and we&rsquo;ll email you the day it opens again. Funding goes very quickly, so when you get our email, apply right away.</p>
               <a className="sc-btn coral nt-jump" href="#nt-form">Notify me</a>
+              <p className="nt-sub nt-early">Bill due before it opens? <Link href="/apply/emergency-grant#early">Ask for early access</Link>. It&rsquo;s by invitation only.</p>
             </>
           )}
         </div>
