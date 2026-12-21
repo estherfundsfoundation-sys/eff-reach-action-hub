@@ -84,6 +84,9 @@
 .sc .ea-money b { font-size: 20px; color: var(--p); }
 .sc .ea-money input { flex: 1; min-width: 0; }
 .sc .ea-hint { font-weight: 500; font-size: 13px; color: var(--i2); }
+.sc .ea-tip { margin: 2px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--pl, #f1eafb); color: var(--ink, #17102b); font-size: 14px; line-height: 1.45; }
+.sc .ea-tip b { color: var(--p, #42127f); }
+@media (prefers-color-scheme: dark) { .sc .ea-tip { background: rgba(183, 153, 227, .14); color: inherit; } .sc .ea-tip b { color: #d5c0ee; } }
 .sc .ea-opt { font-weight: 500; color: var(--i2); }
 .sc .ea-err { margin: 0; padding: 10px 12px; border-radius: 12px; background: #FDECEF; color: #8B1530; font-weight: 600; font-size: 15px; }
 .sc .ea-have { border-radius: 16px; background: #fff; border: 1px solid var(--b, #e6ddf3); padding: 14px 16px; margin: 6px 0 12px; }

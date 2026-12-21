@@ -232,9 +232,9 @@ export default function Apply({ programKey }: { programKey: string }) {
             <ol className="ap-steps">
               <li><b>Confirm you&rsquo;re a student</b><span>A code to your personal email signs you in, and a code to your college .edu email confirms you&rsquo;re enrolled.</span></li>
               <li><b>Tell us what happened</b><span>In your own words, with what you need and how much.</span></li>
-              <li><b>Upload proof</b><span>Your Spring 2027 class schedule, your transcript, and the bill if this is a bill.</span></li>
+              <li><b>Upload proof</b><span>Your Spring 2027 class schedule, your transcript, and proof of what you need.</span></li>
               <li><b>EFF reviews it Thursday</b><span>A real person reads every request. You&rsquo;ll hear from us by Friday 5 PM ET.</span></li>
-              <li><b>We pay it</b><span>Bills go straight to the company. Groceries and gas are sent by Zelle or Cash App in your own name.</span></li>
+              <li><b>We pay it</b><span>Books and repairs are paid straight to the company. Gas, a bus or ride pass and school supplies come as a digital gift card by email.</span></li>
             </ol>
             <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
           </>) : prog.kind === "emergency" ? (<>
