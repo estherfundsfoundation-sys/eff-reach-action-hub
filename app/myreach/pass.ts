@@ -53,10 +53,23 @@ export async function upload(token: string, application: string, key: string, fi
    category question lists them under their own heading; picking one is an automatic no on the spot. kind "paused"
    is a category National paused for now. */
 export type Blocked = { key: string; label: string; kind?: string; note: string; link?: { label: string; href: string } | null };
-export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] }; blocked?: Blocked[]; blocked_heading?: string | null }
+export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] }; blocked?: Blocked[]; blocked_heading?: string | null;
+  /* A failed must answer can carry one place to go instead (21 Dec 2026: the balance and rent questions). */
+  must_link?: { label: string; href: string } | null;
+  /* What counts as proof for each kind of help, keyed by the start of the category's label (the proof question). */
+  proof_by?: Record<string, string> }
 /* The automatic-no item a student picked, if any. */
 export const blockedPick = (q: Question, v: unknown): Blocked | null => (q.blocked || []).find((b) => b.label === String(v ?? "")) || null;
 export const shortLabel = (s: string) => s.replace(/\s*\(up to [^)]*\)\s*$/, "");
+/* The round is full: every one of its first N spots is taken. */
+export const roundFull = (p: Pick<Program, "first_cap" | "first_left"> | null | undefined) => Boolean(p?.first_cap) && p?.first_left === 0;
+/* The proof a student needs for the help she picked, from the proof question's proof_by map. */
+export const proofFor = (q: Question | undefined, category: unknown) => {
+  const c = String(category ?? "");
+  if (!q?.proof_by || !c) return "";
+  const hit = Object.keys(q.proof_by).find((k) => c.toLowerCase().startsWith(k.toLowerCase()));
+  return hit ? q.proof_by[hit] : "";
+};
 /* A question with show_if appears only when another answer is one of the listed values. */
 export const shown = (q: Question, answers: Record<string, unknown>) => !q.show_if || (q.show_if.in || []).includes(String(answers[q.show_if.key] ?? ""));;
 export type DocReq = { key: string; label: string; required?: boolean; help?: string; required_when?: { key: string; in: string[] } };
@@ -66,6 +79,9 @@ export type Program = {
   description?: string; questions?: Question[]; documents?: DocReq[];
   turnaround_hours?: number | null; max_award?: number | null; rubric?: Array<{ label: string; max: number; guide?: string }>; fund_left?: boolean | null;
   review_weekday?: number | null; require_edu?: boolean;
+  /* Only the first N applications sent in a round are read (eff_programs.first_cap, 21 Dec 2026, Shayna: "we are only
+     considering the first 100 applications"). first_left is how many spots are still open; 0 means the round is full. */
+  first_cap?: number | null; first_left?: number | null; first_starts?: string | null;
 };
 export type App = {
   id: string; number: string; program: string; cycle: string; status: string; answers: Record<string, unknown>;

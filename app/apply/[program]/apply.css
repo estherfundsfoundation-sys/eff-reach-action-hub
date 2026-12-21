@@ -117,3 +117,9 @@
   .sc .ap-no b { color: #ffc2cf; }
   .sc .em-no-h { color: #ffc2cf; }
 }
+/* The first-N round (21 Dec 2026): how many spots are left, in one calm line. */
+.sc .em-first { margin: 10px 0 14px; padding: 12px 14px; border-radius: 14px; background: #F4EEFF; border: 1px solid #DCCBFA; color: #2A0A55; font-size: 15px; line-height: 1.45; }
+.sc .em-first b { color: #42127F; }
+.sc .em-pre .em-q + .em-q { margin-top: 14px; }
+@media (prefers-color-scheme: dark) { .sc .em-first { background: #24123d; border-color: #4b2d80; color: #efe7ff; } .sc .em-first b { color: #d9c6ff; } }
+.sc .ap-must, .sc .sc-note { overflow-wrap: anywhere; }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { call, readPass, startCode, upload, decideBy, shown, shortLabel, blockedPick, SignedOut, STATUS_WORDS, type App, type Me, type Program, type Question } from "../../myreach/pass";
+import { call, readPass, startCode, upload, decideBy, shown, shortLabel, blockedPick, roundFull, SignedOut, STATUS_WORDS, type App, type Me, type Program, type Question } from "../../myreach/pass";
+import { count } from "../../Count";
 import "./apply.css";
 import { SiteTop, SiteFoot } from "../../myreach/ui";
 import { SignIn } from "../../account/SignIn";
@@ -113,6 +114,12 @@ export default function Apply({ programKey }: { programKey: string }) {
     if (app?.status === "more_info" && reply.trim().length < 5) { setErr("Answer what EFF asked in the box at the top before you send it again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const no = (prog?.questions || []).find((q) => shown(q, answers) && blockedPick(q, answers[q.key]));
     if (no) { setErr(blockedPick(no, answers[no.key])?.note || "EFF can't pay for this."); return; }
+    /* Tuition, a school balance or rent in her written answers is an automatic no (21 Dec 2026, Shayna). The database
+       refuses it too; asking first means she reads why before anything is sent. */
+    if (prog) {
+      const hit = await call<{ word: string; message: string } | null>("eff_grant_screen_check", { p_program: prog.key, p_answers: answers }).catch(() => null);
+      if (hit) { count(`grant-words-${hit.word}`, "act"); setErr(hit.message); return; }
+    }
     setState("sending"); setErr("");
     try {
       if (timer.current) clearTimeout(timer.current);
@@ -207,7 +214,9 @@ export default function Apply({ programKey }: { programKey: string }) {
       {err ? <p className="sc-note" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
     </section>
   ) : null;
-  const open = prog.open || invite === "mine";
+  /* Only the first N applications of a round are read (21 Dec 2026, Shayna). Once they're in, nobody can send, invited or not. */
+  const full = roundFull(prog);
+  const open = !full && (prog.open || invite === "mine");
   const w0 = app ? STATUS_WORDS[app.status] : null;
   const w = w0 && prog.kind === "emergency" && app?.status === "awarded" ? { ...w0, label: "Approved", line: "EFF approved your request. You'll get an email the moment it's paid." } : w0;
   return (
@@ -216,7 +225,7 @@ export default function Apply({ programKey }: { programKey: string }) {
       <div className="sc-wrap">
         <article className="sc-detail">
           <Link className="sc-back" href="/apply">← Apply to EFF</Link>
-          <div><span className={`sc-due${open ? " hot" : ""}`}>{invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
+          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
           {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
           <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
@@ -236,6 +245,13 @@ export default function Apply({ programKey }: { programKey: string }) {
               <li><b>EFF reviews it Thursday</b><span>A real person reads every request. You&rsquo;ll hear from us by Friday 5 PM ET.</span></li>
               <li><b>We pay it</b><span>Books and repairs are paid straight to the company. Gas, a bus or ride pass and school supplies come as a digital gift card by email.</span></li>
             </ol>
+            {prog.first_cap ? (
+              <p className="em-first" role="status">
+                {full
+                  ? <>The first <b>{prog.first_cap}</b> applications for this round are in, so we can&rsquo;t take more right now.</>
+                  : <>Only the first <b>{prog.first_cap}</b> applications this round are read.{prog.open && prog.first_left != null ? <> <b>{prog.first_left}</b> {prog.first_left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.</>}
+              </p>
+            ) : null}
             <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
           </>) : prog.kind === "emergency" ? (<>
             <div className="ap-promise">
@@ -278,12 +294,15 @@ export default function Apply({ programKey }: { programKey: string }) {
           ) : null}
 
           {!open && app?.status === "draft" && prog.key === "reach-grocery-fund" ? <p className="sc-note">The REACH Grocery Fund reached its limit before this application was sent, so it can&rsquo;t be sent now. <Link href="/notify">Join the waiting list</Link> and we&rsquo;ll email you the day the EFF Emergency Grant opens in January.</p> : null}
-          {!open && app?.status === "draft" && prog.key === "emergency-grant" ? <p className="sc-note">The EFF Emergency Grant is closed for now, so this request can&rsquo;t be sent. <Link href="/notify">Be notified when it opens again</Link>. Funding goes very quickly, so when you get our email, apply right away.</p> : null}
+          {full && app?.status === "draft" ? <p className="sc-note">The first {prog.first_cap} applications for this round are in, so this request can&rsquo;t be sent. <Link href="/notify">Get an email when the next round opens</Link>.</p> : null}
+          {!full && !open && app?.status === "draft" && prog.key === "emergency-grant" ? <p className="sc-note">The EFF Emergency Grant is closed for now, so this request can&rsquo;t be sent. <Link href="/notify">Be notified when it opens again</Link>. Funding goes very quickly, so when you get our email, apply right away.</p> : null}
           {invite === "ok" && !prog.open && signedIn === false ? <p className="sc-note">EFF opened this application just for you. Sign in (or make your free account) with your email to start. Your answers save as you type.</p> : null}
           {invite === "bad" && !prog.open && !app ? <p className="sc-note" style={{ color: "#b3123a", fontWeight: 600 }}>{inviteErr || "This invitation link has expired or isn't valid. Ask EFF for a new one."}</p> : null}
-          {!open && emergency && app && ["not_selected", "draft"].includes(app.status) && invite !== "ok" ? <EarlyAccess program={prog.key} signedIn={signedIn} onSignedIn={load} /> : null}
+          {!full && !open && emergency && app && ["not_selected", "draft"].includes(app.status) && invite !== "ok" ? <EarlyAccess program={prog.key} signedIn={signedIn} onSignedIn={load} /> : null}
           {!open && !app && !(invite === "ok" && signedIn === false) ? (
-            prog.key === "reach-grocery-fund" ? (
+            full ? (
+              <div className="sc-empty"><p><b>The first {prog.first_cap} applications for this round are in,</b> so we can&rsquo;t take more right now.</p><p>Get an email when the next round opens. Funding goes quickly, so apply the day you hear from us.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Email me when it opens</Link><Link className="sc-btn ghost" href="/emergency">Get help now</Link></p></div>
+            ) : prog.key === "reach-grocery-fund" ? (
               <div className="sc-empty"><p><b>The REACH Grocery Fund has reached its limit for this round,</b> so we aren&rsquo;t taking new applications. Join the waiting list and we&rsquo;ll email you the day the EFF Emergency Grant opens in January.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Join the waiting list</Link><a className="sc-btn ghost" href="https://my.estherfundsfoundation.org/kit/food">Find food help near me</a></p></div>
             ) : prog.key === "emergency-grant" ? (
               <><div className="sc-empty"><p><b>The EFF Emergency Grant is closed for now.</b> Sign up and we&rsquo;ll email you the day it opens again.</p><p>Funding goes very quickly. When you get our email, apply right away.</p><p style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}><Link className="sc-btn coral" href="/notify">Be notified when it opens again</Link></p></div><EarlyAccess program={prog.key} signedIn={signedIn} onSignedIn={load} /></>

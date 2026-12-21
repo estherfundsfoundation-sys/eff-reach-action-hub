@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
-import { call, MYEFF, readPass, shown, blockedPick, shortLabel, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { call, MYEFF, readPass, shown, blockedPick, shortLabel, proofFor, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
+import { count } from "../../Count";
 import NoBox from "./NoBox";
 
 /* The EFF Emergency Grant, one small screen at a time (after Beam's emergency-aid flow:
@@ -12,7 +13,7 @@ import NoBox from "./NoBox";
    Apply.tsx autosaves every change and sends through eff_reach_application_submit. */
 
 const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }> = [
-  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["us_enrolled", "level", "undergrad", "spring_enrolled", "ack_review"] },
+  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["pre_balance", "pre_rent", "us_enrolled", "level", "undergrad", "spring_enrolled", "proof_ready", "ack_review"] },
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term", "living", "about_me"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
@@ -34,6 +35,44 @@ function filled(q: Question, v: unknown) {
   return String(v ?? "").trim() !== "";
 }
 
+/* The proof question names the proof for what she picked ("Can you upload your book list ... before you send this?"). */
+function labelFor(q: Question, category: unknown) {
+  const proof = q.key === "proof_ready" ? proofFor(q, category) : "";
+  return proof ? `Can you upload ${proof} before you send this?` : q.label;
+}
+
+/* A must answer that rules her out: why, and one place to go instead. */
+function MustNo({ q }: { q: Question }) {
+  const href = q.must_link?.href ? q.must_link.href.replace(/^https:\/\/reach\.estherfundsfoundation\.org(?=\/)/, "") : "";
+  useEffect(() => { count(`grant-pre-${q.key}`.slice(0, 40), "act"); }, [q.key]);
+  return (
+    <div className="ap-must" role="alert">
+      {q.must_note || "This grant isn't open to you based on this answer."}
+      {href && q.must_link
+        ? <div style={{ marginTop: 10 }}><a className="sc-btn" href={href}>{q.must_link.label}</a></div>
+        : <div style={{ marginTop: 8, fontWeight: 400 }}>You still have options: <Link href="/emergency">REACH Emergency</Link> builds a plan for what you&rsquo;re facing.</div>}
+    </div>
+  );
+}
+
+type ScreenHit = { word: string; key: string; label: string; message: string };
+
+/* Why it can't be sent, with the place to go as a button instead of a long address that runs off a phone. */
+function ScreenNo({ hit, onFix }: { hit: ScreenHit; onFix: (() => void) | null }) {
+  const m = hit.message.match(/^([\s\S]*?)(?::\s*)?reach\.estherfundsfoundation\.org(\/\S*)\s*$/);
+  const lead = (m ? m[1] : hit.message).replace(/\s*(For a school balance, a free REACH Balance Screening can help|REACH Emergency can help you find rent help near you)\s*$/, "");
+  const href = m ? m[2] : "";
+  return (
+    <div className="ap-must" role="alert">
+      {lead}
+      <div style={{ marginTop: 10, display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        {onFix ? <button type="button" className="sc-btn" onClick={onFix}>Go to that answer</button> : null}
+        {href ? <a className="sc-btn ghost" href={href}>{hit.word === "rent" ? "Find rent help near you" : "Get a free REACH Balance Screening"}</a> : null}
+      </div>
+    </div>
+  );
+}
+
 export default function Wizard({ prog, app, answers, field, docs, send, sending, saveState, err }: Props) {
   const qs = (prog.questions || []).filter((q) => shown(q, answers));
   const known = new Set(GROUPS.flatMap((g) => g.keys));
@@ -50,6 +89,21 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const needDoc = (d: DocReq) => d.required || (d.required_when ? shown({ key: d.key, label: d.label, kind: "doc", show_if: d.required_when }, answers) : false);
   const docsMissing = (prog.documents || []).filter((d) => needDoc(d) && !app?.documents?.find((x) => x.key === d.key));
   const [edu, setEdu] = useState<string | null>(null);
+  /* Tuition, a school balance or rent in her written answers can't be sent (21 Dec 2026, Shayna: "any words or
+     explanations of tuition or balance is auto deny or rent"). MyEFF's eff_grant_screen_check decides, the same rule
+     the database enforces at Send, so she sees why while she can still fix it. */
+  const [screen, setScreen] = useState<ScreenHit | null>(null);
+  useEffect(() => {
+    if (step.key !== "send") return;
+    let gone = false;
+    const t = setTimeout(() => {
+      call<ScreenHit | null>("eff_grant_screen_check", { p_program: prog.key, p_answers: answers })
+        .then((h) => { if (gone) return; setScreen(h || null); if (h) count(`grant-words-${h.word}`, "act"); })
+        .catch(() => { if (!gone) setScreen(null); });
+    }, 300);
+    return () => { gone = true; clearTimeout(t); };
+  }, [step.key, answers, prog.key]);
+  const screenAt = screen ? steps.findIndex((s) => s.qs.some((q) => q.key === screen.key)) : -1;
   const blocked = step.qs.find((q) => (q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must) || blockedPick(q, answers[q.key]));
   const anyNo = qs.some((q) => blockedPick(q, answers[q.key]));
 
@@ -97,17 +151,12 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         {step.key === "proof" ? docs : step.qs.map((q) => (
           <div className="em-q" key={q.key}>
             <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
-              <span style={{ fontWeight: 700 }}>{q.label}{q.required ? "" : <em className="em-opt"> (optional)</em>}</span>
+              <span style={{ fontWeight: 700 }}>{labelFor(q, answers.category)}{q.required ? "" : <em className="em-opt"> (optional)</em>}</span>
               {q.help ? <span className="sc-small" style={{ fontWeight: 400 }}>{q.help}</span> : null}
               {field(q)}
             </label>
             {blockedPick(q, answers[q.key]) ? <NoBox b={blockedPick(q, answers[q.key])!} where="grant" /> : null}
-            {q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must ? (
-              <div className="ap-must" role="alert">
-                {q.must_note || "This grant isn't open to you based on this answer."}
-                <div style={{ marginTop: 8, fontWeight: 400 }}>You still have options: <Link href="/emergency">REACH Emergency</Link> builds a plan for what you&rsquo;re facing tonight.</div>
-              </div>
-            ) : null}
+            {q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must ? <MustNo q={q} /> : null}
             {q.kind === "long" && q.max ? <p className="sc-small" style={{ margin: "4px 0 0", textAlign: "right" }}>{String(answers[q.key] ?? "").length} / {q.max}</p> : null}
           </div>
         ))}
@@ -142,6 +191,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
           </dl>
         ) : null}
 
+        {step.key === "send" && screen ? <ScreenNo hit={screen} onFix={screenAt >= 0 ? () => setI(screenAt) : null} /> : null}
         {step.key === "send" && unanswered.length ? (
           <div className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>
             {unanswered.length === 1 ? "One question still needs an answer before you can send:" : `${unanswered.length} questions still need an answer before you can send:`}
@@ -160,7 +210,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         <div className="em-nav">
           {i > 0 ? <button type="button" className="sc-btn ghost" onClick={() => setI(i - 1)}>Back</button> : <span />}
           {step.key === "send"
-            ? <button type="button" className="sc-btn coral em-go" disabled={sending || anyNo || unanswered.length > 0 || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
+            ? <button type="button" className="sc-btn coral em-go" disabled={sending || anyNo || Boolean(screen) || unanswered.length > 0 || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
             : <button type="button" className="sc-btn em-go" disabled={Boolean(blocked)} onClick={next}>Next</button>}
         </div>
       </div>
@@ -327,37 +377,63 @@ export function WhileYouWait() {
   );
 }
 
-/* Before sign-in: are you eligible? Thirty seconds, nothing saved but this tab. */
+/* Before sign-in: can you apply? One question at a time, nothing saved but this tab (21 Dec 2026, Shayna: "are you
+   applying for a balance? if yes ... u dont qualify, are u applying for books? can u submit proof?"). The order: the
+   yes/no questions of the first group (balance, rent, enrolled, registered), then what she needs (with EFF's can't-help
+   list, an automatic no), then the ones that only make sense once she's picked: proof of it, and the review promise.
+   A question appears only when everything before it is answered the way that lets her apply. */
+const AFTER_PICK = ["proof_ready", "ack_review"];
+type PreStep = { q: Question; cat: boolean };
 export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<string, string>) => void }) {
-  const qs = (prog.questions || []).filter((q) => q.must && GROUPS[0].keys.includes(q.key));
-  const [a, setA] = useState<Record<string, string>>({});
-  const no = qs.find((q) => a[q.key] && a[q.key] !== q.must);
-  /* What they need, asked up front when EFF has a can't-help list, so a tuition or balance request is an automatic no
-     here, before sign-in, instead of after the whole form. The pick carries into the form. */
+  const musts = (prog.questions || []).filter((q) => q.must && GROUPS[0].keys.includes(q.key));
   const cat = (prog.questions || []).find((q) => q.key === "category" && (q.blocked || []).length > 0);
-  const catNo = cat ? blockedPick(cat, a.category) : null;
-  const done = qs.length > 0 && qs.every((q) => a[q.key] === q.must) && (!cat || (Boolean(a.category) && !catNo));
-  if (!qs.length) { return null; }
+  const [a, setA] = useState<Record<string, string>>({});
+  if (!musts.length) return null;
+  const order: PreStep[] = [
+    ...musts.filter((q) => !AFTER_PICK.includes(q.key)).map((q) => ({ q, cat: false })),
+    ...(cat ? [{ q: cat, cat: true }] : []),
+    ...AFTER_PICK.map((k) => musts.find((q) => q.key === k)).filter((q): q is Question => Boolean(q)).map((q) => ({ q, cat: false })),
+  ];
+  const passes = (st: PreStep) => st.cat ? Boolean(a.category) && !blockedPick(st.q, a.category) : a[st.q.key] === st.q.must;
+  const showing: PreStep[] = [];
+  for (const st of order) { showing.push(st); if (!passes(st)) break; }
+  const done = order.every(passes);
+  const left = prog.first_cap && prog.first_left != null ? prog.first_left : null;
+  /* When the next question appears, bring it up the screen so she doesn't have to hunt for it. */
+  const seen = useRef(1);
+  useEffect(() => {
+    if (showing.length <= seen.current) { seen.current = showing.length; return; }
+    seen.current = showing.length;
+    const els = document.querySelectorAll(".em-pre .em-q");
+    const last = els[els.length - 1] as HTMLElement | undefined;
+    const calm = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    last?.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  }, [showing.length]);
   return (
     <section className="em-pre">
-      <span className="em-count">30 seconds</span>
+      <span className="em-count">{done ? "You can apply" : `Question ${showing.length} of ${order.length}`}</span>
       <h2>First, can you apply?</h2>
-      {qs.map((q) => (
-        <div className="em-q" key={q.key}>
-          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{q.label}</p>
-          <div className="sc-pills">{["Yes", "No"].map((o) => <button type="button" key={o} className={`sc-pill${a[q.key] === o ? " on" : ""}`} aria-pressed={a[q.key] === o} onClick={() => setA({ ...a, [q.key]: o })}>{o}</button>)}</div>
+      {prog.first_cap ? (
+        <p className="em-first" role="status">
+          Only the first <b>{prog.first_cap}</b> applications this round are read.{left != null ? <> <b>{left}</b> {left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.
+        </p>
+      ) : null}
+      {showing.map((st) => st.cat ? (
+        <div className="em-q" key={st.q.key}>
+          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{st.q.label}</p>
+          <div className="sc-pills">{(st.q.options || []).map((o) => <button type="button" key={o} className={`sc-pill${a.category === o ? " on" : ""}`} aria-pressed={a.category === o} onClick={() => setA({ ...a, category: o })}>{o}</button>)}</div>
+          <p className="em-no-h">{st.q.blocked_heading || "EFF can't help with these"}</p>
+          <div className="sc-pills em-no-pills">{(st.q.blocked || []).map((b) => <button type="button" key={b.key} className={`sc-pill${a.category === b.label ? " on" : ""}`} aria-pressed={a.category === b.label} onClick={() => setA({ ...a, category: b.label })}>{shortLabel(b.label)}{b.kind === "paused" ? " (not right now)" : ""}</button>)}</div>
+          {blockedPick(st.q, a.category) ? <NoBox b={blockedPick(st.q, a.category)!} where="grant" /> : null}
+        </div>
+      ) : (
+        <div className="em-q" key={st.q.key}>
+          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{labelFor(st.q, a.category)}</p>
+          {st.q.help ? <p className="sc-small" style={{ margin: "0 0 8px" }}>{st.q.help}</p> : null}
+          <div className="sc-pills">{["Yes", "No"].map((o) => <button type="button" key={o} className={`sc-pill${a[st.q.key] === o ? " on" : ""}`} aria-pressed={a[st.q.key] === o} onClick={() => setA({ ...a, [st.q.key]: o })}>{o}</button>)}</div>
+          {a[st.q.key] && a[st.q.key] !== st.q.must ? <MustNo q={st.q} /> : null}
         </div>
       ))}
-      {no ? <div className="ap-must" role="alert">{no.must_note || "This grant isn't open to you based on this answer."}<div style={{ marginTop: 8, fontWeight: 400 }}>You still have options: <Link href="/emergency">REACH Emergency</Link> builds a plan for what you&rsquo;re facing.</div></div> : null}
-      {cat && !no ? (
-        <div className="em-q">
-          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{cat.label}</p>
-          <div className="sc-pills">{(cat.options || []).map((o) => <button type="button" key={o} className={`sc-pill${a.category === o ? " on" : ""}`} aria-pressed={a.category === o} onClick={() => setA({ ...a, category: o })}>{o}</button>)}</div>
-          <p className="em-no-h">{cat.blocked_heading || "EFF can't help with these"}</p>
-          <div className="sc-pills em-no-pills">{(cat.blocked || []).map((b) => <button type="button" key={b.key} className={`sc-pill${a.category === b.label ? " on" : ""}`} aria-pressed={a.category === b.label} onClick={() => setA({ ...a, category: b.label })}>{shortLabel(b.label)}{b.kind === "paused" ? " (not right now)" : ""}</button>)}</div>
-          {catNo ? <NoBox b={catNo} where="grant" /> : null}
-        </div>
-      ) : null}
       {done ? <div className="em-nav"><span /><button type="button" className="sc-btn em-go" onClick={() => onPass(a)}>You can apply. Start</button></div> : null}
     </section>
   );
