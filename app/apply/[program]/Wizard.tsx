@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
-import { call, MYEFF, readPass, shown, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
+import { call, MYEFF, readPass, shown, blockedPick, shortLabel, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
+import NoBox from "./NoBox";
 
 /* The EFF Emergency Grant, one small screen at a time (after Beam's emergency-aid flow:
    bybeam.co). The questions and their keys are the program's own (eff_programs.questions);
@@ -49,7 +50,8 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const needDoc = (d: DocReq) => d.required || (d.required_when ? shown({ key: d.key, label: d.label, kind: "doc", show_if: d.required_when }, answers) : false);
   const docsMissing = (prog.documents || []).filter((d) => needDoc(d) && !app?.documents?.find((x) => x.key === d.key));
   const [edu, setEdu] = useState<string | null>(null);
-  const blocked = step.qs.find((q) => q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must);
+  const blocked = step.qs.find((q) => (q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must) || blockedPick(q, answers[q.key]));
+  const anyNo = qs.some((q) => blockedPick(q, answers[q.key]));
 
   function next() {
     const miss = step.qs.filter((q) => q.required && !filled(q, answers[q.key]));
@@ -99,6 +101,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
               {q.help ? <span className="sc-small" style={{ fontWeight: 400 }}>{q.help}</span> : null}
               {field(q)}
             </label>
+            {blockedPick(q, answers[q.key]) ? <NoBox b={blockedPick(q, answers[q.key])!} where="grant" /> : null}
             {q.must && filled(q, answers[q.key]) && String(answers[q.key]) !== q.must ? (
               <div className="ap-must" role="alert">
                 {q.must_note || "This grant isn't open to you based on this answer."}
@@ -157,7 +160,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         <div className="em-nav">
           {i > 0 ? <button type="button" className="sc-btn ghost" onClick={() => setI(i - 1)}>Back</button> : <span />}
           {step.key === "send"
-            ? <button type="button" className="sc-btn coral em-go" disabled={sending || unanswered.length > 0 || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
+            ? <button type="button" className="sc-btn coral em-go" disabled={sending || anyNo || unanswered.length > 0 || step.qs.some((q) => q.must && String(answers[q.key] ?? "") !== q.must)} onClick={send}>{sending ? "Sending…" : app?.status === "more_info" ? "Send it again" : "Send my request"}</button>
             : <button type="button" className="sc-btn em-go" disabled={Boolean(blocked)} onClick={next}>Next</button>}
         </div>
       </div>
@@ -329,7 +332,11 @@ export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<s
   const qs = (prog.questions || []).filter((q) => q.must && GROUPS[0].keys.includes(q.key));
   const [a, setA] = useState<Record<string, string>>({});
   const no = qs.find((q) => a[q.key] && a[q.key] !== q.must);
-  const done = qs.length > 0 && qs.every((q) => a[q.key] === q.must);
+  /* What they need, asked up front when EFF has a can't-help list, so a tuition or balance request is an automatic no
+     here, before sign-in, instead of after the whole form. The pick carries into the form. */
+  const cat = (prog.questions || []).find((q) => q.key === "category" && (q.blocked || []).length > 0);
+  const catNo = cat ? blockedPick(cat, a.category) : null;
+  const done = qs.length > 0 && qs.every((q) => a[q.key] === q.must) && (!cat || (Boolean(a.category) && !catNo));
   if (!qs.length) { return null; }
   return (
     <section className="em-pre">
@@ -342,6 +349,15 @@ export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<s
         </div>
       ))}
       {no ? <div className="ap-must" role="alert">{no.must_note || "This grant isn't open to you based on this answer."}<div style={{ marginTop: 8, fontWeight: 400 }}>You still have options: <Link href="/emergency">REACH Emergency</Link> builds a plan for what you&rsquo;re facing.</div></div> : null}
+      {cat && !no ? (
+        <div className="em-q">
+          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{cat.label}</p>
+          <div className="sc-pills">{(cat.options || []).map((o) => <button type="button" key={o} className={`sc-pill${a.category === o ? " on" : ""}`} aria-pressed={a.category === o} onClick={() => setA({ ...a, category: o })}>{o}</button>)}</div>
+          <p className="em-no-h">{cat.blocked_heading || "EFF can't help with these"}</p>
+          <div className="sc-pills em-no-pills">{(cat.blocked || []).map((b) => <button type="button" key={b.key} className={`sc-pill${a.category === b.label ? " on" : ""}`} aria-pressed={a.category === b.label} onClick={() => setA({ ...a, category: b.label })}>{shortLabel(b.label)}{b.kind === "paused" ? " (not right now)" : ""}</button>)}</div>
+          {catNo ? <NoBox b={catNo} where="grant" /> : null}
+        </div>
+      ) : null}
       {done ? <div className="em-nav"><span /><button type="button" className="sc-btn em-go" onClick={() => onPass(a)}>You can apply. Start</button></div> : null}
     </section>
   );

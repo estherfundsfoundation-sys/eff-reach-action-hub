@@ -49,7 +49,14 @@ export async function upload(token: string, application: string, key: string, fi
   return call<App>("eff_reach_doc_attach", { p_token: token, p_id: application, p_key: key, p_path: d.path, p_name: file.name });
 }
 
-export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] } }
+/* Something EFF can't pay for (eff_grant_blocks, 21 Dec 2026, Shayna: "its like a auto no when they do it"). The
+   category question lists them under their own heading; picking one is an automatic no on the spot. kind "paused"
+   is a category National paused for now. */
+export type Blocked = { key: string; label: string; kind?: string; note: string; link?: { label: string; href: string } | null };
+export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] }; blocked?: Blocked[]; blocked_heading?: string | null }
+/* The automatic-no item a student picked, if any. */
+export const blockedPick = (q: Question, v: unknown): Blocked | null => (q.blocked || []).find((b) => b.label === String(v ?? "")) || null;
+export const shortLabel = (s: string) => s.replace(/\s*\(up to [^)]*\)\s*$/, "");
 /* A question with show_if appears only when another answer is one of the listed values. */
 export const shown = (q: Question, answers: Record<string, unknown>) => !q.show_if || (q.show_if.in || []).includes(String(answers[q.show_if.key] ?? ""));;
 export type DocReq = { key: string; label: string; required?: boolean; help?: string; required_when?: { key: string; in: string[] } };

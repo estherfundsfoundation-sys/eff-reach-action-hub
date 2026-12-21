@@ -100,3 +100,17 @@
   .sc .ea-have, .sc .ea blockquote { background: rgba(255,255,255,.04); }
   .sc .ea-err { background: rgba(179,18,58,.18); color: #ffc2cf; }
 }
+
+/* The automatic no (NoBox.tsx): something EFF can't pay for was picked. */
+.sc .ap-no { display: grid; gap: 8px; margin: 10px 0 0; padding: 14px 16px; border-radius: 16px; background: #FDECEF; border: 1px solid #F3C4CE; color: #5E1224; font-size: 15px; line-height: 1.45; }
+.sc .ap-no b { color: #8B1530; font-size: 16px; line-height: 1.35; }
+.sc .ap-no .sc-btn { justify-self: start; margin-top: 2px; }
+.sc .ap-no small { font-size: 13px; opacity: .85; }
+.sc .em-no-h { margin: 16px 0 8px; font-size: 13px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #8B1530; }
+.sc .em-no-pills .sc-pill { border-style: dashed; }
+.sc .em-no-pills .sc-pill.on { background: #8B1530; border-color: #8B1530; border-style: solid; color: #fff; }
+@media (prefers-color-scheme: dark) {
+  .sc .ap-no { background: rgba(179,18,58,.16); border-color: rgba(255,194,207,.3); color: #ffd9e1; }
+  .sc .ap-no b { color: #ffc2cf; }
+  .sc .em-no-h { color: #ffc2cf; }
+}

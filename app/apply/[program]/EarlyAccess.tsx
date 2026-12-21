@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { call, readPass, startCode, SignedOut } from "../../myreach/pass";
+import { call, readPass, startCode, SignedOut, type Blocked } from "../../myreach/pass";
+import NoBox from "./NoBox";
 import { SignIn } from "../../account/SignIn";
 
 /* Early access to a closed EFF program (Shayna, 20 Dec 2026: "provide tool where students can request early access
@@ -20,6 +21,7 @@ type View = {
   offered: boolean; program?: string; name?: string; needs?: string[]; opens_on?: string | null; max_amount?: number; max_days_ahead?: number;
   me?: { first_name: string | null; last_name: string | null; school: string | null } | null;
   request?: Req; applied?: { status: string; number: string; reopen_on: string | null };
+  blocked?: Blocked[]; blocked_heading?: string | null;
 };
 type Form = { first_name: string; last_name: string; school: string; need: string; amount: string; due_on: string; term_starts_on: string; why: string };
 
@@ -68,12 +70,15 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
   let maxDue = addDays(today, v.max_days_ahead || 90);
   if (v.opens_on) { const before = addDays(v.opens_on, -1); if (before < maxDue) maxDue = before; }
   const waitUntil = a?.status === "not_selected" && a.reopen_on && a.reopen_on > today ? a.reopen_on : null;
+  // Something EFF can't pay for (tuition, a school balance, rent...): an automatic no right here, nothing is sent.
+  const noPick = (v.blocked || []).find((b) => b.label === f.need) || null;
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const pass = readPass(); if (!pass) { setSigning(true); return; }
     if (!f.need) { setErr("Choose what the bill is for."); return; }
+    if (noPick) return;
     if (!f.amount || Number(f.amount) < 1) { setErr("Enter how much you need, in dollars."); return; }
     if (Number(f.amount) > cap) { setErr(`For this, EFF can help with up to ${money(cap)}.`); return; }
     if (!f.due_on) { setErr("Enter the date it's due."); return; }
@@ -176,8 +181,14 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
             <select value={f.need} onChange={set("need")}>
               <option value="">Choose one</option>
               {(v.needs || []).map((n) => <option key={n} value={n}>{short(n)} · up to {money(capOf(n, v.max_amount || 500))}</option>)}
+              {v.blocked?.length ? (
+                <optgroup label={v.blocked_heading || "EFF can't help with these"}>
+                  {v.blocked.map((b) => <option key={b.key} value={b.label}>{short(b.label)}{b.kind === "paused" ? " (not right now)" : ""}</option>)}
+                </optgroup>
+              ) : null}
             </select>
           </label>
+          {noPick ? <NoBox b={noPick} where="early" /> : null}
           <div className="ea-row">
             <label className="sc-field">How much do you need?
               <span className="ea-money"><b>$</b><input inputMode="decimal" value={f.amount} onChange={set("amount")} placeholder="0" /></span>
@@ -192,7 +203,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
           </label>
           {err ? <p className="ea-err" role="alert">{err}</p> : null}
           <p className="ea-acts">
-            <button className="sc-btn coral" disabled={busy}>{busy ? "Sending…" : r?.status === "waiting" ? "Save my changes" : "Ask for early access"}</button>
+            <button className="sc-btn coral" disabled={busy || Boolean(noPick)}>{busy ? "Sending…" : r?.status === "waiting" ? "Save my changes" : "Ask for early access"}</button>
             {editing ? <button type="button" className="ea-link" onClick={() => { setEditing(false); setErr(""); void load(); }}>Cancel</button> : null}
           </p>
           <p className="sc-small" style={{ margin: 0 }}>EFF never asks you to pay to apply. Never send your Social Security number, bank details or passwords.</p>

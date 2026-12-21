@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { call, readPass, startCode, upload, decideBy, shown, SignedOut, STATUS_WORDS, type App, type Me, type Program, type Question } from "../../myreach/pass";
+import { call, readPass, startCode, upload, decideBy, shown, shortLabel, blockedPick, SignedOut, STATUS_WORDS, type App, type Me, type Program, type Question } from "../../myreach/pass";
 import "./apply.css";
 import { SiteTop, SiteFoot } from "../../myreach/ui";
 import { SignIn } from "../../account/SignIn";
@@ -111,6 +111,8 @@ export default function Apply({ programKey }: { programKey: string }) {
   async function send() {
     const pass = readPass(); if (!pass) return;
     if (app?.status === "more_info" && reply.trim().length < 5) { setErr("Answer what EFF asked in the box at the top before you send it again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const no = (prog?.questions || []).find((q) => shown(q, answers) && blockedPick(q, answers[q.key]));
+    if (no) { setErr(blockedPick(no, answers[no.key])?.note || "EFF can't pay for this."); return; }
     setState("sending"); setErr("");
     try {
       if (timer.current) clearTimeout(timer.current);
@@ -128,7 +130,17 @@ export default function Apply({ programKey }: { programKey: string }) {
     const dis = !editable;
     switch (q.kind) {
       case "long": return <textarea rows={6} maxLength={q.max || 5000} value={String(v ?? "")} disabled={dis} onChange={(e) => change(q.key, e.target.value)} />;
-      case "choice": return <select value={String(v ?? "")} disabled={dis} onChange={(e) => change(q.key, e.target.value)}><option value="">Pick one</option>{(q.options || []).map((o) => <option key={o}>{o}</option>)}</select>;
+      case "choice": return (
+        <select value={String(v ?? "")} disabled={dis} onChange={(e) => change(q.key, e.target.value)}>
+          <option value="">Pick one</option>
+          {(q.options || []).map((o) => <option key={o}>{o}</option>)}
+          {q.blocked?.length ? (
+            <optgroup label={q.blocked_heading || "EFF can't help with these"}>
+              {q.blocked.map((b) => <option key={b.key} value={b.label}>{shortLabel(b.label)}{b.kind === "paused" ? " (not right now)" : ""}</option>)}
+            </optgroup>
+          ) : null}
+        </select>
+      );
       case "yesno": return <select value={String(v ?? "")} disabled={dis} onChange={(e) => change(q.key, e.target.value)}><option value="">Pick one</option><option>Yes</option><option>No</option></select>;
       case "checkboxes": {
         const arr = Array.isArray(v) ? (v as string[]) : [];
