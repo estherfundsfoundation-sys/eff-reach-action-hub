@@ -30,7 +30,7 @@ const WHY: [string, RegExp][] = [
   ["Email not confirmed", /not confirmed by code/i],
   ["Online school", /online university/i],
   ["Missing document", /required document/i],
-  ["Not enrolled or not undergrad", /not enrolled|not an undergraduate/i],
+  ["Not enrolled", /not enrolled|not an undergraduate/i],
   ["Phone number", /phone number/i],
 ];
 const whyOf = (a: App): string[] => {

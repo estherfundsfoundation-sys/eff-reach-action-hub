@@ -227,7 +227,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>
               {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. Never a loan.</span></div> : null}
               <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
-              <div><b>No GPA required</b><span>Undergraduates enrolled for Spring 2027</span></div>
+              <div><b>No GPA required</b><span>Undergraduate and graduate students enrolled for Spring 2027</span></div>
             </div>
             <ol className="ap-steps">
               <li><b>Confirm you&rsquo;re a student</b><span>A code to your personal email signs you in, and a code to your college .edu email confirms you&rsquo;re enrolled.</span></li>

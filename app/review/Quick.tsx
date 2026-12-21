@@ -14,7 +14,7 @@ const MYEFF = "https://my.estherfundsfoundation.org";
 const fullName = (a: App) => [a.answers?.first_name, a.answers?.last_name].filter(Boolean).join(" ") || a.name || a.number;
 const SKIP = /name|email|phone|address|student_id|birth|dob|confirm|agree|consent|signature/i;
 const TICKS: Record<string, [string, string][]> = {
-  emergency: [["enrolled", "Enrolled, and an undergraduate"], ["proof", "The bill or proof is real and readable"], ["vendor", "A company, landlord or school is named to pay"], ["amount", "The amount asked matches the proof"]],
+  emergency: [["enrolled", "Enrolled for Spring 2027"], ["proof", "The bill or proof is real and readable"], ["vendor", "A company, landlord or school is named to pay"], ["amount", "The amount asked matches the proof"]],
   other: [["eligible", "They meet the requirements"], ["complete", "Nothing is missing"], ["need", "The need is clear from their answers"], ["honest", "The answers agree with each other"]],
 };
 
