@@ -190,7 +190,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
           </label>
           {noPick ? <NoBox b={noPick} where="early" /> : null}
           {!noPick && /book/i.test(f.need) ? <p className="ea-tip"><b>Books:</b> ask your financial aid office or campus bookstore first. Many schools have a book voucher, a book advance or a way to charge books to your student account.</p> : null}
-          {!noPick ? <p className="ea-tip">If you&rsquo;re invited, you&rsquo;ll need proof of what you need, like your book list or invoice, a repair quote, a gas receipt, your pass and its price, or your supply list.</p> : null}
+          {!noPick ? <p className="ea-tip">If you&rsquo;re invited, you&rsquo;ll need proof of what you need, like your book list or invoice, a repair quote, a gas receipt, your pass and its price, a screenshot of your grocery cart or list, or your supply list.</p> : null}
           <div className="ea-row">
             <label className="sc-field">How much do you need?
               <span className="ea-money"><b>$</b><input inputMode="decimal" value={f.amount} onChange={set("amount")} placeholder="0" /></span>
