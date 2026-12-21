@@ -415,7 +415,7 @@ export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<s
       <h2>First, can you apply?</h2>
       {prog.first_cap ? (
         <p className="em-first" role="status">
-          Only the first <b>{prog.first_cap}</b> applications this round are read.{left != null ? <> <b>{left}</b> {left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.
+          This round takes <b>{prog.first_cap}</b> applications, then it closes.{left != null ? <> <b>{left}</b> {left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.
         </p>
       ) : null}
       {showing.map((st) => st.cat ? (

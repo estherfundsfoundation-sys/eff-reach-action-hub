@@ -79,7 +79,7 @@ export type Program = {
   description?: string; questions?: Question[]; documents?: DocReq[];
   turnaround_hours?: number | null; max_award?: number | null; rubric?: Array<{ label: string; max: number; guide?: string }>; fund_left?: boolean | null;
   review_weekday?: number | null; require_edu?: boolean;
-  /* Only the first N applications sent in a round are read (eff_programs.first_cap, 21 Dec 2026, Shayna: "we are only
+  /* A round takes only the first N applications sent (eff_programs.first_cap, 21 Dec 2026, Shayna: "we are only
      considering the first 100 applications"). first_left is how many spots are still open; 0 means the round is full. */
   first_cap?: number | null; first_left?: number | null; first_starts?: string | null;
 };

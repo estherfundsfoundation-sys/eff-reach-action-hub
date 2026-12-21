@@ -214,7 +214,7 @@ export default function Apply({ programKey }: { programKey: string }) {
       {err ? <p className="sc-note" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
     </section>
   ) : null;
-  /* Only the first N applications of a round are read (21 Dec 2026, Shayna). Once they're in, nobody can send, invited or not. */
+  /* A round takes only the first N applications sent (21 Dec 2026, Shayna). Once they're in, nobody can send, invited or not. */
   const full = roundFull(prog);
   const open = !full && (prog.open || invite === "mine");
   const w0 = app ? STATUS_WORDS[app.status] : null;
@@ -249,7 +249,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               <p className="em-first" role="status">
                 {full
                   ? <>The first <b>{prog.first_cap}</b> applications for this round are in, so we can&rsquo;t take more right now.</>
-                  : <>Only the first <b>{prog.first_cap}</b> applications this round are read.{prog.open && prog.first_left != null ? <> <b>{prog.first_left}</b> {prog.first_left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.</>}
+                  : <>This round takes <b>{prog.first_cap}</b> applications, then it closes.{prog.open && prog.first_left != null ? <> <b>{prog.first_left}</b> {prog.first_left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.</>}
               </p>
             ) : null}
             <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
