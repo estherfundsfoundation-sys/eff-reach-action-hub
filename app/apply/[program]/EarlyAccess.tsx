@@ -22,10 +22,14 @@ type View = {
   me?: { first_name: string | null; last_name: string | null; school: string | null } | null;
   request?: Req; applied?: { status: string; number: string; reopen_on: string | null };
   blocked?: Blocked[]; blocked_heading?: string | null;
+  /* One grant per student this cycle (22 Dec 2026): the question asked first, and whether this account already had one
+     (same email, verified college email or phone, worked out in eff_reach_access_me). */
+  prior_q?: { label: string; help?: string | null; no: string } | null;
+  already_awarded?: boolean; already_awarded_note?: string | null;
 };
-type Form = { first_name: string; last_name: string; school: string; need: string; amount: string; due_on: string; term_starts_on: string; why: string };
+type Form = { prior: string; first_name: string; last_name: string; school: string; need: string; amount: string; due_on: string; term_starts_on: string; why: string };
 
-const EMPTY: Form = { first_name: "", last_name: "", school: "", need: "", amount: "", due_on: "", term_starts_on: "", why: "" };
+const EMPTY: Form = { prior: "", first_name: "", last_name: "", school: "", need: "", amount: "", due_on: "", term_starts_on: "", why: "" };
 const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 const addDays = (s: string, n: number) => { const d = new Date(s + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const day = (s: string) => new Date(s.length === 10 ? s + "T12:00:00Z" : s).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: s.length === 10 ? "UTC" : "America/New_York" });
@@ -52,7 +56,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
     if (x) {
       const r = x.request && x.request.status === "waiting" ? x.request : null;
       setF({
-        first_name: r?.first_name || x.me?.first_name || "", last_name: r?.last_name || x.me?.last_name || "", school: r?.school || x.me?.school || "",
+        prior: "", first_name: r?.first_name || x.me?.first_name || "", last_name: r?.last_name || x.me?.last_name || "", school: r?.school || x.me?.school || "",
         need: r?.need || "", amount: r ? String(r.amount) : "", due_on: r?.due_on || "", term_starts_on: r?.term_starts_on || "", why: r?.why || "",
       });
     }
@@ -72,11 +76,16 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
   const waitUntil = a?.status === "not_selected" && a.reopen_on && a.reopen_on > today ? a.reopen_on : null;
   // Something EFF can't pay for (tuition, a school balance, rent...): an automatic no right here, nothing is sent.
   const noPick = (v.blocked || []).find((b) => b.label === f.need) || null;
+  /* Already had an EFF Emergency Grant this cycle: a no on the spot, nothing is sent. */
+  const priorNo = Boolean(v.prior_q) && f.prior === "Yes";
+  const priorOk = !v.prior_q || f.prior === "No";
   const set = (k: keyof Form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
     const pass = readPass(); if (!pass) { setSigning(true); return; }
+    if (priorNo) return;
+    if (!priorOk) { setErr("Answer the first question."); return; }
     if (!f.need) { setErr("Choose what the bill is for."); return; }
     if (noPick) return;
     if (!f.amount || Number(f.amount) < 1) { setErr("Enter how much you need, in dollars."); return; }
@@ -85,7 +94,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
     if (f.why.trim().length < 20) { setErr("Tell us in a sentence or two why it can't wait."); return; }
     setBusy(true); setErr("");
     try {
-      const x = await call<View>("eff_reach_access_request", { p_token: pass.token, p_program: program, p: f });
+      const x = await call<View>("eff_reach_access_request", { p_token: pass.token, p_program: program, p: { ...f, prior_award: f.prior } });
       setV(x); setEditing(false);
       document.getElementById("early")?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e2) {
@@ -109,6 +118,23 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
       <h2>Bill due before we open?</h2>
     </>
   );
+
+  /* already had a grant this cycle: say so plainly, with somewhere to go */
+  if (v.already_awarded) {
+    const note = v.already_awarded_note || "EFF already gave you an Emergency Grant for Spring 2027, and EFF gives one per student, so you can't ask for another one.";
+    const cut = note.indexOf(". ");
+    return (
+      <section className="sc-box ea" id="early">
+        {head}
+        <div className="ap-no" role="alert">
+          <b>{cut > 0 ? note.slice(0, cut + 1) : note}</b>
+          {cut > 0 ? <span>{note.slice(cut + 2)}</span> : null}
+          <a className="sc-btn" href="/emergency">Get help with REACH Emergency</a>
+          <small>REACH Emergency builds you a free plan with help near your school.</small>
+        </div>
+      </section>
+    );
+  }
 
   /* invited: her private link */
   if (r?.status === "invited" && r.invite?.live) {
@@ -172,6 +198,21 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
       ) : r?.status === "declined" && r.decided_at && new Date(r.decided_at).getTime() > Date.now() - 14 * 86400000 ? null : (
         <form className="ea-form" onSubmit={send} noValidate>
           {waitUntil ? <p className="sc-note">Because EFF answered your last request, a new one can be sent starting {day(waitUntil)}. You can still ask now, and an invitation would let you send it then.</p> : null}
+          {v.prior_q ? (
+            <div className="ea-q">
+              <p className="ea-q-l">{v.prior_q.label}</p>
+              {v.prior_q.help ? <span className="ea-hint">{v.prior_q.help}</span> : null}
+              <div className="sc-pills">{["Yes", "No"].map((o) => <button type="button" key={o} className={`sc-pill${f.prior === o ? " on" : ""}`} aria-pressed={f.prior === o} onClick={() => { setF({ ...f, prior: o }); setErr(""); }}>{o}</button>)}</div>
+            </div>
+          ) : null}
+          {priorNo && v.prior_q ? (
+            <div className="ap-no" role="alert">
+              <b>{v.prior_q.no}</b>
+              <a className="sc-btn" href="/emergency">Get help with REACH Emergency</a>
+              <small>REACH Emergency builds you a free plan with help near your school.</small>
+            </div>
+          ) : null}
+          {priorOk ? (<>
           <div className="ea-row">
             <label className="sc-field">First name<input value={f.first_name} onChange={set("first_name")} autoComplete="given-name" maxLength={80} /></label>
             <label className="sc-field">Last name<input value={f.last_name} onChange={set("last_name")} autoComplete="family-name" maxLength={80} /></label>
@@ -208,6 +249,8 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
             <button className="sc-btn coral" disabled={busy || Boolean(noPick)}>{busy ? "Sending…" : r?.status === "waiting" ? "Save my changes" : "Ask for early access"}</button>
             {editing ? <button type="button" className="ea-link" onClick={() => { setEditing(false); setErr(""); void load(); }}>Cancel</button> : null}
           </p>
+          </>) : null}
+          {err && !priorOk ? <p className="ea-err" role="alert">{err}</p> : null}
           <p className="sc-small" style={{ margin: 0 }}>EFF never asks you to pay to apply. Never send your Social Security number, bank details or passwords.</p>
         </form>
       )}

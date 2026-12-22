@@ -12,7 +12,7 @@ import NoBox from "./NoBox";
    Apply.tsx autosaves every change and sends through eff_reach_application_submit. */
 
 const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }> = [
-  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["us_enrolled", "level", "undergrad", "spring_enrolled", "ack_review"] },
+  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["us_enrolled", "level", "undergrad", "spring_enrolled", "prior_award", "ack_review"] },
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term", "living", "about_me"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
@@ -344,7 +344,8 @@ export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<s
       <h2>First, can you apply?</h2>
       {qs.map((q) => (
         <div className="em-q" key={q.key}>
-          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{q.label}</p>
+          <p style={{ fontWeight: 700, margin: q.help ? "0 0 4px" : "0 0 8px" }}>{q.label}</p>
+          {q.help ? <p className="sc-small" style={{ margin: "0 0 8px" }}>{q.help}</p> : null}
           <div className="sc-pills">{["Yes", "No"].map((o) => <button type="button" key={o} className={`sc-pill${a[q.key] === o ? " on" : ""}`} aria-pressed={a[q.key] === o} onClick={() => setA({ ...a, [q.key]: o })}>{o}</button>)}</div>
         </div>
       ))}
