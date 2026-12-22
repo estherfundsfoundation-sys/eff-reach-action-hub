@@ -13,7 +13,7 @@ import NoBox from "./NoBox";
    Apply.tsx autosaves every change and sends through eff_reach_application_submit. */
 
 const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }> = [
-  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["pre_balance", "pre_rent", "us_enrolled", "level", "undergrad", "spring_enrolled", "proof_ready", "ack_review"] },
+  { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["pre_balance", "pre_rent", "us_enrolled", "level", "undergrad", "spring_enrolled", "prior_award", "proof_ready", "ack_review"] },
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term", "living", "about_me"] },
   { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
@@ -428,7 +428,7 @@ export function PreCheck({ prog, onPass }: { prog: Program; onPass: (a: Record<s
         </div>
       ) : (
         <div className="em-q" key={st.q.key}>
-          <p style={{ fontWeight: 700, margin: "0 0 8px" }}>{labelFor(st.q, a.category)}</p>
+          <p style={{ fontWeight: 700, margin: st.q.help ? "0 0 4px" : "0 0 8px" }}>{labelFor(st.q, a.category)}</p>
           {st.q.help ? <p className="sc-small" style={{ margin: "0 0 8px" }}>{st.q.help}</p> : null}
           <div className="sc-pills">{["Yes", "No"].map((o) => <button type="button" key={o} className={`sc-pill${a[st.q.key] === o ? " on" : ""}`} aria-pressed={a[st.q.key] === o} onClick={() => setA({ ...a, [st.q.key]: o })}>{o}</button>)}</div>
           {a[st.q.key] && a[st.q.key] !== st.q.must ? <MustNo q={st.q} /> : null}

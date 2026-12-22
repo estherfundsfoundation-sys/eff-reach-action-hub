@@ -123,3 +123,8 @@
 .sc .em-pre .em-q + .em-q { margin-top: 14px; }
 @media (prefers-color-scheme: dark) { .sc .em-first { background: #24123d; border-color: #4b2d80; color: #efe7ff; } .sc .em-first b { color: #d9c6ff; } }
 .sc .ap-must, .sc .sc-note { overflow-wrap: anywhere; }
+
+/* Early access: "already received an EFF Emergency Grant for Spring 2027?" asked first (22 Dec 2026) */
+.sc .ea-q { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--pl, #f1eafb); }
+.sc .ea-q-l { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--ink, #17102b); }
+@media (prefers-color-scheme: dark) { .sc .ea-q { background: rgba(183, 153, 227, .14); } .sc .ea-q-l { color: inherit; } }
