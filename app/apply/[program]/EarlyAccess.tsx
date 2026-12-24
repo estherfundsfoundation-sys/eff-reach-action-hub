@@ -166,6 +166,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
           <blockquote>{r.why}</blockquote>
         </div>
         <p>A real person at EFF reads every request. If you&rsquo;re invited, we&rsquo;ll email you a private link, and it will show here too. Asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
+        <p className="ea-tip"><b>Did EFF ask you for proof?</b> Upload it on the <Link href="/proof">Send your proof</Link> page. No need to email it.</p>
         {err ? <p className="ea-err" role="alert">{err}</p> : null}
         <p className="ea-acts">
           <button type="button" className="sc-btn ghost sm" onClick={() => setEditing(true)} disabled={busy}>Change my request</button>
