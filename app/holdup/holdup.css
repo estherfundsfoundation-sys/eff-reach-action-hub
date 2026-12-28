@@ -131,3 +131,15 @@
 .hu-tick { display:flex; gap:10px; align-items:flex-start; margin:12px 0; cursor:pointer; }
 .hu-tick input { margin-top:3px; width:18px; height:18px; flex:none; }
 @media print { .hu-share, .hu-pick { display:none; } }
+
+/* 28 Dec 2026: amount checks */
+.hu-flag { margin:6px 0 0; color:#8a3b00; font-size:14px; line-height:1.4; }
+.hu-billsays { margin:18px 0 0; }
+.hu-billsays label { display:block; margin:0 0 6px; font-weight:800; }
+.hu-billsays .hu-sub { margin:6px 0 0; }
+.hu-doubt { margin:0 0 18px; padding:18px 20px; border-radius:22px; background:#fff7d6; color:#5a4100; }
+.hu-doubt h3 { margin:0 0 8px; }
+.hu-doubt ul { margin:0 0 10px; padding-left:20px; line-height:1.5; list-style:disc; }
+.hu-doubt li + li { margin-top:6px; }
+.hu-doubt p { margin:0 0 12px; }
+@media (prefers-color-scheme: dark) { .hu-flag { color:#ffc48a; } .hu-doubt { background:#3a2e08; color:#ffe39a; } }

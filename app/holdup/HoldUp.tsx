@@ -18,6 +18,36 @@ type Step = "open" | "paste" | "check" | "result";
 const KEY = "reach-holdup";
 const KINDS: Kind[] = ["charge", "aid", "coming", "payment", "offer", "skip"];
 
+/* 28 Dec 2026: the amount box used to turn every keystroke into a number, so the decimal point
+   vanished as it was typed: "5,480.33" became 548,033 and "3,000.00" became 300,000 (Kyra's bill
+   came out as a $507,946 refund). The box now keeps exactly what she types and only reads the
+   number from it. */
+const BIG = 100000; // one line this large is almost always a slipped decimal point
+
+function cleanAmount(raw: string): string {
+  let t = raw.replace(/[^\d.,]/g, "");
+  const dot = t.indexOf(".");
+  if (dot >= 0) t = t.slice(0, dot + 1) + t.slice(dot + 1).replace(/[.,]/g, "").slice(0, 2);
+  return t;
+}
+function readAmount(t: string): number {
+  const n = Number(t.replace(/,/g, ""));
+  return Number.isFinite(n) ? Math.round(Math.abs(n) * 100) / 100 : 0;
+}
+const showAmount = (n: number) => (n ? n.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "");
+
+function AmountInput({ value, label, onValue, className = "hu-in hu-amt", id }: { value: number; label: string; onValue: (n: number) => void; className?: string; id?: string }) {
+  const [text, setText] = useState(showAmount(value));
+  const editing = useRef(false);
+  useEffect(() => { if (!editing.current) setText(showAmount(value)); }, [value]);
+  return (
+    <input id={id} className={className} aria-label={label} inputMode="decimal" placeholder="0.00" value={text}
+      onFocus={() => { editing.current = true; }}
+      onBlur={() => { editing.current = false; setText(showAmount(value)); }}
+      onChange={(e) => { const t = cleanAmount(e.target.value); setText(t); onValue(readAmount(t)); }} />
+  );
+}
+
 const SAMPLE = `Fall 2026	Charge	Payment
 Tuition - Undergraduate In-State	$3,000.00
 Comprehensive Fee	$1,615.00
@@ -169,6 +199,9 @@ export default function HoldUp() {
   const plan = useMemo(() => buildPlan(t, ans, due), [t, ans, due]);
   const left = daysUntil(due);
   const mismatch = shown !== null && Math.abs(shown - t.owedNow) > 1;
+  const bigLine = lines.some((l) => l.amount >= BIG);
+  const backMoreThanBilled = t.afterComing < 0 && -t.afterComing > Math.max(t.charges, 1);
+  const doubt = mismatch || bigLine || backMoreThanBilled;
 
   function read() {
     const p = parseBill(text, next.current);
@@ -254,14 +287,13 @@ export default function HoldUp() {
                     onChange={(e) => edit(l.id, { label: e.target.value })} />
                   <div className="hu-row2">
                     <span className="hu-dollar">$</span>
-                    <input className="hu-in hu-amt" aria-label={`Amount for ${l.label || "this line"}`} inputMode="decimal"
-                      value={l.amount ? String(l.amount) : ""} placeholder="0.00"
-                      onChange={(e) => edit(l.id, { amount: Math.abs(Number(e.target.value.replace(/[^\d.]/g, "")) || 0) })} />
+                    <AmountInput value={l.amount} label={`Amount for ${l.label || "this line"}`} onValue={(n) => edit(l.id, { amount: n })} />
                     <select className="hu-in hu-kind" aria-label="Type" value={l.kind} onChange={(e) => edit(l.id, { kind: e.target.value as Kind })}>
                       {KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
                     </select>
                     <button type="button" className="hu-x" aria-label={`Remove ${l.label || "line"}`} onClick={() => drop(l.id)}>×</button>
                   </div>
+                  {l.amount >= BIG ? <p className="hu-flag">That&rsquo;s {usd(l.amount)} on one line. If this amount has cents, check the decimal point.</p> : null}
                 </div>
               ))}
             </div>
@@ -286,6 +318,15 @@ export default function HoldUp() {
               </div>
             </div>
 
+            <div className="hu-billsays">
+              <label htmlFor="hu-billsays">What does your bill say you owe right now?</label>
+              <div className="hu-row2">
+                <span className="hu-dollar">$</span>
+                <AmountInput id="hu-billsays" value={shown ?? 0} label="What your bill says you owe" onValue={(n) => setShown(n || null)} />
+              </div>
+              <p className="hu-sub">Optional. HOLD UP checks your lines against it.</p>
+            </div>
+
             {mismatch ? (
               <p className="hu-warn">Your bill says you owe <b>{usd(shown!)}</b>, and these lines add up to <b>{usd(t.owedNow)}</b>. Check that every line has the right type, or add anything that&rsquo;s missing.</p>
             ) : null}
@@ -300,10 +341,22 @@ export default function HoldUp() {
         {step === "result" ? (
           <section className="sc-wrap hu-result" aria-labelledby="hu-num">
             <h2 id="hu-num" className="hu-h">Your number</h2>
+            {doubt ? (
+              <div className="hu-doubt" role="alert">
+                <h3>Check these numbers first</h3>
+                <ul>
+                  {mismatch ? <li>Your bill says you owe <b>{usd(shown!)}</b>, but your lines add up to <b>{usd(Math.max(t.owedNow, 0))}</b>.</li> : null}
+                  {bigLine ? <li>One line is {usd(Math.max(...lines.map((l) => l.amount)))}. If it has cents, the decimal point may be missing.</li> : null}
+                  {backMoreThanBilled ? <li>These lines show more money coming back than you were charged, which usually means an amount or a type is off.</li> : null}
+                </ul>
+                <p>Until they match your bill, go by your bill.</p>
+                <button type="button" className="sc-btn sm" onClick={() => go("check")}>Fix my lines</button>
+              </div>
+            ) : null}
             <div className="hu-nums">
               <div className="hu-num">
                 <span>What you owe right now</span>
-                <b className={t.owedNow > 0 ? "due" : "ok"}>{t.owedNow > 0 ? usd(t.owedNow) : usd(0)}</b>
+                <b className={t.owedNow > 0 ? "due" : doubt ? "mid" : "ok"}>{t.owedNow > 0 ? usd(t.owedNow) : usd(0)}</b>
                 <small>Charges {usd(t.charges)} − aid paid in {usd(t.aid)} − payments {usd(t.payments)}</small>
               </div>
               <div className="hu-num">
@@ -313,12 +366,12 @@ export default function HoldUp() {
               </div>
               <div className="hu-num big">
                 <span>Your real gap</span>
-                <b className={t.afterComing > 0 ? "due" : "ok"}>{t.afterComing > 0 ? usd(t.afterComing) : "$0"}</b>
+                <b className={t.afterComing > 0 ? "due" : doubt ? "mid" : "ok"}>{t.afterComing > 0 ? usd(t.afterComing) : "$0"}</b>
                 <small>{t.afterComing > 0 ? "What's left if your aid on the way pays in." : t.afterComing < 0 ? `You may get about ${usd(-t.afterComing)} back as a refund.` : "You're even."}</small>
               </div>
             </div>
 
-            {t.afterComing <= 0 ? (
+            {t.afterComing <= 0 && !doubt ? (
               <div className="hu-clear">
                 <h3>You&rsquo;re clear, for now.</h3>
                 <p>{t.coming > 0 ? "That depends on your aid on the way actually paying in, so make sure it does (below). " : ""}Check again when next semester&rsquo;s bill posts, because housing, insurance and fees often show up later.{t.afterComing < 0 ? " If part of a refund comes from a loan, it's borrowed money. Federal loans can be returned within 120 days of when they pay in, with no interest or fees." : ""}</p>
@@ -374,7 +427,7 @@ export default function HoldUp() {
               </div>
             ) : null}
 
-            <ShareFees school={school} lines={lines.filter((l) => l.kind === "charge")}
+            <ShareFees school={school} lines={lines.filter((l) => l.kind === "charge" && l.amount < BIG)}
               onShared={(fees) => setCampus((c) => (c ? { ...c, fees } : c))} />
 
             <div className="sc-acts hu-end">
