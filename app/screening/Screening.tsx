@@ -15,17 +15,30 @@ import { PRE, FULL, DOCS, ROUTE_LABEL, routeFor, movesFor, type Q, type Route } 
    worked out right here in the browser (kept in localStorage reach-screen-pre). It gives a route and the moves to try
    now. Step 2, the full screening: signed in with the My REACH code, her details, what she has tried and her documents
    (MyEFF /api/reach/case-upload into a private bucket), saved through eff_bal_save. A person at EFF reviews every case
-   and writes back a plan she reads here (eff_bal_me). EFF is not her school's financial aid office. */
+   and writes back a plan she reads here (eff_bal_me). EFF is not her school's financial aid office.
+
+   29 Dec 2026 (Shayna: "ask them as many questions as possible ... then ask them, would you like EFF to reach out? And
+   then EFF ... reach[es] out to the university on their behalf"): the full screening is tick boxes (questions.ts), she
+   picks her college from every US college (eff_campus_search, saved as unitid), and before she sends it one step asks
+   "Want EFF to email your school for you?" with the permission signed right there (ReachOut). Her case shows every
+   email EFF sent her school. */
 
 type A = Record<string, unknown>;
 type Doc = { id: string; kind: string; name: string; size: number; at: string };
 type Case = { id: string; case_no: string; status: string; urgent: boolean; route: string | null; pre: A; full: A; docs: Doc[]; reply_note: string | null; plan_steps: string[]; submitted_at: string | null; replied_at: string | null;
   consent: { name: string; signed_at: string; revoked_at: string | null; version: string } | null; consent_active: boolean; school_release: "on_file" | "will" | "cant" | null ; school_contact?: { ok: boolean; office: string | null; name: string | null; email: string | null; at: string } | null;
-  plan_letters?: Letter[]; letter_sends?: { key: string; to: string; at: string }[] };
+  plan_letters?: Letter[]; letter_sends?: { key: string; to: string; at: string }[];
+  unitid?: number | null; school_emails?: { at: string; to: string | null }[] };
 type Letter = { key: string; title: string; office: string; subject: string; body: string };
 type Terms = { version: string; records: string[]; purpose: string; recipients: string; expires: string };
 type Me = { email: string; account: { first_name: string | null; last_name: string | null; phone: string | null; school: string | null; institution_id: string | null }; cases: Case[] };
-type School = { id: string; name: string; city: string; state: string };
+type School = { unitid: number; name: string; city: string | null; state: string | null };
+/* The office addresses EFF's guide has for her college (MyEFF eff_screen_offices). Only addresses that plainly belong
+   to financial aid or student accounts, from the college's own website. */
+type Office = { kind: "aid" | "bursar"; office: string; email: string };
+type Offices = { unitid: number; name: string; city: string | null; state: string | null; institution_id: string | null; offices: Office[] };
+const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i;
+const longDay = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 
 const PRE_KEY = "reach-screen-pre";
 const STATUS: Record<string, { label: string; line: string }> = {
@@ -39,6 +52,8 @@ const STATUS: Record<string, { label: string; line: string }> = {
 const read = (): A => { try { return JSON.parse(localStorage.getItem(PRE_KEY) || "{}"); } catch { return {}; } };
 const keep = (a: A) => { try { localStorage.setItem(PRE_KEY, JSON.stringify(a)); } catch { /* private mode */ } };
 const visible = (qs: Q[], a: A) => qs.filter((q) => !q.show || q.show(a));
+/* In a pick-all question these answers stand alone: picking one clears the rest. */
+const ALONE = ["none", "nothing", "nobody"];
 
 export default function Screening() {
   const [stage, setStage] = useState<"intro" | "pre" | "result" | "signin" | "full" | "case">("intro");
@@ -166,7 +181,7 @@ function Field({ q, a, set, big }: { q: Q; a: A; set: (k: string, v: unknown) =>
       {q.kind === "one" ? <div className="bs-opts" role="radiogroup">{q.opts!.map((o) => (
         <button type="button" key={o.v} role="radio" aria-checked={v === o.v} className={v === o.v ? "on" : ""} onClick={() => set(q.key, v === o.v ? null : o.v)}>{o.l}</button>))}</div>
       : q.kind === "many" ? <div className="bs-opts">{q.opts!.map((o) => (
-        <button type="button" key={o.v} aria-pressed={arr.includes(o.v)} className={arr.includes(o.v) ? "on" : ""} onClick={() => set(q.key, arr.includes(o.v) ? arr.filter((x) => x !== o.v) : o.v === "none" || o.v === "nothing" ? [o.v] : [...arr.filter((x) => x !== "none" && x !== "nothing"), o.v])}>{o.l}</button>))}</div>
+        <button type="button" key={o.v} aria-pressed={arr.includes(o.v)} className={arr.includes(o.v) ? "on" : ""} onClick={() => set(q.key, arr.includes(o.v) ? arr.filter((x) => x !== o.v) : ALONE.includes(o.v) ? [o.v] : [...arr.filter((x) => !ALONE.includes(x)), o.v])}>{o.l}</button>))}</div>
       : q.kind === "school" ? <SchoolPick a={a} set={set} />
       : q.kind === "long" ? <textarea id={`q-${q.key}`} rows={4} value={String(v ?? "")} onChange={(e) => set(q.key, e.target.value)} maxLength={4000} />
       : <input id={`q-${q.key}`} type={q.kind === "date" ? "date" : q.kind === "number" || q.kind === "money" ? "number" : "text"} inputMode={q.kind === "money" || q.kind === "number" ? "decimal" : undefined}
@@ -189,19 +204,34 @@ function Script({ a }: { a: A }) {
   );
 }
 
-/* Her own college's help, from EFF's college guide when we have read that campus; otherwise the two places to look. */
+/* Her own college's help, from EFF's college guide when we have read that campus; otherwise the two places to look.
+   A college picked from the full list is read by its unitid (eff_campus_dossier_public, the same guide My College
+   shows), keeping the three parts that matter for a balance. A college picked on the older list still reads by id. */
+const GUIDE_SECTIONS = ["emergency_money", "holds_balances", "financial_aid"];
+type Guide = { unitid: number; researched_at: string | null; sections: Dossier["sections"]; name?: string };
 function CollegeHelp({ a }: { a: A }) {
   const id = typeof a.institution_id === "string" ? a.institution_id : "";
-  const [d, setD] = useState<Dossier | null>(null);
+  const unit = Number(a.unitid) > 0 ? Number(a.unitid) : 0;
+  const [g, setG] = useState<Guide | null>(null);
   const [done, setDone] = useState(false);
   useEffect(() => {
-    setD(null); setDone(false);
-    if (!id) { setDone(true); return; }
-    rpc<Dossier | null>("eff_campus_dossier_for_institution", { p_institution: id, p_needs: ["school", "money"] })
-      .then((x) => setD(x && x.sections?.length ? x : null)).catch(() => setD(null)).finally(() => setDone(true));
-  }, [id]);
+    let on = true;
+    setG(null); setDone(false);
+    if (!id && !unit) { setDone(true); return; }
+    const byUnit = () => rpc<{ researched_at: string | null; sections: Dossier["sections"] } | null>("eff_campus_dossier_public", { p_unitid: unit })
+      .then((x): Guide | null => {
+        const secs = GUIDE_SECTIONS.map((k) => (x?.sections || []).find((sec) => sec.key === k)).filter((sec): sec is Dossier["sections"][number] => Boolean(sec && (sec.items?.length || sec.move)));
+        return secs.length ? { unitid: unit, researched_at: x?.researched_at || null, sections: secs } : null;
+      }).catch(() => null);
+    const byId = () => rpc<Dossier | null>("eff_campus_dossier_for_institution", { p_institution: id, p_needs: ["school", "money"] })
+      .then((x): Guide | null => (x && x.sections?.length ? x : null)).catch(() => null);
+    (unit ? byUnit().then((x) => x || (id ? byId() : null)) : byId())
+      .then((x) => { if (on) setG(x); }).finally(() => { if (on) setDone(true); });
+    return () => { on = false; };
+  }, [id, unit]);
   if (!done) return null;
-  if (d) return (<div className="bs-college em"><h3>What {d.name} offers, in order</h3><CollegeMoves d={d} /></div>);
+  if (g) { const d: Dossier = { unitid: g.unitid, name: g.name || String(a.school || "").trim() || "your college", researched_at: g.researched_at, sections: g.sections };
+    return (<div className="bs-college em"><h3>What {d.name} offers, in order</h3><CollegeMoves d={d} /></div>); }
   return (
     <div className="bs-college">
       <h3>Check what your own college offers</h3>
@@ -211,18 +241,36 @@ function CollegeHelp({ a }: { a: A }) {
   );
 }
 
+/* Her college, from every US college (MyEFF eff_campus_search, 6,072 of them). Picking one saves its unitid, so EFF
+   knows exactly which campus it is; typing again clears it. */
 function SchoolPick({ a, set }: { a: A; set: (k: string, v: unknown) => void }) {
   const [q, setQ] = useState(String(a.school || ""));
+  const [picked, setPicked] = useState(String(a.school || ""));   // the name she arrived with, or last picked
   const [list, setList] = useState<School[]>([]);
+  const [looked, setLooked] = useState(false);
+  const latest = useRef(0);
   useEffect(() => {
-    if (q.length < 2 || q === a.school) { setList([]); return; }
-    const t = setTimeout(() => rpc<School[]>("eff_search_institutions", { p_query: q, p_limit: 6 }).then(setList).catch(() => setList([])), 220);
+    const v = q.trim();
+    if (v.length < 2 || q === picked) { setList([]); setLooked(false); return; }
+    const t = setTimeout(() => rpc<School[]>("eff_campus_search", { p_q: v, p_state: null })
+      .then((x) => { setList((x || []).slice(0, 6)); setLooked(true); }).catch(() => { setList([]); setLooked(false); }), 220);
     return () => clearTimeout(t);
-  }, [q, a.school]);
+  }, [q, picked]);
+  const pick = (c: School) => {
+    setQ(c.name); setPicked(c.name); setList([]); setLooked(false);
+    set("school", c.name); set("unitid", c.unitid); set("institution_id", null);
+    /* Older parts of REACH know a college by MyEFF's own id. Fill it in when this college has one; fail quietly. */
+    latest.current = c.unitid;
+    rpc<Offices | null>("eff_screen_offices", { p_unitid: c.unitid })
+      .then((o) => { if (o?.institution_id && latest.current === c.unitid) set("institution_id", o.institution_id); }).catch(() => {});
+  };
   return (
     <div className="bs-school">
-      <input id="q-school" value={q} placeholder="Start typing your college" onChange={(e) => { setQ(e.target.value); set("school", e.target.value); set("institution_id", null); }} autoComplete="off" />
-      {list.length ? <ul>{list.map((s) => <li key={s.id}><button type="button" onClick={() => { setQ(s.name); set("school", s.name); set("institution_id", s.id); setList([]); }}>{s.name}<small>{s.city}, {s.state}</small></button></li>)}</ul> : null}
+      <input id="q-school" value={q} placeholder="Start typing your college" autoComplete="off"
+        onChange={(e) => { latest.current = 0; setQ(e.target.value); set("school", e.target.value); set("unitid", null); set("institution_id", null); }} />
+      {list.length ? <ul>{list.map((c) => <li key={c.unitid}><button type="button" onClick={() => pick(c)}>{c.name}<small>{[c.city, c.state].filter(Boolean).join(", ")}</small></button></li>)}</ul> : null}
+      {a.unitid ? null : list.length ? <small className="bs-help">Tap your college in the list so we know which campus it is.</small>
+        : looked ? <small className="bs-help">We couldn&rsquo;t find that one. Keep what you typed and go on.</small> : null}
     </div>
   );
 }
@@ -235,10 +283,17 @@ function Full({ pre, me, reload, done, back, setErr }: { pre: A; me: Me | null; 
   const [i, setI] = useState(0);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const pages = [...FULL.map((s) => s.title), "Your documents", "Send it"];
+  /* A question with a show rule looks at her pre-screening answers too (what changed, Parent PLUS, who is on her FAFSA),
+     so she is only asked about the doors that fit her. A group with nothing left to ask is skipped. */
+  const groups = FULL.map((g) => ({ title: g.title, qs: visible(g.qs, { ...pre, ...a }) })).filter((g) => g.qs.length);
+  const pages = [...groups.map((g) => g.title), "Your documents", "Reach out", "Send it"];
+  const at = Math.min(i, pages.length - 1);
+  const src = String(a.school || "").trim() ? a : pre;   // whichever one holds her college
   const save = useCallback(async (submit = false) => {
     if (!p) return null;
-    const out = await call<Case>("eff_bal_save", { p_token: p.token, p: { id: c?.id || null, pre: { ...pre, route: routeFor(pre) }, full: { ...a, school: a.school || pre.school, institution_id: a.institution_id || pre.institution_id }, submit } });
+    const from = String(a.school || "").trim() ? a : pre;
+    const out = await call<Case>("eff_bal_save", { p_token: p.token, p: { id: c?.id || null, pre: { ...pre, route: routeFor(pre) },
+      full: { ...a, school: from.school ?? null, unitid: from.unitid ?? null, institution_id: from.institution_id ?? null }, submit } });
     if (submit) count("screening", "act");
     setC(out); return out;
   }, [p, c?.id, pre, a]);
@@ -250,16 +305,18 @@ function Full({ pre, me, reload, done, back, setErr }: { pre: A; me: Me | null; 
 
   return (
     <section className="bs-card">
-      <div className="bs-steps">{pages.map((t, n) => <button key={t} className={n === i ? "on" : n < i ? "done" : ""} onClick={() => go(n)}>{n + 1}. {t}</button>)}</div>
+      <div className="bs-steps">{pages.map((t, n) => <button key={t} className={n === at ? "on" : n < at ? "done" : ""} onClick={() => go(n)}>{n + 1}. {t}</button>)}</div>
       {c ? <small className="bs-count">Screening {c.case_no} · saved as you go</small> : null}
       {c?.status === "need_info" && c.reply_note ? <div className="bs-alert soft"><b>EFF asked:</b> {c.reply_note}</div> : null}
-      {i < FULL.length ? (
+      {at < groups.length ? (
         <>
-          <h2>{FULL[i].title}</h2>
-          {FULL[i].qs.map((q) => <Field key={q.key} q={q} a={a} set={set} />)}
+          <h2>{groups[at].title}</h2>
+          {groups[at].qs.map((q) => <Field key={q.key} q={q} a={a} set={set} />)}
         </>
-      ) : i === FULL.length ? (
+      ) : at === groups.length ? (
         <Docs c={c} token={p.token} onC={setC} a={a} set={set} />
+      ) : at === groups.length + 1 ? (
+        <ReachOut c={c} token={p.token} me={p.email} unitid={Number(src.unitid) > 0 ? Number(src.unitid) : 0} school={String(src.school || "").trim()} onC={setC} />
       ) : (
         <>
           <h2>Before you send</h2>
@@ -273,10 +330,10 @@ function Full({ pre, me, reload, done, back, setErr }: { pre: A; me: Me | null; 
           <button className="sc-btn coral" disabled={busy} onClick={async () => { setBusy(true); setMsg(""); try { await save(true); await reload(); done(); } catch (e) { setMsg(e instanceof Error ? e.message : "It didn't send."); } setBusy(false); }}>{busy ? "Sending…" : "Send my screening to EFF"}</button>
         </>
       )}
-      {msg && i < pages.length - 1 ? <p className="bs-err">{msg}</p> : null}
+      {msg && at < pages.length - 1 ? <p className="bs-err">{msg}</p> : null}
       <div className="bs-nav">
-        <button className="sc-btn ghost" onClick={() => (i ? go(i - 1) : back())}>← Back</button>
-        {i < pages.length - 1 ? <button className="sc-btn coral" onClick={() => go(i + 1)}>Next →</button> : null}
+        <button className="sc-btn ghost" onClick={() => (at ? go(at - 1) : back())}>← Back</button>
+        {at < pages.length - 1 ? <button className="sc-btn coral" onClick={() => go(at + 1)}>Next →</button> : null}
       </div>
     </section>
   );
@@ -330,6 +387,11 @@ function Cases({ me, reload, startNew, addMore }: { me: Me | null; reload: () =>
           <h2>{STATUS[c.status]?.label || c.status}</h2>
           <p>{STATUS[c.status]?.line}</p>
           {c.reply_note ? <div className="bs-plan"><h3>From EFF</h3><p>{c.reply_note}</p>{c.plan_steps?.length ? <ol>{c.plan_steps.map((s, i) => <li key={i}>{s}</li>)}</ol> : null}</div> : null}
+          {c.school_emails?.length ? (
+            <div className="bs-wrote">
+              <h3>EFF emailed your school</h3>
+              <ul>{c.school_emails.map((m, k) => <li key={k}>EFF emailed {m.to || "your school"} on {longDay(m.at)}. You were copied. When they answer, reply to all so we see it too.</li>)}</ul>
+            </div>) : null}
           {c.plan_letters?.length && p ? <Letters c={c} token={p.token} reload={reload} /> : null}
           {c.status === "need_info" ? <button className="sc-btn coral" onClick={addMore}>Add what EFF asked for</button> : null}
           {c.status !== "closed" && p ? <Consent c={c} token={p.token} reload={reload} /> : null}
@@ -346,18 +408,85 @@ function Cases({ me, reload, startNew, addMore }: { me: Me | null; reload: () =>
   );
 }
 
+/* The permission she signs (eff_bal_consent_terms), and the fields around it. Shared by the card on her case and by
+   the Reach out step, so the words she agrees to are the same wherever she signs. */
+function useTerms(on: boolean) {
+  const [terms, setTerms] = useState<Terms | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { if (on && !terms) { setFailed(false); rpc<Terms>("eff_bal_consent_terms", {}).then(setTerms).catch(() => setFailed(true)); } }, [on, terms]);
+  return { terms, failed };
+}
+function TermsText({ terms, school }: { terms: Terms; school: string }) {
+  return (
+    <>
+      <p><b>I allow my school, {school || "my college"}, to share these records with Esther Funds Foundation:</b></p>
+      <ul>{terms.records.map((r) => <li key={r}>{r}</li>)}</ul>
+      <p><b>Why:</b> {terms.purpose}</p>
+      <p><b>Who sees them:</b> {terms.recipients}</p>
+      <p><b>How long:</b> {terms.expires}</p>
+    </>
+  );
+}
+function SignFields({ name, setName, agree, setAgree }: { name: string; setName: (s: string) => void; agree: boolean; setAgree: (b: boolean) => void }) {
+  return (
+    <>
+      <label className="bs-sign"><span>Type your full name to sign</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
+      <label className="bs-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>I agree. Signing here, with today&apos;s date, counts as my written consent.</span></label>
+    </>
+  );
+}
+const signedLine = (c: Case) => `You gave EFF permission on ${longDay(c.consent!.signed_at)}, signed as ${c.consent!.name}.`;
+
+/* The office addresses EFF's guide has for her college. The function may not be live yet, so this fails quietly. */
+function useOffices(unitid: number) {
+  const [o, setO] = useState<Offices | null>(null);
+  useEffect(() => {
+    let on = true; setO(null);
+    if (!unitid) return;
+    rpc<Offices | null>("eff_screen_offices", { p_unitid: unitid }).then((x) => { if (on) setO(x && Array.isArray(x.offices) && x.offices.length ? x : null); }).catch(() => {});
+    return () => { on = false; };
+  }, [unitid]);
+  return o;
+}
+const OFFICES_CASE = ["Financial aid", "Bursar / student accounts", "Dean of students", "Registrar", "Not sure"];
+const OFFICES_REACH = ["Financial aid", "Bursar or student accounts", "Not sure"];
+/* The saved label, as one of the choices on this list. */
+const officeIn = (list: string[], v: string | null | undefined) => {
+  const t = String(v || "");
+  if (list.includes(t)) return t;
+  return (/bursar|account|business|cashier/i.test(t) ? list.find((x) => /bursar/i.test(x)) : /aid/i.test(t) ? list.find((x) => /aid/i.test(x)) : t ? list.find((x) => /not sure/i.test(x)) : null) || list[0];
+};
+function ContactFields({ list, office, setOffice, name, setName, email, setEmail, found }: {
+  list: string[]; office: string; setOffice: (s: string) => void; name: string; setName: (s: string) => void; email: string; setEmail: (s: string) => void; found: Offices | null;
+}) {
+  return (
+    <>
+      <label className="bs-sign"><span>Which office? (if you know)</span>
+        <select value={office} onChange={(e) => setOffice(e.target.value)}>{list.map((o) => <option key={o}>{o}</option>)}</select></label>
+      <label className="bs-sign"><span>Someone you&apos;ve talked to there (optional)</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ms. Johnson, financial aid counselor" /></label>
+      <label className="bs-sign"><span>Their email (optional, we&apos;ll find it if you don&apos;t know)</span><input type="email" inputMode="email" autoCapitalize="none" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+      {found ? (
+        <div className="bs-chips">
+          <small>From {found.name}&rsquo;s own website. Tap one to use it.</small>
+          {found.offices.map((o) => (
+            <button type="button" key={o.email} className={`bs-chip${email.trim().toLowerCase() === o.email.toLowerCase() ? " on" : ""}`} aria-pressed={email.trim().toLowerCase() === o.email.toLowerCase()}
+              onClick={() => { setEmail(o.email); setOffice(list.find((x) => (o.kind === "bursar" ? /bursar/i : /aid/i).test(x)) || office); }}><b>{o.office}</b><span>{o.email}</span></button>))}
+        </div>) : null}
+    </>
+  );
+}
+
 /* FERPA consent (15 Nov 2026). Under FERPA (34 CFR 99.30) a college can tell EFF about her records only with her
    signed, dated consent naming the records, the purpose and who receives them. She signs here, signed in with her
    My REACH code (eff_bal_consent_sign), can withdraw it anytime (eff_bal_consent_revoke), and tells us whether she
    filed her own school's FERPA release naming Esther Funds Foundation (eff_bal_school_release). */
 function Consent({ c, token, reload }: { c: Case; token: string; reload: () => Promise<Me | null> }) {
-  const [terms, setTerms] = useState<Terms | null>(null);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  useEffect(() => { if (open && !terms) rpc<Terms>("eff_bal_consent_terms", {}).then(setTerms).catch(() => {}); }, [open, terms]);
+  const { terms, failed } = useTerms(open);
   const act = async (fn: string, args: Record<string, unknown>, done: string) => {
     setBusy(true); setMsg("");
     try { await call(fn, { p_token: token, p_case: c.id, ...args }); setMsg(done); setOpen(false); await reload(); }
@@ -370,23 +499,18 @@ function Consent({ c, token, reload }: { c: Case; token: string; reload: () => P
       <h3>Can EFF talk to your school about this?</h3>
       <p>Federal privacy law (FERPA) means your school can't share anything about your account with EFF unless you say so in writing. Without it, we can still coach you and write your emails with you.</p>
       {signed ? (
-        <p className="bs-ok">✓ You gave EFF permission on {new Date(c.consent!.signed_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}, signed as {c.consent!.name}. <button className="bs-link" disabled={busy} onClick={() => act("eff_bal_consent_revoke", {}, "Withdrawn. EFF won't ask your school about your records.")}>Withdraw it</button></p>
+        <p className="bs-ok">✓ {signedLine(c)} <button className="bs-link" disabled={busy} onClick={() => act("eff_bal_consent_revoke", {}, "Withdrawn. EFF won't ask your school about your records.")}>Withdraw it</button></p>
       ) : !open ? (
         <button className="sc-btn ghost" onClick={() => setOpen(true)}>Read and sign the permission</button>
       ) : (
         <div className="bs-consent-form">
           {terms ? (
             <>
-              <p><b>I allow my school, {String(c.full?.school || c.pre?.school || "my college")}, to share these records with Esther Funds Foundation:</b></p>
-              <ul>{terms.records.map((r) => <li key={r}>{r}</li>)}</ul>
-              <p><b>Why:</b> {terms.purpose}</p>
-              <p><b>Who sees them:</b> {terms.recipients}</p>
-              <p><b>How long:</b> {terms.expires}</p>
-              <label className="bs-sign"><span>Type your full name to sign</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></label>
-              <label className="bs-check"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> <span>I agree. Signing here, with today&apos;s date, counts as my written consent.</span></label>
+              <TermsText terms={terms} school={String(c.full?.school || c.pre?.school || "")} />
+              <SignFields name={name} setName={setName} agree={agree} setAgree={setAgree} />
               <button className="sc-btn" disabled={busy || !agree || name.trim().length < 4} onClick={() => act("eff_bal_consent_sign", { p_name: name, p_agree: agree }, "Signed. Thank you.")}>Sign</button>
             </>
-          ) : <p className="sc-small">Loading…</p>}
+          ) : <p className="sc-small">{failed ? "The permission didn't load. Check your connection and try again." : "Loading…"}</p>}
         </div>
       )}
       <div className="bs-release">
@@ -409,11 +533,12 @@ function Consent({ c, token, reload }: { c: Case; token: string; reload: () => P
 function Contact({ c, token, reload }: { c: Case; token: string; reload: () => Promise<Me | null> }) {
   const sc = c.school_contact || null;
   const [edit, setEdit] = useState(!sc);
-  const [office, setOffice] = useState(sc?.office || "Financial aid");
+  const [office, setOffice] = useState(officeIn(OFFICES_CASE, sc?.office || "Financial aid"));
   const [name, setName] = useState(sc?.name || "");
   const [email, setEmail] = useState(sc?.email || "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const found = useOffices(edit ? Number(c.unitid) || 0 : 0);
   const save = async (ok: boolean) => {
     setBusy(true); setMsg("");
     try { await call("eff_bal_school_contact", { p_token: token, p_case: c.id, p_ok: ok, p_office: ok ? office : "", p_name: ok ? name : "", p_email: ok ? email : "" }); setEdit(false); setMsg(ok ? "Saved. We'll copy you on every email we send your school." : "Saved. We won't contact your school."); await reload(); }
@@ -427,10 +552,7 @@ function Contact({ c, token, reload }: { c: Case; token: string; reload: () => P
         <p className="bs-ok">{sc.ok ? `✓ Yes${sc.office ? `, ${sc.office}` : ""}${sc.name ? ` (${sc.name})` : ""}${sc.email ? `, ${sc.email}` : ""}.` : "You said no. We won't contact your school."} <button className="bs-link" onClick={() => setEdit(true)}>Change</button></p>
       ) : (
         <>
-          <label className="bs-sign"><span>Which office? (if you know)</span>
-            <select value={office} onChange={(e) => setOffice(e.target.value)}>{["Financial aid", "Bursar / student accounts", "Dean of students", "Registrar", "Not sure"].map((o) => <option key={o}>{o}</option>)}</select></label>
-          <label className="bs-sign"><span>Someone you've talked to there (optional)</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ms. Johnson, financial aid counselor" /></label>
-          <label className="bs-sign"><span>Their email (optional, we'll find it if you don't know)</span><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <ContactFields list={OFFICES_CASE} office={office} setOffice={setOffice} name={name} setName={setName} email={email} setEmail={setEmail} found={found} />
           <div className="bs-pills">
             <button className="bs-pill" disabled={busy} onClick={() => save(true)}>Yes, contact my school and cc me</button>
             <button className="bs-pill" disabled={busy} onClick={() => save(false)}>No, I'll do it myself</button>
@@ -439,6 +561,93 @@ function Contact({ c, token, reload }: { c: Case; token: string; reload: () => P
         </>
       )}
       {msg ? <p className="sc-small">{msg}</p> : null}
+    </div>
+  );
+}
+
+/* Reach out (29 Dec 2026, Shayna: "ask them, would you like EFF to reach out? And then EFF takes that information and
+   then we reach out to the university on their behalf"). One step before she sends her screening: yes or no, the
+   office, and the permission signed right here. One button saves both (eff_bal_consent_sign, then
+   eff_bal_school_contact). She can skip it and answer later from her case. EFF writes only after a yes and a signed
+   permission, she is copied on every email, and the email never offers money. */
+function ReachOut({ c, token, me, unitid, school, onC }: { c: Case | null; token: string; me: string; unitid: number; school: string; onC: (c: Case) => void }) {
+  const sc = c?.school_contact || null;
+  const signed = Boolean(c?.consent_active && c.consent);
+  const [edit, setEdit] = useState(!sc || (sc.ok && !signed));
+  const [yes, setYes] = useState<boolean | null>(sc ? sc.ok : null);
+  const [office, setOffice] = useState(officeIn(OFFICES_REACH, sc?.office || "Financial aid"));
+  const [name, setName] = useState(sc?.name || "");
+  const [email, setEmail] = useState(sc?.email || "");
+  const [sign, setSign] = useState("");
+  const [agree, setAgree] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+  const found = useOffices(edit && yes === true ? unitid : 0);
+  const { terms, failed } = useTerms(edit && yes === true && !signed);
+  const mail = email.trim().toLowerCase();
+  const own = mail !== "" && mail === me.trim().toLowerCase();
+  const bad = mail !== "" && !EMAIL_RE.test(mail);
+  const signOk = signed || (agree && sign.trim().length >= 4 && /\s/.test(sign.trim()) && Boolean(terms));
+  const save = async (ok: boolean) => {
+    if (!c) return;
+    setBusy(true); setMsg("");
+    try {
+      if (ok && !signed) onC(await call<Case>("eff_bal_consent_sign", { p_token: token, p_case: c.id, p_name: sign.trim(), p_agree: true }));
+      onC(await call<Case>("eff_bal_school_contact", { p_token: token, p_case: c.id, p_ok: ok, p_office: ok ? office : "", p_name: ok ? name.trim() : "", p_email: ok ? mail : "" }));
+      setEdit(false);
+    } catch (e) { setMsg(e instanceof Error ? e.message : "That didn't save."); }
+    setBusy(false);
+  };
+  return (
+    <div className="bs-reach">
+      <h2>Want EFF to email your school for you?</h2>
+      <p>If you say yes, EFF writes to your financial aid or student accounts office and asks the questions your answers point to. You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>
+      {!edit && sc ? (
+        <div className="bs-saved" role="status">
+          {sc.ok ? (
+            <>
+              <p><b>✓ Saved. EFF will email your school and copy you.</b></p>
+              <p>{[officeIn(OFFICES_REACH, sc.office), sc.name, sc.email].filter(Boolean).join(" · ")}</p>
+              {signed && c ? <p className="sc-small">{signedLine(c)}</p> : null}
+            </>
+          ) : <p><b>✓ Saved. We won&rsquo;t contact your school.</b></p>}
+          <button type="button" className="sc-btn ghost sm" onClick={() => { setYes(sc.ok); setEdit(true); }}>Change my answer</button>
+        </div>
+      ) : (
+        <>
+          <div className="bs-yn" role="radiogroup" aria-label="Want EFF to email your school for you?">
+            <button type="button" role="radio" aria-checked={yes === true} className={yes === true ? "on" : ""} onClick={() => setYes(true)}>Yes, email my school and copy me</button>
+            <button type="button" role="radio" aria-checked={yes === false} className={yes === false ? "on" : ""} onClick={() => setYes(false)}>No, I&rsquo;ll do it myself</button>
+          </div>
+          {yes === true ? (
+            <>
+              <ContactFields list={OFFICES_REACH} office={office} setOffice={setOffice} name={name} setName={setName} email={email} setEmail={setEmail} found={found} />
+              {own ? <p className="bs-err">That&rsquo;s your own address. Give the office&rsquo;s address, or leave it empty.</p>
+                : bad ? <p className="bs-err">That email address doesn&rsquo;t look right.</p> : null}
+              <div className="bs-perm">
+                <h3>Your permission</h3>
+                {signed && c ? <p className="bs-ok">✓ {signedLine(c)}</p> : (
+                  <>
+                    <p>Federal privacy law (FERPA) means your school can&rsquo;t share anything about your account with EFF unless you say so in writing.</p>
+                    {terms ? (
+                      <>
+                        <TermsText terms={terms} school={school} />
+                        <SignFields name={sign} setName={setSign} agree={agree} setAgree={setAgree} />
+                      </>
+                    ) : <p className="sc-small">{failed ? "The permission didn't load. Check your connection and try again." : "Loading…"}</p>}
+                  </>
+                )}
+              </div>
+              <button type="button" className="sc-btn" disabled={busy || !c || own || bad || !signOk} onClick={() => save(true)}>{busy ? "Saving…" : "Save my answer"}</button>
+              {!signOk && !busy ? <p className="sc-small">Type your full name and tick the box to sign. Then you can save.</p> : null}
+            </>
+          ) : yes === false ? (
+            <button type="button" className="sc-btn" disabled={busy || !c} onClick={() => save(false)}>{busy ? "Saving…" : "Save my answer"}</button>
+          ) : null}
+          {msg ? <p className="bs-err">{msg}</p> : null}
+        </>
+      )}
+      <p className="sc-small">{!edit && sc ? "" : "You can skip this step and answer later from your screening. "}EFF teaches and navigates. Your school&rsquo;s financial aid office decides.</p>
     </div>
   );
 }
