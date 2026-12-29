@@ -74,6 +74,8 @@ export type App = {
   events: Array<{ at: string; kind: string; actor: string }>; program_name?: string; program_kind?: string; program_open?: boolean; closes_at?: string | null;
   due_by?: string | null; payments?: Array<{ to: string; kind: string; amount: number; on: string }>; checkins?: Array<{ day: number; due_on: string; code: string | null; answered: boolean }>;
   accept_code?: string | null; accept_by?: string | null; accepted_at?: string | null; accept_choice?: string | null;
+  /* proof of use after EFF pays (MyEFF eff_grant_proof_due): due 14 days after the first payment */
+  proof?: { due_on: string | null; sent_at: string | null } | null;
 };
 export type Me = {
   email: string; is_member: boolean; applications: App[];
