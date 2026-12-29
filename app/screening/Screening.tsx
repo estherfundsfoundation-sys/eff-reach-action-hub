@@ -606,7 +606,7 @@ function ReachOut({ c, token, me, unitid, school, onC }: { c: Case | null; token
         <div className="bs-saved" role="status">
           {sc.ok ? (
             <>
-              <p><b>✓ Saved. EFF will email your school and copy you.</b></p>
+              <p><b>✓ Saved. You said yes. You&rsquo;ll be copied on every email EFF sends your school.</b></p>
               <p>{[officeIn(OFFICES_REACH, sc.office), sc.name, sc.email].filter(Boolean).join(" · ")}</p>
               {signed && c ? <p className="sc-small">{signedLine(c)}</p> : null}
             </>
