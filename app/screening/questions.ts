@@ -214,7 +214,7 @@ export const DOCS: Opt[] = [
 ];
 
 export type Route = "urgent" | "review" | "self" | "campus";
-export const ROUTE_LABEL: Record<Route, string> = { urgent: "Urgent today", review: "EFF reviews this week", self: "Try these first", campus: "Ask your campus first" };
+export const ROUTE_LABEL: Record<Route, string> = { urgent: "Urgent today", review: "Full screening", self: "Try these first", campus: "Ask your campus first" };
 
 /* The routes from the playbook: the most urgent one wins. Since 29 Dec 2026 a screening is about the school balance
    only (Shayna: "we only screen balances not rent"), so food, housing and a shutoff get REACH Emergency links by

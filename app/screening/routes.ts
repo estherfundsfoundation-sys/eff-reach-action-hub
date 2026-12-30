@@ -511,13 +511,13 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
     links: [{ label: "REACH for foster youth", href: `${MYEFF}/kit/foster` }] });
   if (also.includes("disability")) add({ key: "vr", office: "aid",
     title: "Your state's Vocational Rehabilitation agency may pay part of college.",
-    why: "State Vocational Rehabilitation helps students with disabilities when school is part of a job plan it approves. It pays for terms it approved ahead of time, so think of it for next term more than for this balance.",
+    why: "State Vocational Rehabilitation helps students with disabilities when school is part of a job plan it approves. Each state sets its own rules, and it usually pays for what is in the plan it approved, so think of it for next term more than for this balance.",
     steps: ["Find your state's Vocational Rehabilitation agency and apply. It has 60 days to decide whether you're eligible.", "Ask disability services whether your school works with the state agency.",
       "Ask financial aid whether disability costs you pay yourself can be added to your cost of attendance. That can make room for more aid."],
     links: [{ label: "Find your state's agency (U.S. Department of Education)", href: "https://rsa.ed.gov/about/states" }, { label: "Ask for accommodations", href: `${MYEFF}/kit/access` }] });
   if (also.includes("employer")) add({ key: "employer", office: "bursar",
     title: "Your job offers tuition help. Find out how it pays.",
-    why: "Most employer plans only pay for a term they approved before it started, and many pay you back afterward. So it usually helps with next term, not a balance you already owe.",
+    why: "Your employer's plan decides what it pays, when it pays, and whether it pays your school or pays you back. Get the written policy before you count on it for this balance.",
     steps: ["Ask HR for the written tuition assistance policy: what it covers, when it pays, and whether it pays your school directly.",
       "Ask student accounts for an itemized statement that separates tuition, fees and books from housing and meals. Employers usually need it.",
       "If it's approved, ask student accounts to treat it as money on the way and hold off on late fees."],
