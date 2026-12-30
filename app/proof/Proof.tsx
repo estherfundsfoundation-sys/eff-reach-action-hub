@@ -6,6 +6,7 @@ import { call, readPass, writePass, startCode, MYEFF, SignedOut, type Pass } fro
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import { SignIn } from "../account/SignIn";
 import { count } from "../Count";
+import MoneyDates from "../myreach/MoneyDates";
 
 /* Send your proof (24 Dec 2026, Shayna: "we need a link to send these students to upload their proof not via email").
    A student who asked for early access signs in with her My REACH code and uploads the proof EFF asked for on her
@@ -80,6 +81,7 @@ export default function Proof() {
             <h1>Send your proof.</h1>
             <p className="pf-lead">Upload what EFF asked for, right here. No need to email it. A real person at EFF reads it.</p>
             <p className="sc-note pf-honest"><b>Sending proof doesn&rsquo;t mean you&rsquo;re approved.</b> It lets EFF finish reading your request. Any payment depends on the Spring 2027 funds EFF has available.</p>
+            <MoneyDates where="proof" />
 
             {err ? <p className="ea-err" role="alert">{err}</p> : null}
             {!me ? <p className="sc-small">Loading your requests…</p> : null}

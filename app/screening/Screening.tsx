@@ -7,6 +7,7 @@ import { call, readPass, startCode, MYEFF, SignedOut } from "../myreach/pass";
 import { rpc } from "../scholarships/lib";
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import { SignIn } from "../account/SignIn";
+import MoneyDates from "../myreach/MoneyDates";
 import { CollegeMoves, type Dossier } from "../emergency/CollegeMoves";
 import "../emergency/emergency.css";
 import { PRE, FULL, DOCS, ROUTE_LABEL, routeFor, movesFor, type Q } from "./questions";
@@ -142,6 +143,7 @@ export default function Screening() {
             <h1>Got a balance? <em>Let&rsquo;s look at it together.</em></h1>
             <p>If a balance, a hold or a bill is standing between you and your classes, start here. First a two-minute pre-screening with no documents. You get your first moves right away. Then, if you want, a full screening: you tell us about the money you get for school and what you&rsquo;ve already tried, and you get your full answer right away. At the end you can ask EFF to reach out to your school on your behalf.</p>
             <p><b>A screening is mentoring. It is not a request for money.</b> EFF does not pay balances through a screening. We show you what to ask your school for and help you ask.</p>
+            <MoneyDates where="screening" />
             <div className="bs-promise">
               <div><b>This is mentoring, not money.</b><span>A screening doesn&rsquo;t ask EFF for money and EFF doesn&rsquo;t pay balances through it. We&rsquo;re not your school&rsquo;s financial aid office either. Your answer comes from the questions an aid advisor would ask, and it shows you every option to ask for.</span></div>
               <div><b>We never ask for your SSN, FSA ID or passwords.</b><span>Not ours, not your school&rsquo;s. If anyone asks, it isn&rsquo;t us.</span></div>
@@ -440,6 +442,7 @@ function Cases({ me, reload, startNew, addMore }: { me: Me | null; reload: () =>
   return (
     <section className="bs-cases">
       <h1>My screenings</h1>
+      <MoneyDates where="screening" />
       {sent.map((c) => {
         const open = shown[c.id] ?? c.id === lead;
         return <Answer key={c.id} c0={c} token={p?.token || ""} me={me.email} open={open} only={sent.length === 1}
