@@ -2,12 +2,49 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { call, readPass, writePass, startCode, decideBy, SignedOut, STATUS_WORDS, type Me, type Program } from "../myreach/pass";
+import { call, readPass, writePass, startCode, decideBy, upload, SignedOut, STATUS_WORDS, type App, type Me, type Program } from "../myreach/pass";
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import { SignIn } from "./SignIn";
 
 /* My REACH: sign in (email + code), then your applications, what's open, and your details. */
 const LEVELS = ["High school", "Community college", "Undergraduate", "Graduate", "Trade school"];
+const PROOF_KEYS = ["used1", "used2", "used3"];
+const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric" });
+
+/* After EFF pays a grant, the student uploads proof it was used for what they asked (29 Dec 2026, Shayna: proof
+   keeps them eligible for future funding). Up to three files: a receipt, the bookstore order, the gift card purchase. */
+function UseProof({ a, onDone }: { a: App; onDone: (x: App) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  if (!a.proof) return null;
+  const files = a.documents.filter((d) => PROOF_KEYS.includes(d.key));
+  const next = PROOF_KEYS.find((k) => !files.some((f) => f.key === k));
+  const late = !a.proof.sent_at && a.proof.due_on && a.proof.due_on < new Date().toISOString().slice(0, 10);
+  async function pick(file: File | undefined) {
+    const p = readPass(); if (!p || !file || !next) return;
+    setBusy(true); setErr("");
+    try { onDone(await upload(p.token, a.id, next, file)); }
+    catch (e) { setErr(e instanceof Error ? e.message : "That didn't upload. Try again."); }
+    setBusy(false);
+  }
+  return (
+    <div className="sc-note" style={{ margin: 0, position: "relative", zIndex: 2, background: a.proof.sent_at ? "#e2f6ec" : late ? "#fde8ec" : undefined }}>
+      <b>{a.proof.sent_at ? "Proof received. Thank you!" : "Upload proof it was used"}</b>
+      <p className="sc-small" style={{ margin: "4px 0 8px" }}>
+        {a.proof.sent_at ? "You're still eligible for future EFF funding. You can add another file if you need to."
+          : <>A receipt, your bookstore order or the gift card purchase{a.proof.due_on ? <>, by <b>{day(a.proof.due_on)}</b></> : null}. Sending proof keeps you eligible for future EFF funding. Without it, you may not be able to receive funding from EFF again.</>}
+      </p>
+      {files.map((f) => <p key={f.key} className="sc-small" style={{ margin: "2px 0" }}>✓ {f.name}</p>)}
+      {next ? (
+        <label className="sc-btn sm" style={{ alignSelf: "flex-start", cursor: busy ? "wait" : "pointer" }}>
+          {busy ? "Uploading…" : files.length ? "Add another file" : "Choose a photo or file"}
+          <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,image/*,application/pdf" style={{ display: "none" }} disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      ) : null}
+      {err ? <p className="sc-small" style={{ color: "#b3123a", fontWeight: 600, margin: "6px 0 0" }}>{err}</p> : null}
+    </div>
+  );
+}
 
 export default function Account() {
   const [me, setMe] = useState<Me | null>(null);
@@ -92,6 +129,7 @@ export default function Account() {
                       {a.status === "awarded" && a.accept_code ? <Link className="sc-btn sm coral" style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/accept/${a.accept_code}`}>Accept my grant{a.accept_by ? ` by ${new Date(a.accept_by).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })} ET` : ""}</Link> : null}
                       {a.status === "awarded" && a.accepted_at && a.accept_choice === "yes" ? <p className="sc-small" style={{ margin: 0 }}>You accepted. EFF is making the payment.</p> : null}
                       {a.payments?.map((x, i) => <p key={i} className="sc-small" style={{ margin: 0 }}>EFF paid <b>${Number(x.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> to {x.to}</p>)}
+                      <UseProof a={a} onDone={(x) => setMe((m) => m ? { ...m, applications: m.applications.map((y) => y.id === x.id ? { ...y, ...x } : y) } : m)} />
                       {a.checkins?.filter((c) => c.code).map((c) => <Link key={c.day} className="sc-btn sm" style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/checkin/${c.code}`}>Answer your {c.day}-day check-in</Link>)}
                       {["draft", "more_info"].includes(a.status) ? <Link className="sc-btn sm" style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/apply/${a.program}`}>{a.status === "draft" ? "Finish it" : "Add what's needed"}</Link> : null}
                     </article>
