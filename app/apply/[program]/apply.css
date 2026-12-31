@@ -128,3 +128,13 @@
 .sc .ea-q { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--pl, #f1eafb); }
 .sc .ea-q-l { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--ink, #17102b); }
 @media (prefers-color-scheme: dark) { .sc .ea-q { background: rgba(183, 153, 227, .14); } .sc .ea-q-l { color: inherit; } }
+
+/* What it pays for / doesn't / have ready (31 Dec 2026) */
+.ap-ready { display: grid; gap: 14px; margin: 22px 0 18px; }
+.ap-ready section { background: var(--s); border: 1px solid var(--b); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+.ap-ready h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+.ap-ready p { margin: 0 0 6px; line-height: 1.55; }
+.ap-ready ul, .ap-ready ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; line-height: 1.5; }
+.ap-ready .no ul + p { margin-top: 12px; font-weight: 600; }
+.sc-note.em-mail { overflow-wrap: anywhere; }
+@media (min-width: 760px) { .ap-ready { grid-template-columns: 1fr 1fr; } .ap-ready .wide { grid-column: 1 / -1; } }

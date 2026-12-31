@@ -50,7 +50,7 @@ const AREAS = [
 ];
 
 const EFF_HELP = [
-  { href: "/notify", k: "Reopens January 2027", t: "EFF Emergency Grant", s: "EFF's financial assistance is closed right now. Get an email the day it opens." },
+  { href: "/apply/emergency-grant", k: "EFF financial help", t: "EFF Emergency Grant", s: "Required books, groceries, gas or a ride to class. See if it's open, or get an email the day it is." },
   { href: "/apply/transfer-fee", k: "Financial assistance · 2027", t: "EFF Transfer Fee Assistance", s: "Left with a balance? Don't drop out completely. Transfer somewhere affordable, and EFF covers up to $100 of the application fee." },
   { href: "/screening", k: "Free", t: "Balance Screening", s: "Send us your balance. EFF reviews it like an aid advisor and tells you exactly what to ask your school." },
 ];
@@ -151,7 +151,7 @@ export default function Home() {
         <div className="sc-wrap">
           <p className="rh-kick">From Esther Funds Foundation</p>
           <h2>EFF&rsquo;s own help.</h2>
-          <p className="rx-sub">One free My REACH account for all of it. EFF&rsquo;s financial assistance reopens in January 2027; Balance Screening is open now.</p>
+          <p className="rx-sub">One free My REACH account for all of it. Balance Screening is always open.</p>
           <div className="rx-grid three">{EFF_HELP.map((n) => <Card key={n.href} {...n} />)}</div>
         </div>
       </section>

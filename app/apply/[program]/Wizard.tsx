@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { call, MYEFF, readPass, shown, blockedPick, shortLabel, proofFor, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
+import { call, MYEFF, readPass, shown, blockedPick, shortLabel, proofFor, personalEmailProblem, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
 import { count } from "../../Count";
 import NoBox from "./NoBox";
 import AiNote from "../../myreach/AiNote";
@@ -17,9 +17,9 @@ const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }
   { key: "you", title: "Can you apply?", line: "A few quick questions first.", keys: ["pre_balance", "pre_rent", "us_enrolled", "level", "undergrad", "spring_enrolled", "prior_award", "proof_ready", "ack_review"] },
   { key: "edu", title: "Confirm you're a student", line: "We send a code to your college email, the one ending in .edu. It's how EFF knows you're a student.", keys: [] },
   { key: "school", title: "You and your school", line: "So we know where you are. GPA doesn't matter.", keys: ["first_name", "last_name", "phone", "school", "state", "student_id", "classification", "enrollment", "major", "grad_term", "living", "about_me"] },
-  { key: "what", title: "What happened", line: "In your own words. A few sentences is enough.", keys: ["category", "what_happened", "school_impact"] },
-  { key: "bill", title: "How EFF pays it", line: "Books and repairs are paid straight to the company. Gas, a bus or ride pass and school supplies come as a digital gift card by email.", keys: ["bill_total", "book_voucher", "book_voucher_more", "amount", "rest_plan", "due_date", "send_how", "zelle_name", "zelle_contact", "zelle_confirm", "cashapp_tag", "cashapp_name", "cashapp_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
-  { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus proof of what you need. A phone photo or screenshot is fine.", keys: [] },
+  { key: "what", title: "What you need", line: "Just the item and the price. You don't have to write a story.", keys: ["category", "need_detail", "amount", "book_voucher", "what_happened", "school_impact"] },
+  { key: "bill", title: "Your gift card", line: "If you're selected, your grant comes as a digital gift card from Tremendous, by email. The earliest any money goes out is January 10.", keys: ["giftcard_ok", "bill_total", "book_voucher_more", "rest_plan", "due_date", "send_how", "zelle_name", "zelle_contact", "zelle_confirm", "cashapp_tag", "cashapp_name", "cashapp_confirm", "pay_to", "vendor_name", "vendor_contact", "account_ref", "acct_name", "pay_how", "pay_link", "mail_to", "pay_other", "lease_unit", "service_zip", "store", "giftcard_email"] },
+  { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus proof of what you need with the price showing. A phone photo or screenshot is fine.", keys: [] },
   { key: "aid", title: "Money you've already tried", line: "So we know what's left.", keys: ["bal_screened", "loans_accepted", "parent_plus", "plus_unsub", "tried", "eff_before", "eff_before_what"] },
   { key: "more", title: "Anything else", line: "Optional, but it helps us help you.", keys: ["anything_else"] },
   { key: "send", title: "Check it and send", line: "Read it over once. Then it's on its way to EFF.", keys: ["truth"] },
@@ -111,6 +111,8 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   function next() {
     const miss = step.qs.filter((q) => q.required && !filled(q, answers[q.key]));
     if (miss.length) { setWarn(`Answer ${miss.length === 1 ? "this one" : "these"} to keep going: ${miss.map((q) => q.label.replace(/\?$/, "")).join("; ")}.`); return; }
+    const badMail = step.qs.find((q) => q.personal && filled(q, answers[q.key]) && personalEmailProblem(answers[q.key]));
+    if (badMail) { setWarn(personalEmailProblem(answers[badMail.key]) || ""); return; }
     if (overCat) { setWarn(`For this kind of help the most EFF can give is $${catCap}. Ask for up to $${catCap}.`); return; }
     if (step.key === "edu" && !edu) { setWarn("Confirm your college email to keep going."); return; }
     if (step.key === "proof" && docsMissing.length) { setWarn(`Add ${docsMissing.map((d) => d.label.toLowerCase()).join(" and ")} to keep going.`); return; }
@@ -122,8 +124,9 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
   const amt = Number(String(answers.amount ?? "").replace(/[^0-9.]/g, ""));
   /* Each category carries its own limit in its label, e.g. "Groceries (up to $150)". */
   const catCap = Number((String(answers.category ?? "").match(/up to \$(\d+)/) || [])[1] || 0);
-  const overCat = step.key === "bill" && catCap > 0 && amt > catCap;
-  const over = step.key === "bill" && prog.max_award && amt > Number(prog.max_award) && !overCat;
+  const asksAmount = step.qs.some((q) => q.key === "amount");
+  const overCat = asksAmount && catCap > 0 && amt > catCap;
+  const over = asksAmount && prog.max_award && amt > Number(prog.max_award) && !overCat;
   /* A bill much bigger than what EFF can give: she may still send it, but say plainly what usually happens. */
   const billTotal = Number(String(answers.bill_total ?? "").replace(/[^0-9.]/g, ""));
   const canGive = catCap || Number(prog.max_award || 0);
@@ -209,6 +212,9 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         {warn ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{warn}</p> : null}
         {err && !(step.key === "send" && unanswered.length) ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
 
+        {step.key === "send" && filled({ key: "giftcard_email", label: "", kind: "text" }, answers.giftcard_email) ? (
+          <p className="sc-note em-mail"><b>If you&rsquo;re selected, your gift card goes to {String(answers.giftcard_email).trim()}.</b> It comes from Tremendous. Check the spelling now, because that&rsquo;s where the money goes.</p>
+        ) : null}
         {step.key === "send" && prog.key === "emergency-grant" ? <AiNote /> : null}
         <div className="em-nav">
           {i > 0 ? <button type="button" className="sc-btn ghost" onClick={() => setI(i - 1)}>Back</button> : <span />}
@@ -340,7 +346,7 @@ export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: 
     { t: "Sent", s: app.submitted_at ? new Date(app.submitted_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "" },
     { t: app.status === "more_info" ? "EFF needs something" : "Being read", s: app.status === "more_info" ? "Add it below and send again" : "By EFF" },
     { t: app.status === "not_selected" ? "Decided" : "Approved", s: app.status === "not_selected" ? "Not this time" : app.award_amount ? `$${Number(app.award_amount).toLocaleString()}` : prog.review_weekday != null ? "Reviewed every Thursday" : prog.turnaround_hours ? `Within ${prog.turnaround_hours} weekday hours` : "" },
-    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "To the company, or a digital gift card by email" : "Straight to the bill" },
+    { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "A digital gift card from Tremendous, by email" : "Straight to the bill" },
   ];
   if (stop === 0 || app.status === "withdrawn") return null;
   return (
@@ -368,7 +374,7 @@ export function WhileYouWait() {
     { h: `${M}/kit/benefits`, t: "Benefits Check", d: "SNAP, Medicaid, phone and internet help you may already qualify for." },
     { h: `${M}/kit/food`, t: "Food tonight", d: "Pantries, meals and grocery help near your campus." },
     { h: "/holdup", t: "HOLD UP", d: "Paste your school bill and see your real balance before a hold." },
-    { h: `${M}/lighthouse`, t: "Talk to a person", d: "Ask EFF National for help privately through the Lighthouse." },
+    { h: "/screening", t: "Balance Screening", d: "Owe your school? See what it can do, free. EFF can write to your school for you." },
   ];
   return (
     <section className="em-wait">

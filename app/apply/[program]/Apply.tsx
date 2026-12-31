@@ -11,6 +11,55 @@ import Wizard, { PreCheck, Tracker, WhileYouWait } from "./Wizard";
 import EarlyAccess from "./EarlyAccess";
 import MoneyDates from "../../myreach/MoneyDates";
 
+/* "January 20" from the closing time, and the Friday after the last Thursday review ("Friday, January 22"). */
+const closesOn = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
+const answerBy = (s: string) => {
+  const d = new Date(s); const dow = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(d.toLocaleDateString("en-US", { weekday: "short", timeZone: "America/New_York" }));
+  const toThu = ((4 - dow + 7) % 7) || 7;
+  return new Date(d.getTime() + (toThu + 1) * 86400000).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "America/New_York" });
+};
+
+/* What it pays for, what it doesn't, and what to have ready (31 Dec 2026, Shayna: "please explain the break down and how to
+   prepare! explain what does not qualify as well"). The same facts as the form's own lists (MyEFF eff_programs and
+   eff_settings.grant_request_blocks) and the announcement email: change them together. */
+function Ready() {
+  return (
+    <div className="ap-ready">
+      <section><h2>What it pays for</h2>
+        <p>Pick the one that matters most.</p>
+        <ul>
+          <li><b>Up to $500:</b> required books or course materials</li>
+          <li><b>Up to $250:</b> gas to get to class</li>
+          <li><b>Up to $250:</b> a bus, train or ride pass to class</li>
+          <li><b>Up to $250:</b> groceries</li>
+          <li><b>Up to $250:</b> school supplies</li>
+          <li><b>Up to $250:</b> a laptop or school device repair</li>
+        </ul>
+      </section>
+      <section className="no"><h2>What it doesn&rsquo;t pay for</h2>
+        <ul>
+          <li>Tuition, fees, a school balance or a registration hold. Get a free <Link href="/screening">Balance Screening</Link> instead.</li>
+          <li>Rent or housing</li>
+          <li>Phone, utility or other bills</li>
+          <li>Car payments, car loans or car repairs</li>
+          <li>Medical bills or prescriptions</li>
+          <li>Childcare</li>
+          <li>A new laptop (repairs only)</li>
+        </ul>
+        <p>EFF gives one grant per student. If EFF gave you money last round (October to December 2026), you can&rsquo;t apply this time.</p>
+      </section>
+      <section className="wide"><h2>Have these ready before you start</h2>
+        <ol>
+          <li><b>Your Spring 2027 class schedule,</b> showing your name, the term and your classes.</li>
+          <li><b>Your transcript.</b> Unofficial is fine. GPA doesn&rsquo;t matter.</li>
+          <li><b>Proof of what you need, with the price showing.</b> Books: your book list or cart. A repair: the shop&rsquo;s quote. Gas: a gas receipt, or a map from home to campus. A pass: the pass and its price. Groceries: your cart or list. Supplies: the list from your class.</li>
+          <li><b>Two emails:</b> your school email, and a personal one (like Gmail) for the gift card.</li>
+        </ol>
+      </section>
+    </div>
+  );
+}
+
 /* One EFF program: what it is, then the application. Drafts save as you go
    (eff_reach_application_save); documents upload straight to the private bucket;
    Send checks every required answer and file (eff_reach_application_submit).
@@ -226,7 +275,7 @@ export default function Apply({ programKey }: { programKey: string }) {
       <div className="sc-wrap">
         <article className="sc-detail">
           <Link className="sc-back" href="/apply">← Apply to EFF</Link>
-          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
+          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when the money runs out` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
           {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
           <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
@@ -234,17 +283,17 @@ export default function Apply({ programKey }: { programKey: string }) {
           {prog.audience === "members" ? <p className="sc-note">For EFF members. Sign in with the email you joined EFF with.</p> : null}
           {prog.kind === "emergency" && prog.review_weekday != null ? (<>
             <div className="ap-promise">
-              <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>
-              {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. Never a loan.</span></div> : null}
+              {prog.open && prog.closes_at ? <div><b>Closes {closesOn(prog.closes_at)}</b><span>11:59 PM ET, or sooner if the money runs out. It goes extremely fast.</span></div> : <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>}
+              {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. A gift, never a loan.</span></div> : null}
               <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
               <div><b>No GPA required</b><span>Undergraduate and graduate students enrolled for Spring 2027</span></div>
             </div>
             <ol className="ap-steps">
-              <li><b>Confirm you&rsquo;re a student</b><span>A code to your personal email signs you in, and a code to your college .edu email confirms you&rsquo;re enrolled.</span></li>
-              <li><b>Tell us what happened</b><span>In your own words, with what you need and how much.</span></li>
-              <li><b>Upload proof</b><span>Your Spring 2027 class schedule, your transcript, and proof of what you need.</span></li>
-              <li><b>EFF reviews it Thursday</b><span>A person at EFF makes every decision about money. You&rsquo;ll hear from us by Friday 5 PM ET.</span></li>
-              <li><b>We pay it</b><span>Books and repairs are paid straight to the company. Gas, a bus or ride pass and school supplies come as a digital gift card by email.</span></li>
+              <li><b>Confirm you&rsquo;re a student</b><span>A code to your email signs you in, and a code to your school email confirms you&rsquo;re enrolled.</span></li>
+              <li><b>Tell us what you need</b><span>The item and the price. You don&rsquo;t have to write a story.</span></li>
+              <li><b>Upload your proof</b><span>Your Spring 2027 class schedule, your transcript, and proof of what you need with the price showing.</span></li>
+              <li><b>EFF reviews every Thursday</b><span>A person at EFF makes every decision about money. If you&rsquo;re picked, you&rsquo;ll get an email by Friday 5 PM ET.{prog.open && prog.closes_at ? ` Everyone hears back by ${answerBy(prog.closes_at)}.` : ""}</span></li>
+              <li><b>You get a gift card</b><span>If you&rsquo;re selected, it comes from Tremendous to your personal email. The earliest any money goes out is January 10.</span></li>
             </ol>
             {prog.first_cap ? (
               <p className="em-first" role="status">
@@ -253,7 +302,8 @@ export default function Apply({ programKey }: { programKey: string }) {
                   : <>This round takes <b>{prog.first_cap}</b> applications, then it closes.{prog.open && prog.first_left != null ? <> <b>{prog.first_left}</b> {prog.first_left === 1 ? "spot is" : "spots are"} left.</> : null} Have your proof ready before you start.</>}
               </p>
             ) : null}
-            <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF has a limited fund and reads every request carefully. Trouble with your .edu code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
+            <Ready />
+            <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF helps as many students as the money allows, and EFF will never ask you to pay to apply. Trouble with your school email code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
           </>) : prog.kind === "emergency" ? (<>
             <div className="ap-promise">
               {prog.turnaround_hours ? <div><b>{prog.turnaround_hours} hours</b><span>to a decision (weekdays). Never a loan.</span></div> : null}
@@ -271,7 +321,7 @@ export default function Apply({ programKey }: { programKey: string }) {
           {prog.description ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
           {prog.kind === "emergency" && !/988/.test(prog.description || "") ? <p className="sc-small ap-safety">In danger, or thinking about hurting yourself? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>. You don&rsquo;t have to wait for us.</p> : null}
 
-          {prog.key === "emergency-grant" && (app ? ["draft", "submitted", "reviewing", "more_info"].includes(app.status) && (open || app.status !== "draft") : invite === "mine" || invite === "ok") ? <MoneyDates where="apply" /> : null}
+          {prog.key === "emergency-grant" && (app ? ["draft", "submitted", "reviewing", "more_info"].includes(app.status) && (open || app.status !== "draft") : prog.open || invite === "mine" || invite === "ok") ? <MoneyDates where="apply" /> : null}
           {app && w ? (
             <section className="sc-box" style={{ borderColor: app.status === "awarded" ? "#1f8a5b" : undefined }}>
               <h2>{w.label} · {app.number}</h2>

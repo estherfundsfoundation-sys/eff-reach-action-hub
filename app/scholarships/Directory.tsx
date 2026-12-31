@@ -96,7 +96,7 @@ export function DirectoryView({ p, data, stats, want, listKey, pageBase }: Loade
             <div className="sc-empty"><h2>The list is filling up.</h2><p>REACH is reading today&rsquo;s scholarships right now. Check back in a few minutes, or take the <a href="/scholarshipwalk">Scholarship Walk</a> while you wait.</p></div>
           ) : (
             <div className="sc-empty"><h2>Nothing matches that yet.</h2><p>Take a filter off above, try fewer words, or <Link href="/scholarships">see everything</Link>. New scholarships come in every morning.</p>
-              <p>Need money now? <a href="/apply/emergency-grant">The EFF Emergency Grant</a> pays a bill straight to the company, and <a href="/my-college">your college&rsquo;s own help</a> is listed too.</p></div>
+              <p>Need money now? <a href="/apply/emergency-grant">The EFF Emergency Grant</a> helps with books, groceries, gas or a ride to class, and <a href="/my-college">your college&rsquo;s own help</a> is listed too.</p></div>
           )}
         </div>
       </div>

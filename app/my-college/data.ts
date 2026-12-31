@@ -24,7 +24,7 @@ export const host = (u: string) => { try { return new URL(u).hostname.replace(/^
 
 /* What a student sees on every college page, even before anything is verified. */
 export const EFF_ROUTES = [
-  { title: "EFF Emergency Grant", text: "Up to $250 toward a bill that could make you leave school, paid straight to the company or school.", href: "/apply/emergency-grant" },
+  { title: "EFF Emergency Grant", text: "Help with required books, groceries, gas or a ride to class, school supplies or a laptop repair. See if it's open.", href: "/apply/emergency-grant" },
   { title: "Get Help near you", text: "Food, housing, money and health help near your campus, and what to say when you call.", href: "/get-help" },
   { title: "Call or text 211", text: "A free, local line for food, rent, utilities and more, any day.", href: "https://www.211.org/" },
   { title: "Talk to a person at EFF", text: "Tell EFF what's going on, privately. Someone reads it.", href: "https://my.estherfundsfoundation.org/lighthouse" },

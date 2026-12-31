@@ -56,6 +56,8 @@ export type Blocked = { key: string; label: string; kind?: string; note: string;
 export type Question = { key: string; label: string; kind: string; required?: boolean; options?: string[]; help?: string; max?: number; must?: string; must_note?: string; show_if?: { key: string; in: string[] }; blocked?: Blocked[]; blocked_heading?: string | null;
   /* A failed must answer can carry one place to go instead (21 Dec 2026: the balance and rent questions). */
   must_link?: { label: string; href: string } | null;
+  /* A personal email (the gift card goes there): never a school address, and common misspellings are caught. */
+  personal?: boolean;
   /* What counts as proof for each kind of help, keyed by the start of the category's label (the proof question). */
   proof_by?: Record<string, string> }
 /* The automatic-no item a student picked, if any. */
@@ -63,6 +65,16 @@ export const blockedPick = (q: Question, v: unknown): Blocked | null => (q.block
 export const shortLabel = (s: string) => s.replace(/\s*\(up to [^)]*\)\s*$/, "");
 /* The round is full: every one of its first N spots is taken. */
 export const roundFull = (p: Pick<Program, "first_cap" | "first_left"> | null | undefined) => Boolean(p?.first_cap) && p?.first_left === 0;
+/* The email a gift card goes to: a real address, a personal one (school mail systems often block gift cards, and it
+   stops working after graduation), without the usual typos. MyEFF's eff_app_submit_checks makes the same check. */
+export function personalEmailProblem(v: unknown): string {
+  const s = String(v ?? "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(s)) return "Check your personal email. It should look like name@gmail.com.";
+  const d = s.split("@")[1];
+  if (/\.edu$/.test(d)) return "Use a personal email here, like Gmail or Yahoo, not your school email. Schools often block gift cards.";
+  if (/^(gmial|gmal|gmai|gamil|gnail|gmaill|gmali|gmil)\.com$|^gmail\.(co|con|cm|comm|cpm|vom|om|net|org)$|^(yaho|yahooo|yhoo|yahho)\.com$|^yahoo\.(co|con|cm)$|^(hotmial|hotmal|hotmai)\.com$|^hotmail\.(co|con)$|^(outlok|outloook)\.com$|^outlook\.(co|con)$|^(iclod|icoud|icloude)\.com$|^icloud\.(co|con|cm)$/.test(d)) return `Check the spelling of your personal email: "${d}" looks like a typo.`;
+  return "";
+}
 /* The proof a student needs for the help she picked, from the proof question's proof_by map. */
 export const proofFor = (q: Question | undefined, category: unknown) => {
   const c = String(category ?? "");
@@ -113,8 +125,10 @@ export function decideBy(due: string | null | undefined): string | null {
   if (!due) return null;
   const t = new Date(due);
   const left = t.getTime() - Date.now();
-  const at = t.toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+  const far = left > 6 * 86400000;
+  const at = t.toLocaleString("en-US", { weekday: "long", ...(far ? { month: "long", day: "numeric" } : {}), hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
   if (left <= 0) return `EFF promised a decision by ${at} ET. It's taking longer than we said, and we're sorry. It's still being worked on.`;
+  if (far) return `You'll hear from EFF by ${at} ET. If you're picked, you'll hear sooner.`;
   const h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
   return `EFF decides by ${at} ET (${h ? `${h}h ` : ""}${m}m from now).`;
 }

@@ -32,7 +32,7 @@ const TOPICS: Topic[] = [
   { id: "emergency", icon: "🚨", t: "Emergency help: bills, rent, a car", why: "Your own college is where emergency money usually is. Start there.", tools: [
     { href: "/emergency", t: "REACH Emergency", s: "Five private questions, then a step-by-step plan with what to say." },
     { href: "/emergency-aid", t: "Does my college have emergency money?", s: "Your college's emergency fund and the words to ask." },
-    { href: "/notify", t: "EFF Emergency Grant alert", s: "EFF's financial assistance reopens in January 2027. Get an email the day it opens." },
+    { href: "/apply/emergency-grant", t: "EFF Emergency Grant", s: "Books, groceries, gas or a ride to class. See if it's open, or get an email the day it is." },
   ] },
   { id: "mind", icon: "💜", t: "Stress, anxiety and mental health", why: "The number one thing REACH Night students said they're carrying. You don't have to carry it alone.", tools: [
     { href: `${MYEFF}/lighthouse`, t: "The Lighthouse", s: "Ask EFF privately. A real person answers." },
