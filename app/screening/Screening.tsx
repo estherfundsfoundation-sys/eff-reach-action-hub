@@ -38,8 +38,12 @@ type Case = { id: string; case_no: string; status: string; urgent: boolean; rout
   consent: { name: string; signed_at: string; revoked_at: string | null; version: string } | null; consent_active: boolean; school_release: "on_file" | "will" | "cant" | null ; school_contact?: { ok: boolean; office: string | null; name: string | null; email: string | null; at: string } | null;
   plan_letters?: Letter[]; letter_sends?: { key: string; to: string; at: string }[];
   unitid?: number | null; school_emails?: { at: string; to: string | null }[];
+  /* where EFF's email to the school is, what it asked, and what EFF found on the school's own website (31 Dec 2026) */
+  outreach_state?: "working" | "person" | "sent" | "sign" | "no" | null; outreach_asks?: { key: string; office: string; text: string }[] | null; school_found?: Found | null;
   checkins?: { kind: string; due_at: string; sent_at: string | null; answer: string | null; note: string | null; answered_at: string | null }[] };
 type Letter = { key: string; title: string; office: string; subject: string; body: string };
+type Found = { name: string; looked_at: string; closed_until?: string | null; offices: { kind: string; name: string; email: string; phone: string | null; source_url: string }[];
+  facts: { topic: string; name: string | null; fact: string; quote: string; source_url: string; apply_url: string | null }[] };
 type Terms = { version: string; records: string[]; purpose: string; recipients: string; expires: string };
 type Me = { email: string; account: { first_name: string | null; last_name: string | null; phone: string | null; school: string | null; institution_id: string | null }; cases: Case[] };
 type School = { unitid: number; name: string; city: string | null; state: string | null };
@@ -503,6 +507,7 @@ function Answer({ c0, token, me, open, only, toggle, reload, addMore }: { c0: Ca
               : <p className="bs-lead">Your answers don&rsquo;t point to one clear next step. That happens, and it&rsquo;s okay. Use &ldquo;Write to EFF about this case&rdquo; below and tell us what your school has said so far.</p>}
           </section>
 
+          {c.school_found ? <SchoolFound f={c.school_found} /> : null}
           {!closed && token ? <ReachOut c={c} token={token} me={me} onC={setC} /> : null}
 
           <div className="bs-more">
@@ -677,12 +682,40 @@ function ContactFields({ list, office, setOffice, name, setName, email, setEmail
   );
 }
 
-/* "Want EFF to reach out on your behalf?" The last part of her answer (29 Dec 2026, Shayna: "ask them in the very end
+/* What EFF found on her school's own website: read by EFF's lookup, and kept only when the words are on the school's page.
+   Shown in the school's own words, with the page, so she can use it today without waiting for anyone. */
+const FOUND_LABEL: Record<string, string> = { emergency: "Emergency money", completion: "Help with a leftover balance", hold_limit: "What you can owe and still register", plan: "Payment plan", dates: "Dates",
+  reinstate: "Getting your classes back", returning: "Help with an old balance", pj: "Special circumstances review", coa: "Cost of attendance adjustment", sap: "SAP appeal", plus: "After a Parent PLUS denial", loans: "Accepting your loans",
+  late_fee: "Late fees", charge_appeal: "Taking charges off", residency: "In-state tuition", no_fafsa: "Help without a FAFSA", transcript: "Your transcript" };
+const FOUND_ORDER = Object.keys(FOUND_LABEL);
+function SchoolFound({ f }: { f: Found }) {
+  const facts = [...(f.facts || [])].filter((x) => FOUND_LABEL[x.topic]).sort((x, y) => FOUND_ORDER.indexOf(x.topic) - FOUND_ORDER.indexOf(y.topic)).slice(0, 7);
+  const offices = (f.offices || []).slice(0, 3);
+  if (!facts.length && !offices.length) return null;
+  return (
+    <section className="bs-sec bs-found">
+      <h3>What we found at your school</h3>
+      <p className="sc-small">From {f.name}&rsquo;s own website, read {longDay(f.looked_at)}. These are your school&rsquo;s words. Open the page before you count on it.</p>
+      {facts.length ? <ul>{facts.map((x, k) => (
+        <li key={k}>
+          <small>{FOUND_LABEL[x.topic]}</small>
+          {x.name ? <b>{x.name}</b> : null}
+          <q>{x.quote}</q>
+          <a href={x.apply_url || x.source_url} target="_blank" rel="noreferrer">Open the page</a>
+        </li>))}</ul> : null}
+      {offices.length ? <div className="bs-found-of">{offices.map((o) => <p key={o.email}><b>{o.name}</b><br /><a href={`mailto:${o.email}`}>{o.email}</a>{o.phone ? <> · <a href={`tel:${o.phone.replace(/[^0-9+]/g, "")}`}>{o.phone}</a></> : null}</p>)}</div> : null}
+    </section>
+  );
+}
+
+/* "Want EFF to contact your school for you?" The last part of her answer (29 Dec 2026, Shayna: "ask them in the very end
    want eff to reach out on your behalf"; "let them know that EFF has contacted their school and we're still awaiting
    to hear back"). Yes or no, the office, and the permission signed right here: one button saves both
    (eff_bal_consent_sign, then eff_bal_school_contact). Under a saved yes it says whether EFF has contacted her school
    yet (school_emails) and that we are waiting to hear back. She can change her answer, withdraw the permission
    (eff_bal_consent_revoke) and tell us about her school's own release form (eff_bal_school_release).
+   Since 31 Dec 2026 the FERPA permission is part of the question (Shayna: "ask for ferpa in the question"), and the page
+   says where EFF is: looking up the school, a person reading it first, or sent (outreach_state).
    Under FERPA (34 CFR 99.30) a college can tell EFF about her records only with her signed, dated consent naming the
    records, the purpose and who receives them. EFF writes only after a yes and a signed permission, she is copied on
    every email, and the email never offers money. */
@@ -724,24 +757,35 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
     setBusy(false);
   };
   /* What EFF has done so far, for a student who said yes. */
+  const asks = c.outreach_asks || [];
   const status = emails.length ? (
     <div className="bs-wait" role="status">
       {emails.length === 1
-        ? <p>EFF contacted your school on {longDay(emails[0].at)}{emails[0].to ? ` (${emails[0].to})` : ""}. Waiting to hear back. When they answer, reply to all so we see it too.</p>
-        : <>{emails.map((m, k) => <p key={k}>EFF contacted your school on {longDay(m.at)}{m.to ? ` (${m.to})` : ""}.</p>)}<p>Waiting to hear back. When they answer, reply to all so we see it too.</p></>}
+        ? <p><b>EFF contacted your school on {longDay(emails[0].at)}</b>{emails[0].to ? ` (${emails[0].to})` : ""}. You were copied.</p>
+        : emails.map((m, k) => <p key={k}><b>EFF contacted your school on {longDay(m.at)}</b>{m.to ? ` (${m.to})` : ""}.</p>)}
+      <p>We&rsquo;re waiting to hear back{c.school_found?.closed_until ? `. Their website says they reopen ${longDay(c.school_found.closed_until + "T12:00:00")}` : ""}. When they answer, reply to all so we see it too.</p>
+      {asks.length ? <details><summary>What we asked</summary><ol>{asks.map((q) => <li key={q.key}>{q.text}</li>)}</ol></details> : null}
     </div>
   ) : null;
+  /* Yes and signed, and the email hasn't gone yet: three steps, with the one that is happening now. */
+  const waiting = (
+    <ol className="bs-track" role="status">
+      <li className="done"><b>You gave your FERPA permission</b></li>
+      <li className="now"><b>{c.outreach_state === "person" ? "A person at EFF is reading it before it goes" : `We're looking up ${school || "your school"} and writing the email`}</b><span>You&rsquo;ll get a copy when it goes, and this page will say so. You don&rsquo;t have to do anything.</span></li>
+      <li><b>Your school answers</b><span>Work your steps above while you wait.</span></li>
+    </ol>
+  );
   return (
     <section className="bs-sec bs-reach" id={`reach-${c.case_no}`}>
-      <h3>Want EFF to reach out on your behalf?</h3>
-      <p>If you say yes, EFF writes to your school and asks for what&rsquo;s on your steps above, the lines that start &ldquo;What EFF asks your school.&rdquo; You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>
+      <h3>Want EFF to contact your school for you?</h3>
+      <p>We look up your school, find the right offices, and ask for what&rsquo;s on your steps above. You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>
       {!edit && sc ? (
         <>
           {sc.ok && signed ? (
             <div className="bs-saved">
-              <p><b>✓ Saved. You said yes. You&rsquo;ll be copied on every email EFF sends your school.</b></p>
-              <p>{[officeIn(OFFICES_REACH, sc.office), sc.name, sc.email].filter(Boolean).join(" · ")}</p>
-              {status || <p className="bs-wait" role="status">EFF hasn&rsquo;t emailed your school yet. You&rsquo;ll be copied when we do.</p>}
+              <p><b>✓ You said yes, and your FERPA permission is signed.</b></p>
+              {sc.name || sc.email ? <p>{[officeIn(OFFICES_REACH, sc.office), sc.name, sc.email].filter(Boolean).join(" · ")}</p> : null}
+              {status || waiting}
               <p className="sc-small">{signedLine(c)}</p>
               <div className="sc-acts">
                 <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => { setYes(true); setEdit(true); setMsg(null); }}>Change my answer</button>
@@ -750,10 +794,10 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
             </div>
           ) : sc.ok ? (
             <div className="bs-saved">
-              <p><b>{c.consent?.revoked_at ? `You withdrew your permission on ${longDay(c.consent.revoked_at)}. EFF won't contact your school unless you sign again.` : "You said yes, but EFF needs your signed permission before it can write to your school."}</b></p>
+              <p><b>{c.consent?.revoked_at ? `You withdrew your permission on ${longDay(c.consent.revoked_at)}. EFF won't contact your school unless you sign again.` : "You said yes. EFF needs your signed FERPA permission before we can write to your school."}</b></p>
               {status}
               <div className="sc-acts">
-                <button type="button" className="sc-btn sm" disabled={busy} onClick={() => { setYes(true); setEdit(true); setMsg(null); }}>Read and sign the permission</button>
+                <button type="button" className="sc-btn sm" disabled={busy} onClick={() => { setYes(true); setEdit(true); setMsg(null); }}>Sign my FERPA permission</button>
                 <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => save(false)}>No, I&rsquo;ll do it myself</button>
               </div>
             </div>
@@ -781,20 +825,17 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
       ) : (
         <>
           {status}
-          <div className="bs-yn" role="radiogroup" aria-label="Want EFF to reach out on your behalf?">
-            <button type="button" role="radio" aria-checked={yes === true} className={yes === true ? "on" : ""} onClick={() => setYes(true)}>Yes, email my school and copy me</button>
+          {signed ? null : <p className="bs-ferpa"><b>We need your FERPA permission first.</b> FERPA is the federal law that keeps your school from talking about your account with anyone you haven&rsquo;t named. If you say yes, you sign it right here.</p>}
+          <div className="bs-yn" role="radiogroup" aria-label="Want EFF to contact your school for you? We need your FERPA permission first.">
+            <button type="button" role="radio" aria-checked={yes === true} className={yes === true ? "on" : ""} onClick={() => setYes(true)}>{signed ? "Yes, contact my school" : "Yes, contact my school. I\u2019ll sign my FERPA permission."}</button>
             <button type="button" role="radio" aria-checked={yes === false} className={yes === false ? "on" : ""} onClick={() => setYes(false)}>No, I&rsquo;ll do it myself</button>
           </div>
           {yes === true ? (
             <>
-              <ContactFields list={OFFICES_REACH} office={office} setOffice={setOffice} name={name} setName={setName} email={email} setEmail={setEmail} found={found} />
-              {own ? <p className="bs-err">That&rsquo;s your own address. Give the office&rsquo;s address, or leave it empty.</p>
-                : bad ? <p className="bs-err">That email address doesn&rsquo;t look right.</p> : null}
               <div className="bs-perm">
-                <h4>Your permission</h4>
+                <h4>Your FERPA permission</h4>
                 {signed ? <p className="bs-ok">✓ {signedLine(c)}</p> : (
                   <>
-                    <p>Federal privacy law (FERPA) means your school can&rsquo;t share anything about your account with EFF unless you say so in writing.</p>
                     {terms ? (
                       <>
                         <TermsText terms={terms} school={school} />
@@ -804,11 +845,17 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
                   </>
                 )}
               </div>
+              <details className="bs-someone" open={Boolean(name || email)}>
+                <summary>Already talking to someone there? Add them (optional)</summary>
+                <ContactFields list={OFFICES_REACH} office={office} setOffice={setOffice} name={name} setName={setName} email={email} setEmail={setEmail} found={found} />
+                {own ? <p className="bs-err">That&rsquo;s your own address. Give the office&rsquo;s address, or leave it empty.</p>
+                  : bad ? <p className="bs-err">That email address doesn&rsquo;t look right.</p> : null}
+              </details>
               <div className="sc-acts">
-                <button type="button" className="sc-btn" disabled={busy || own || bad || !signOk} onClick={() => save(true)}>{busy ? "Saving…" : "Save my answer"}</button>
+                <button type="button" className="sc-btn" disabled={busy || own || bad || !signOk} onClick={() => save(true)}>{busy ? "Saving…" : signed ? "Yes, contact my school" : "Sign and contact my school"}</button>
                 {sc ? <button type="button" className="sc-btn ghost" disabled={busy} onClick={() => { setEdit(false); setMsg(null); }}>Cancel</button> : null}
               </div>
-              {!signOk && !busy ? <p className="sc-small">Type your full name and tick the box to sign. Then you can save.</p> : null}
+              {!signOk && !busy ? <p className="sc-small">Type your full name and tick the box to sign.</p> : null}
             </>
           ) : yes === false ? (
             <div className="sc-acts">
