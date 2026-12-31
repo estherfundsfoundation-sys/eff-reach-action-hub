@@ -55,7 +55,7 @@ export function AiKit({ appId, applyEssay }: { appId: string; applyEssay: (q: Q 
   return (
     <section className="aw-ai" aria-live="polite">
       <div className="aw-ai-head">
-        <span className="aw-ai-tag">REACH AI</span>
+        <span className="aw-ai-tag">REACH</span>
         <h2>Build my kit</h2>
         <p>REACH opens their page, finds every question, builds your essays from <b>your own words</b> in your essay bank, and breaks down everything you need. Where something is missing it writes <b>[ADD: …]</b> for you to fill in. It never makes anything up. You read every line and submit it yourself.</p>
         {!kit && !busy ? <button type="button" className="sc-btn" onClick={() => go(false)}>Build my kit</button> : null}

@@ -50,7 +50,7 @@ export function Research({ mine, add, addWeb, openKit }: { mine: Map<string, str
   return (
     <section className="aw-ai" aria-live="polite">
       <div className="aw-ai-head">
-        <span className="aw-ai-tag">REACH AI</span>
+        <span className="aw-ai-tag">REACH</span>
         <h2>Research scholarships for me</h2>
         <p>REACH reads your profile, goes through every open scholarship in EFF&rsquo;s directory, picks the ones that really fit you, and checks each one on its own page. It also searches JLV College Counseling, The Scholarship Collective and providers&rsquo; own sites. It takes a minute or two. You still apply on their page yourself.</p>
         {!res && !busy ? <button type="button" className="sc-btn" onClick={() => go(false)}>Research for me</button> : null}
