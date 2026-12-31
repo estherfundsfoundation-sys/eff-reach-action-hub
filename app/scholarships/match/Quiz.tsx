@@ -297,7 +297,7 @@ function Results({ d, fafsa, more, hasState }: { d: DeepRes; fafsa?: string; mor
             <a className="sc-door" href="/my-college" onClick={() => count("fallback_college")}><b>Your college&rsquo;s own help</b><span>Emergency funds, food, aid appeals: what your campus offers, in one place.</span></a>
             <a className="sc-door" href="/owed"><b>What you may be owed</b><span>Aid students miss: appeals, loans after a Parent PLUS denial, state grants.</span></a>
             <a className="sc-door" href="https://my.estherfundsfoundation.org/kit/predictor" onClick={() => count("fallback_predictor")}><b>See what&rsquo;s coming</b><span>The Emergency Predictor looks at your money and dates and warns you before a hold hits.</span></a>
-            <a className="sc-door" href="/notify" onClick={() => count("fallback_grant")}><b>EFF Emergency Grant</b><span>Closed until January. Get an email the day it opens.</span></a>
+            <a className="sc-door" href="/apply/emergency-grant" onClick={() => count("fallback_grant")}><b>EFF Emergency Grant</b><span>Books, groceries, gas or a ride to class. See if it&rsquo;s open.</span></a>
           </div>
         </section>
       )}

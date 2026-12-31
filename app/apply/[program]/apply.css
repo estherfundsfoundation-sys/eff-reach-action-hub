@@ -117,8 +117,29 @@
   .sc .ap-no b { color: #ffc2cf; }
   .sc .em-no-h { color: #ffc2cf; }
 }
+/* The first-N round (21 Dec 2026): how many spots are left, in one calm line. */
+.sc .em-first { margin: 10px 0 14px; padding: 12px 14px; border-radius: 14px; background: #F4EEFF; border: 1px solid #DCCBFA; color: #2A0A55; font-size: 15px; line-height: 1.45; }
+.sc .em-first b { color: #42127F; }
+.sc .em-pre .em-q + .em-q { margin-top: 14px; }
+@media (prefers-color-scheme: dark) { .sc .em-first { background: #24123d; border-color: #4b2d80; color: #efe7ff; } .sc .em-first b { color: #d9c6ff; } }
+.sc .ap-must, .sc .sc-note { overflow-wrap: anywhere; }
 
 /* Early access: "already received an EFF Emergency Grant for Spring 2027?" asked first (22 Dec 2026) */
 .sc .ea-q { display: grid; gap: 8px; padding: 14px 16px; border-radius: 16px; background: var(--pl, #f1eafb); }
 .sc .ea-q-l { margin: 0; font-weight: 700; font-size: 16px; line-height: 1.4; color: var(--ink, #17102b); }
 @media (prefers-color-scheme: dark) { .sc .ea-q { background: rgba(183, 153, 227, .14); } .sc .ea-q-l { color: inherit; } }
+
+/* What it pays for / doesn't / have ready (31 Dec 2026) */
+.ap-ready { display: grid; gap: 14px; margin: 22px 0 18px; }
+.ap-ready section { background: var(--s); border: 1px solid var(--b); border-radius: 18px; padding: 18px 20px; min-width: 0; }
+.ap-ready h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.2; }
+.ap-ready p { margin: 0 0 6px; line-height: 1.55; }
+.ap-ready ul, .ap-ready ol { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 9px; line-height: 1.5; counter-reset: rdy; }
+.ap-ready li { position: relative; padding-left: 28px; }
+.ap-ready li::before { content: "✓"; position: absolute; left: 0; top: 0; font-weight: 800; color: #1f7a4d; }
+.ap-ready .no li::before { content: "✕"; color: #b3123a; }
+.ap-ready ol li::before { counter-increment: rdy; content: counter(rdy) "."; color: inherit; }
+@media (prefers-color-scheme: dark) { .ap-ready li::before { color: #7fdcab; } .ap-ready .no li::before { color: #ff9db1; } }
+.ap-ready .no ul + p { margin-top: 12px; font-weight: 600; }
+.sc-note.em-mail { overflow-wrap: anywhere; }
+@media (min-width: 760px) { .ap-ready { grid-template-columns: 1fr 1fr; } .ap-ready .wide { grid-column: 1 / -1; } }

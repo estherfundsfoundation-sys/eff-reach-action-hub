@@ -21,6 +21,8 @@ export default function MoneyDates({ where }: { where: "early" | "apply" | "proo
   useEffect(() => { setToday(new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" })); }, []);
   if (today > TO) return null;
   const before = today < FROM;
+  /* The open round pays on its own dates after January 10, so the apply box only matters before then (31 Dec 2026). */
+  if (where === "apply" && !before) return null;
   return (
     <aside className="md-box" aria-label="When EFF can give out money">
       <span className="md-cal" aria-hidden="true"><small>{mon(FROM)}</small>{num(FROM)}<i>to {num(TO)}</i></span>
@@ -28,6 +30,8 @@ export default function MoneyDates({ where }: { where: "early" | "apply" | "proo
         <b className="md-h">{before ? `EFF can't give out any money before ${day(FROM)}.` : `EFF is giving out early access money between ${day(FROM)} and ${day(TO)}.`}</b>
         {where === "screening" ? (
           <p>A Balance Screening is mentoring, not a request for money. If you also asked for early access to the EFF Emergency Grant, any money approved there would go out between {day(FROM)} and {day(TO)}.</p>
+        ) : before && where === "apply" ? (
+          <p>If you&rsquo;re selected, your gift card comes after that.</p>
         ) : before ? (
           <p>If your request is approved, the money would go out between {day(FROM)} and {day(TO)}.</p>
         ) : null}

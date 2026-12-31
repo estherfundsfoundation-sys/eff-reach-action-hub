@@ -188,7 +188,7 @@ export default function AidFinder({ stats }: { stats: AidStats | null }) {
               <section className="ea-eff">
                 <h3>If your college can&rsquo;t help, EFF can still try</h3>
                 <div className="sc-doors">
-                  <Link className="sc-door" href="/apply/emergency-grant"><b>EFF Emergency Grant</b><span>Up to $250 toward the bill, paid straight to the company or school. EFF decides within one weekday.</span></Link>
+                  <Link className="sc-door" href="/apply/emergency-grant"><b>EFF Emergency Grant</b><span>Required books, groceries, gas or a ride to class, school supplies or a laptop repair. See if it&rsquo;s open.</span></Link>
                   <Link className="sc-door" href="/holdup"><b>HOLD UP</b><span>Find what you really owe before a hold drops your classes.</span></Link>
                   <Link className="sc-door" href="/get-help"><b>Help near you</b><span>Food, housing and bills near your campus.</span></Link>
                   <Link className="sc-door" href={`/my-college/${c.unitid}`}><b>Everything at {c.name}</b><span>Counseling, tutoring, career help and more.</span></Link>

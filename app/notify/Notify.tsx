@@ -32,6 +32,9 @@ export default function Notify() {
   const [me, setMe] = useState<Got | null>(null);
   const [done, setDone] = useState(false);
   const [stopped, setStopped] = useState<"" | "ok" | "bad">("");
+  /* While the grant is open this page sends students straight to it (31 Dec 2026). */
+  const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => { call<{ open?: boolean } | null>("eff_reach_program", { p_key: "emergency-grant" }).then((p) => setIsOpen(Boolean(p?.open))).catch(() => {}); }, []);
 
   const load = useCallback(async () => {
     const p = readPass(); if (!p) { setMe(null); return; }
@@ -98,20 +101,24 @@ export default function Notify() {
         </div>
         <div className="sc-wrap nt-copy">
           <span className="nt-kick">REACH alerts · free · no password</span>
-          {done ? (
+          {isOpen ? (
+            <>
+              <h1 id="nt-title" className="nt-h">It&rsquo;s <em>open now.</em></h1>
+              <p className="nt-sub">The <b>EFF Emergency Grant</b> is open for Spring 2027. It closes January 20 or when the money runs out, and it goes extremely fast. Don&rsquo;t wait for our email.</p>
+              <Link className="sc-btn coral nt-jump" href="/apply/emergency-grant">Apply now</Link>
+            </>
+          ) : done ? (
             <>
               <h1 id="nt-title" className="nt-h">You&rsquo;re on <em>the list.</em></h1>
               <p className="nt-sub">
                 We&rsquo;ll email <b>{me?.email || email}</b> the day the EFF Emergency Grant opens again. One email, with the link to apply. Funding goes very quickly, so when you get it, apply right away.
               </p>
-              <p className="nt-sub nt-early">Bill due before it opens? <Link href="/apply/emergency-grant#early">Ask for early access</Link>. It&rsquo;s by invitation only.</p>
             </>
           ) : (
             <>
               <h1 id="nt-title" className="nt-h">Be first <em>to know.</em></h1>
               <p className="nt-sub">The <b>EFF Emergency Grant</b> is closed for now. Make a free REACH account and we&rsquo;ll email you the day it opens again. Funding goes very quickly, so when you get our email, apply right away.</p>
               <a className="sc-btn coral nt-jump" href="#nt-form">Notify me</a>
-              <p className="nt-sub nt-early">Bill due before it opens? <Link href="/apply/emergency-grant#early">Ask for early access</Link>. It&rsquo;s by invitation only.</p>
             </>
           )}
         </div>

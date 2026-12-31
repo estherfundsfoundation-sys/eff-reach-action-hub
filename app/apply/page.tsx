@@ -36,7 +36,7 @@ export default async function Page() {
           <span className="sc-kick"><span className="dot" aria-hidden="true" />From Esther Funds Foundation</span>
           <h1>Apply to <em>EFF.</em></h1>
           <p>The EFF Emergency Grant and EFF&rsquo;s own support. Make a free My REACH account with just your email, apply in one place, upload what&rsquo;s asked, and watch your application move. Never pay to apply.</p>
-          <div className="sc-acts"><Link className="sc-btn coral" href="/notify">Notify me when it opens</Link><Link className="sc-btn ghost" href="/account">Sign in</Link><Link className="sc-btn ghost" href="/scholarships/recipients">Meet past recipients</Link></div>
+          <div className="sc-acts">{open.some((p) => p.key === "emergency-grant") ? <Link className="sc-btn coral" href="/apply/emergency-grant">Apply for the Emergency Grant</Link> : <Link className="sc-btn coral" href="/notify">Notify me when it opens</Link>}<Link className="sc-btn ghost" href="/account">Sign in</Link><Link className="sc-btn ghost" href="/scholarships/recipients">Meet past recipients</Link></div>
         </div>
       </section>
       <div className="sc-wrap sc-section">
