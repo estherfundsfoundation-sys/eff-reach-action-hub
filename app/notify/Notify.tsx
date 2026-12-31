@@ -33,7 +33,7 @@ export default function Notify() {
   const [done, setDone] = useState(false);
   const [stopped, setStopped] = useState<"" | "ok" | "bad">("");
   /* While the grant is open this page sends students straight to it (31 Dec 2026). */
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState<boolean | null>(null);   // null until we know: never say "closed" on a guess
   useEffect(() => { call<{ open?: boolean } | null>("eff_reach_program", { p_key: "emergency-grant" }).then((p) => setIsOpen(Boolean(p?.open))).catch(() => {}); }, []);
 
   const load = useCallback(async () => {
@@ -106,6 +106,12 @@ export default function Notify() {
               <h1 id="nt-title" className="nt-h">It&rsquo;s <em>open now.</em></h1>
               <p className="nt-sub">The <b>EFF Emergency Grant</b> is open for Spring 2027. It closes January 20 or when funds are exhausted for verified, qualifying students. Don&rsquo;t wait for our email.</p>
               <Link className="sc-btn coral nt-jump" href="/apply/emergency-grant">Apply now</Link>
+            </>
+          ) : isOpen === null ? (
+            <>
+              <h1 id="nt-title" className="nt-h">The EFF <em>Emergency Grant.</em></h1>
+              <p className="nt-sub">Checking whether it&rsquo;s open. You can always see it on the application page.</p>
+              <Link className="sc-btn coral nt-jump" href="/apply/emergency-grant">Go to the application</Link>
             </>
           ) : done ? (
             <>

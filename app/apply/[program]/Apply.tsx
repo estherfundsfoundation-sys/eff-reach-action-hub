@@ -311,11 +311,20 @@ export default function Apply({ programKey }: { programKey: string }) {
   const w0 = app ? STATUS_WORDS[app.status] : null;
   const w = w0 && prog.kind === "emergency" && app?.status === "awarded" ? { ...w0, label: "Approved", line: "EFF approved your request. You'll get an email the moment it's paid." } : w0;
   /* Where her request stands. Once it's sent, this comes first on the page. */
+  /* EFF said no before and the grant is open again (31 Dec 2026): the way back in comes first, not under the how-to. */
+  const againBox = canReapply ? (
+    <section className="ap-again" aria-labelledby="ap-again-t">
+      <h2 id="ap-again-t">Start a new request</h2>
+      <p>Your last request wasn&rsquo;t selected, and that doesn&rsquo;t count against you. The grant is open, so you can send a new one now.</p>
+      <button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>{state === "saving" ? "Opening…" : "Start a new request"}</button>
+      {err ? <p className="sc-small" role="alert" style={{ color: "#b3123a", fontWeight: 700, margin: "10px 0 0" }}>{err}</p> : null}
+    </section>
+  ) : null;
   const statusBox = app && w ? (
             <section className="sc-box" style={{ borderColor: app.status === "awarded" ? "#1f8a5b" : undefined }}>
-              <h2>{w.label} · {app.number}</h2>
+              <h2>{canReapply ? "Your last request" : w.label} · {app.number}</h2>
               {answered && ["submitted", "reviewing"].includes(app.status) ? <p className="an-sent" role="status"><b>Sent. EFF has your answer.</b> You don&rsquo;t need to email us.</p> : null}
-              <p style={{ margin: 0 }}>{w.line}</p>
+              <p style={{ margin: 0 }}>{canReapply ? "Not selected in the last round." : w.line}</p>
               <GiftEmail a={app} onDone={(x) => setApp((cur) => ({ ...(cur || {}), ...x }))} />
               {emergency ? <Tracker app={app} prog={prog} clock={["submitted", "reviewing"].includes(app.status) ? decideBy(app.due_by) : null} /> : ["submitted", "reviewing"].includes(app.status) && decideBy(app.due_by) ? <p className="ap-clock">{decideBy(app.due_by)}</p> : null}
               {app.more_info ? <p className="sc-note"><b>EFF asked:</b> {app.more_info}</p> : null}
@@ -328,7 +337,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               ) : null}
               {app.decision_note ? <p className="sc-note">{app.decision_note}</p> : null}
               {emergency && reapplyAt ? (canReapply
-                ? <p style={{ margin: "12px 0 0" }}><button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>Start a new request</button></p>
+                ? null
                 : <p className="sc-small" style={{ margin: "10px 0 0", color: "#b3123a", fontWeight: 700 }}>You can&rsquo;t submit a new request until {reapplyAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}{prog.open ? "" : ", while the grant is open"}. Until then, <Link href="/emergency">REACH Emergency</Link> can help with what you&rsquo;re facing.</p>) : null}
               {app.status === "awarded" && app.award_amount ? <p style={{ margin: "8px 0 0" }}><b>${Number(app.award_amount).toLocaleString()}</b> approved.</p> : null}
               {emergency && app.status === "awarded" ? <p className="sc-small" style={{ margin: "8px 0 0" }}>EFF gives one Emergency Grant per student for Spring 2027, and this is yours.</p> : null}
@@ -344,6 +353,7 @@ export default function Apply({ programKey }: { programKey: string }) {
           <Link className="sc-back" href={sent ? "/account" : "/apply"}>{sent ? "← My REACH" : "← Apply to EFF"}</Link>
           <div hidden={sent}><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when funds are exhausted for verified, qualifying students` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
+          {sent ? null : againBox}
           {sent ? statusBox : (<>
             {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
             <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
