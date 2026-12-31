@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { call, readPass, writePass, startCode, decideBy, upload, SignedOut, STATUS_WORDS, type App, type Me, type Program } from "../myreach/pass";
 import { SiteTop, SiteFoot } from "../myreach/ui";
 import { SignIn } from "./SignIn";
+import GiftEmail, { needsGiftEmail } from "../myreach/GiftEmail";
 
 /* My REACH: sign in (email + code), then your applications, what's open, and your details. */
 const LEVELS = ["High school", "Community college", "Undergraduate", "Graduate", "Trade school"];
@@ -131,7 +132,8 @@ export default function Account() {
                       {a.payments?.map((x, i) => <p key={i} className="sc-small" style={{ margin: 0 }}>EFF paid <b>${Number(x.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> to {x.to}</p>)}
                       <UseProof a={a} onDone={(x) => setMe((m) => m ? { ...m, applications: m.applications.map((y) => y.id === x.id ? { ...y, ...x } : y) } : m)} />
                       {a.checkins?.filter((c) => c.code).map((c) => <Link key={c.day} className="sc-btn sm" style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/checkin/${c.code}`}>Answer your {c.day}-day check-in</Link>)}
-                      {["draft", "more_info"].includes(a.status) ? <Link className="sc-btn sm" style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/apply/${a.program}`}>{a.status === "draft" ? "Finish it" : "Add what's needed"}</Link> : null}
+                      {["draft", "more_info"].includes(a.status) ? <Link className={`sc-btn sm${a.status === "more_info" ? " coral" : ""}`} style={{ position: "relative", zIndex: 2, alignSelf: "flex-start" }} href={`/apply/${a.program}`}>{a.status === "draft" ? "Finish it" : "Answer EFF"}</Link> : null}
+                      {needsGiftEmail(a) ? <div style={{ position: "relative", zIndex: 2 }}><GiftEmail a={a} onDone={(x) => setMe((m) => m ? { ...m, applications: m.applications.map((y) => y.id === x.id ? { ...y, ...x } : y) } : m)} /></div> : null}
                     </article>
                   );
                 })}

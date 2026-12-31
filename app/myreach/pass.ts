@@ -37,7 +37,27 @@ export async function startCode(email: string, website = "") {
   return d as { session: string; returning: boolean };
 }
 
-export async function upload(token: string, application: string, key: string, file: File) {
+/* Some phones hand over a photo with no type, and a big one can stall on a weak signal: name the type from the file's
+   ending, and shrink a large picture before it goes (a screenshot stays readable at 2400 px). */
+const TYPE_OF: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
+async function ready(file: File): Promise<File> {
+  const ext = (file.name.split(".").pop() || "").toLowerCase();
+  const type = file.type || TYPE_OF[ext] || "";
+  const named = type && type !== file.type ? new File([file], file.name, { type }) : file;
+  if (!/^image\/(jpeg|png|webp)$/.test(type) || file.size < 2.5 * 1024 * 1024) return named;
+  try {
+    const img = await createImageBitmap(named);
+    const k = Math.min(1, 2400 / Math.max(img.width, img.height));
+    const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    const g = c.getContext("2d"); if (!g) return named;
+    g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.86));
+    return b && b.size < named.size ? new File([b], file.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" }) : named;
+  } catch { return named; }
+}
+
+export async function upload(token: string, application: string, key: string, picked: File) {
+  const file = await ready(picked);
   const r = await fetch(`${MYEFF}/api/reach/upload`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ token, application, key, name: file.name, type: file.type, size: file.size }),

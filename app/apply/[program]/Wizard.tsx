@@ -31,19 +31,19 @@ type Props = {
   sending: boolean; saveState: string; err: string;
 };
 
-function filled(q: Question, v: unknown) {
+export function filled(q: Question, v: unknown) {
   if (Array.isArray(v)) return v.length > 0;
   return String(v ?? "").trim() !== "";
 }
 
 /* The proof question names the proof for what she picked ("Can you upload your book list ... before you send this?"). */
-function labelFor(q: Question, category: unknown) {
+export function labelFor(q: Question, category: unknown) {
   const proof = q.key === "proof_ready" ? proofFor(q, category) : "";
   return proof ? `Can you upload ${proof} before you send this?` : q.label;
 }
 
 /* A must answer that rules her out: why, and one place to go instead. */
-function MustNo({ q }: { q: Question }) {
+export function MustNo({ q }: { q: Question }) {
   const href = q.must_link?.href ? q.must_link.href.replace(/^https:\/\/reach\.estherfundsfoundation\.org(?=\/)/, "") : "";
   useEffect(() => { count(`grant-pre-${q.key}`.slice(0, 40), "act"); }, [q.key]);
   return (

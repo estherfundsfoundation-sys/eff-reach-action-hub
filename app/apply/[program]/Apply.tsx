@@ -10,6 +10,8 @@ import { SignIn } from "../../account/SignIn";
 import Wizard, { PreCheck, Tracker, WhileYouWait } from "./Wizard";
 import EarlyAccess from "./EarlyAccess";
 import MoneyDates from "../../myreach/MoneyDates";
+import Answer, { addedSince } from "./Answer";
+import GiftEmail from "../../myreach/GiftEmail";
 
 /* "January 20" from the closing time, and the Friday after the last Thursday review ("Friday, January 22"). */
 const closesOn = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "America/New_York" });
@@ -159,9 +161,13 @@ export default function Apply({ programKey }: { programKey: string }) {
   }
   /* Her answer to what EFF asked when it sent the application back (Shayna, 30 Nov 2026). Shown to reviewers beside the ask. */
   const [reply, setReply] = useState("");
+  const [whole, setWhole] = useState(false);   // she asked to open her whole application instead of the answer screen
+  const [answered, setAnswered] = useState(false);
   async function send() {
     const pass = readPass(); if (!pass) return;
-    if (app?.status === "more_info" && reply.trim().length < 5) { setErr("Answer what EFF asked in the box at the top before you send it again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+    const wasAsked = app?.status === "more_info";
+    const files = app && wasAsked ? addedSince(app).length : 0;
+    if (wasAsked && !files && reply.trim().length < 2) { setErr("Answer what EFF asked in the box at the top before you send it again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
     const no = (prog?.questions || []).find((q) => shown(q, answers) && blockedPick(q, answers[q.key]));
     if (no) { setErr(blockedPick(no, answers[no.key])?.note || "EFF can't pay for this."); return; }
     /* Tuition, a school balance or rent in her written answers is an automatic no (21 Dec 2026, Shayna). The database
@@ -175,9 +181,10 @@ export default function Apply({ programKey }: { programKey: string }) {
       if (timer.current) clearTimeout(timer.current);
       const saved = await save(answers);
       if (!saved) { setState("idle"); return; }
-      if (app?.status === "more_info") await call("eff_reach_reply", { p_token: pass.token, p_id: saved.id, p_text: reply.trim() });
+      if (wasAsked) await call("eff_reach_reply", { p_token: pass.token, p_id: saved.id, p_text: reply.trim() || `Added ${files} ${files === 1 ? "file" : "files"}.` });
       const a = await call<App>("eff_reach_application_submit", { p_token: pass.token, p_id: saved.id });
       setApp((cur) => ({ ...(cur || {}), ...a })); setState("idle");
+      if (wasAsked) { setAnswered(true); setReply(""); setWhole(false); }
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) { setErr(e instanceof Error ? e.message : "That didn't send."); setState("idle"); }
   }
@@ -211,6 +218,22 @@ export default function Apply({ programKey }: { programKey: string }) {
 
   if (prog === undefined) return <main className="sc"><SiteTop on="/apply" /><p className="sc-wrap sc-small" style={{ padding: 40 }}>Loading…</p></main>;
   if (!prog) return <main className="sc"><SiteTop on="/apply" /><div className="sc-wrap sc-section"><div className="sc-empty" style={{ marginTop: 30 }}><h2>That program isn&rsquo;t here.</h2><p><Link href="/apply">See what EFF has open</Link>.</p></div></div><SiteFoot /></main>;
+
+  /* One file for the answer screen: it shows its own progress, so a failure comes back to it. */
+  async function answerFile(key: string, file: File) {
+    const pass = readPass(); if (!pass || !app) throw new Error("Sign in again to add this.");
+    const next = await upload(pass.token, app.id, key, file);
+    setApp((cur) => ({ ...(cur || {}), ...next }));
+  }
+  if (signedIn && app?.status === "more_info" && !whole) return (
+    <main className="sc">
+      <SiteTop on="/apply" />
+      <div className="sc-wrap"><article className="sc-detail">
+        <Answer prog={prog} app={app} answers={answers} field={field} reply={reply} setReply={setReply} attach={answerFile} removeDoc={removeDoc} send={send} sending={state === "sending"} err={err} onWhole={() => { setErr(""); setWhole(true); window.scrollTo({ top: 0 }); }} />
+      </article></div>
+      <SiteFoot />
+    </main>
+  );
 
   const docsBox = (
     <section className="sc-step">
@@ -267,21 +290,51 @@ export default function Apply({ programKey }: { programKey: string }) {
   /* A round takes only the first N applications sent (21 Dec 2026, Shayna). Once they're in, nobody can send, invited or not. */
   const full = roundFull(prog);
   const open = !full && (prog.open || invite === "mine");
+  /* Once it's sent, the page is about her request, not about how to apply. */
+  const sent = Boolean(app && ["submitted", "reviewing", "awarded", "more_info"].includes(app.status));
   const w0 = app ? STATUS_WORDS[app.status] : null;
   const w = w0 && prog.kind === "emergency" && app?.status === "awarded" ? { ...w0, label: "Approved", line: "EFF approved your request. You'll get an email the moment it's paid." } : w0;
+  /* Where her request stands. Once it's sent, this comes first on the page. */
+  const statusBox = app && w ? (
+            <section className="sc-box" style={{ borderColor: app.status === "awarded" ? "#1f8a5b" : undefined }}>
+              <h2>{w.label} · {app.number}</h2>
+              {answered && ["submitted", "reviewing"].includes(app.status) ? <p className="an-sent" role="status"><b>Sent. EFF has your answer.</b> You don&rsquo;t need to email us.</p> : null}
+              <p style={{ margin: 0 }}>{w.line}</p>
+              <GiftEmail a={app} onDone={(x) => setApp((cur) => ({ ...(cur || {}), ...x }))} />
+              {emergency ? <Tracker app={app} prog={prog} clock={["submitted", "reviewing"].includes(app.status) ? decideBy(app.due_by) : null} /> : ["submitted", "reviewing"].includes(app.status) && decideBy(app.due_by) ? <p className="ap-clock">{decideBy(app.due_by)}</p> : null}
+              {app.more_info ? <p className="sc-note"><b>EFF asked:</b> {app.more_info}</p> : null}
+              {app.status === "more_info" ? (
+                <label className="sc-step" style={{ display: "block", margin: "12px 0 0" }}>
+                  <b>Your answer to EFF</b>
+                  <textarea rows={4} maxLength={3000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Answer what EFF asked. If it's a document, upload it below and say so here." style={{ width: "100%", marginTop: 6 }} />
+                  <span className="sc-small">Then fix anything below and press &ldquo;Send it again&rdquo;.</span>
+                </label>
+              ) : null}
+              {app.decision_note ? <p className="sc-note">{app.decision_note}</p> : null}
+              {emergency && reapplyAt ? (canReapply
+                ? <p style={{ margin: "12px 0 0" }}><button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>Start a new request</button></p>
+                : <p className="sc-small" style={{ margin: "10px 0 0", color: "#b3123a", fontWeight: 700 }}>You can&rsquo;t submit a new request until {reapplyAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}{prog.open ? "" : ", while the grant is open"}. Until then, <Link href="/emergency">REACH Emergency</Link> can help with what you&rsquo;re facing.</p>) : null}
+              {app.status === "awarded" && app.award_amount ? <p style={{ margin: "8px 0 0" }}><b>${Number(app.award_amount).toLocaleString()}</b> approved.</p> : null}
+              {emergency && app.status === "awarded" ? <p className="sc-small" style={{ margin: "8px 0 0" }}>EFF gives one Emergency Grant per student for Spring 2027, and this is yours.</p> : null}
+              {app.payments && app.payments.length ? <ul className="ap-paid">{app.payments.map((x, i) => <li key={i}>EFF paid <b>${Number(x.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> to {x.to} on {new Date(x.on + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}</li>)}</ul> : null}
+              {app.checkins?.filter((c) => c.code).map((c) => <p key={c.day} style={{ margin: "10px 0 0" }}><Link className="sc-btn sm" href={`/checkin/${c.code}`}>Answer your {c.day}-day check-in</Link></p>)}
+            </section>
+          ) : null;
   return (
     <main className="sc">
       <SiteTop on="/apply" />
       <div className="sc-wrap">
         <article className="sc-detail">
-          <Link className="sc-back" href="/apply">← Apply to EFF</Link>
-          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when funds are exhausted for verified, qualifying students` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
+          <Link className="sc-back" href={sent ? "/account" : "/apply"}>{sent ? "← My REACH" : "← Apply to EFF"}</Link>
+          <div hidden={sent}><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when funds are exhausted for verified, qualifying students` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
-          {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
-          <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
-          {prog.who ? <p className="sc-chip" style={{ display: "inline-block" }}>{prog.who}</p> : null}
+          {sent ? statusBox : (<>
+            {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
+            <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
+            {prog.who ? <p className="sc-chip" style={{ display: "inline-block" }}>{prog.who}</p> : null}
+          </>)}
           {prog.audience === "members" ? <p className="sc-note">For EFF members. Sign in with the email you joined EFF with.</p> : null}
-          {prog.kind === "emergency" && prog.review_weekday != null ? (<>
+          {sent ? null : prog.kind === "emergency" && prog.review_weekday != null ? (<>
             <div className="ap-promise">
               {prog.open && prog.closes_at ? <div><b>Closes {closesOn(prog.closes_at)}</b><span>11:59 PM ET, or when funds are exhausted for verified, qualifying students.</span></div> : <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>}
               {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. A gift, never a loan.</span></div> : null}
@@ -318,33 +371,11 @@ export default function Apply({ programKey }: { programKey: string }) {
               <li><b>We pay it</b><span>Straight to your landlord, the shop, the utility or your school when we can.</span></li>
             </ol>
           </>) : null}
-          {prog.description ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
+          {prog.description && !sent ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
           {prog.kind === "emergency" && !/988/.test(prog.description || "") ? <p className="sc-small ap-safety">In danger, or thinking about hurting yourself? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>. You don&rsquo;t have to wait for us.</p> : null}
 
           {prog.key === "emergency-grant" && (app ? ["draft", "submitted", "reviewing", "more_info"].includes(app.status) && (open || app.status !== "draft") : prog.open || invite === "mine" || invite === "ok") ? <MoneyDates where="apply" /> : null}
-          {app && w ? (
-            <section className="sc-box" style={{ borderColor: app.status === "awarded" ? "#1f8a5b" : undefined }}>
-              <h2>{w.label} · {app.number}</h2>
-              <p style={{ margin: 0 }}>{w.line}</p>
-              {emergency ? <Tracker app={app} prog={prog} clock={["submitted", "reviewing"].includes(app.status) ? decideBy(app.due_by) : null} /> : ["submitted", "reviewing"].includes(app.status) && decideBy(app.due_by) ? <p className="ap-clock">{decideBy(app.due_by)}</p> : null}
-              {app.more_info ? <p className="sc-note"><b>EFF asked:</b> {app.more_info}</p> : null}
-              {app.status === "more_info" ? (
-                <label className="sc-step" style={{ display: "block", margin: "12px 0 0" }}>
-                  <b>Your answer to EFF</b>
-                  <textarea rows={4} maxLength={3000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Answer what EFF asked. If it's a document, upload it below and say so here." style={{ width: "100%", marginTop: 6 }} />
-                  <span className="sc-small">Then fix anything below and press &ldquo;Send it again&rdquo;.</span>
-                </label>
-              ) : null}
-              {app.decision_note ? <p className="sc-note">{app.decision_note}</p> : null}
-              {emergency && reapplyAt ? (canReapply
-                ? <p style={{ margin: "12px 0 0" }}><button type="button" className="sc-btn coral" disabled={state === "saving"} onClick={reapply}>Start a new request</button></p>
-                : <p className="sc-small" style={{ margin: "10px 0 0", color: "#b3123a", fontWeight: 700 }}>You can&rsquo;t submit a new request until {reapplyAt.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/New_York" })}{prog.open ? "" : ", while the grant is open"}. Until then, <Link href="/emergency">REACH Emergency</Link> can help with what you&rsquo;re facing.</p>) : null}
-              {app.status === "awarded" && app.award_amount ? <p style={{ margin: "8px 0 0" }}><b>${Number(app.award_amount).toLocaleString()}</b> approved.</p> : null}
-              {emergency && app.status === "awarded" ? <p className="sc-small" style={{ margin: "8px 0 0" }}>EFF gives one Emergency Grant per student for Spring 2027, and this is yours.</p> : null}
-              {app.payments && app.payments.length ? <ul className="ap-paid">{app.payments.map((x, i) => <li key={i}>EFF paid <b>${Number(x.amount).toLocaleString(undefined, { maximumFractionDigits: 2 })}</b> to {x.to} on {new Date(x.on + "T12:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric" })}</li>)}</ul> : null}
-              {app.checkins?.filter((c) => c.code).map((c) => <p key={c.day} style={{ margin: "10px 0 0" }}><Link className="sc-btn sm" href={`/checkin/${c.code}`}>Answer your {c.day}-day check-in</Link></p>)}
-            </section>
-          ) : null}
+          {sent ? null : statusBox}
 
           {!open && app?.status === "draft" && prog.key === "reach-grocery-fund" ? <p className="sc-note">The REACH Grocery Fund reached its limit before this application was sent, so it can&rsquo;t be sent now. <Link href="/notify">Join the waiting list</Link> and we&rsquo;ll email you the day the EFF Emergency Grant opens in January.</p> : null}
           {full && app?.status === "draft" ? <p className="sc-note">The first {prog.first_cap} applications for this round are in, so this request can&rsquo;t be sent. <Link href="/notify">Get an email when the next round opens</Link>.</p> : null}
