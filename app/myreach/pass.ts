@@ -58,13 +58,14 @@ async function ready(file: File): Promise<File> {
 
 export async function upload(token: string, application: string, key: string, picked: File) {
   const file = await ready(picked);
+  const type = file.type;
   const r = await fetch(`${MYEFF}/api/reach/upload`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, application, key, name: file.name, type: file.type, size: file.size }),
+    body: JSON.stringify({ token, application, key, name: file.name, type, size: file.size }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || "The upload couldn't start.");
-  const put = await fetch(d.url, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "true" }, body: file });
+  const put = await fetch(d.url, { method: "PUT", headers: { "Content-Type": type, "x-upsert": "true" }, body: file });
   if (!put.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
   return call<App>("eff_reach_doc_attach", { p_token: token, p_id: application, p_key: key, p_path: d.path, p_name: file.name });
 }

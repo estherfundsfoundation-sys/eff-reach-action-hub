@@ -144,15 +144,31 @@ export default function Apply({ programKey }: { programKey: string }) {
     timer.current = setTimeout(() => save(next), 900);
   }
   async function attach(key: string, file: File) {
-    const pass = readPass(); if (!pass) return;
+    const pass = readPass(); if (!pass) return false;
     setUpBusy(key); setErr("");
+    let ok = false;
     try {
       const a = app?.id ? app : await save(answers);
       if (!a) throw new Error("Save your answers first.");
       const next = await upload(pass.token, a.id, key, file);
-      setApp((cur) => ({ ...(cur || {}), ...next }));
+      setApp((cur) => ({ ...(cur || {}), ...next })); ok = true;
     } catch (e) { setErr(e instanceof Error ? e.message : "The upload didn't finish."); }
     setUpBusy("");
+    return ok;
+  }
+  /* The optional "More proof" spots (31 Dec 2026: Vanessa's phone couldn't add her cart because every spot was full).
+     Only the ones in use and the next empty one show, so the form stays short, and she can pick several screenshots
+     at once: each goes into its own spot, starting with the one she tapped. */
+  const isExtra = (key: string) => key.startsWith("extra");
+  const hasDoc = (key: string) => Boolean(app?.documents?.some((x) => x.key === key));
+  const docsShown = () => {
+    let empty = false;
+    return (prog?.documents || []).filter((d) => { if (!isExtra(d.key) || hasDoc(d.key)) return true; if (empty) return false; empty = true; return true; });
+  };
+  async function attachMany(key: string, files: File[]) {
+    const spots = [key, ...(isExtra(key) ? (prog?.documents || []).filter((d) => isExtra(d.key) && d.key !== key && !hasDoc(d.key)).map((d) => d.key) : [])];
+    for (let i = 0; i < files.length && i < spots.length; i++) if (!(await attach(spots[i], files[i]))) return;
+    if (files.length > spots.length) setErr(`We saved the first ${spots.length}. That's every spot on this application. If you need room for another one, remove a picture you don't need.`);
   }
   async function removeDoc(key: string) {
     const pass = readPass(); if (!pass || !app) return;
@@ -239,7 +255,7 @@ export default function Apply({ programKey }: { programKey: string }) {
     <section className="sc-step">
                   <h2>Documents</h2>
                   <p className="sc-small" style={{ marginTop: 0 }}>PDF, photo or Word, up to 10 MB each. Private: only EFF National can open them. Never upload your Social Security card or bank details.</p>
-                  {(prog.documents || []).map((d) => {
+                  {docsShown().map((d) => {
                     const have = app?.documents?.find((x) => x.key === d.key);
                     return (
                       <div key={d.key} style={{ padding: "12px 0", borderTop: "1px solid var(--b)" }}>
@@ -247,8 +263,8 @@ export default function Apply({ programKey }: { programKey: string }) {
                         {have ? <p style={{ margin: "6px 0" }}>✓ {have.name}{editable ? <> · <button type="button" className="sc-link" style={{ background: "none", border: 0, color: "var(--p)", textDecoration: "underline", cursor: "pointer", minHeight: 44 }} onClick={() => removeDoc(d.key)}>Remove</button></> : null}</p> : null}
                         {editable ? (
                           <label className="sc-btn ghost sm" style={{ marginTop: 6 }}>
-                            {upBusy === d.key ? "Uploading…" : have ? "Replace file" : "Choose file"}
-                            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*" style={{ display: "none" }} disabled={Boolean(upBusy)} onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(d.key, f); e.target.value = ""; }} />
+                            {upBusy === d.key ? "Uploading…" : have ? "Replace file" : isExtra(d.key) ? "Choose files" : "Choose file"}
+                            <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*" style={{ display: "none" }} disabled={Boolean(upBusy)} multiple={isExtra(d.key)} onChange={(e) => { const f = Array.from(e.target.files || []); if (f.length) attachMany(d.key, f); e.target.value = ""; }} />
                           </label>
                         ) : null}
                       </div>
@@ -266,7 +282,7 @@ export default function Apply({ programKey }: { programKey: string }) {
     if (a) { setApp(a); setAnswers({}); window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
   /* After she sends it, while EFF is reading: more files that support her case. */
-  const supportDocs = (prog.documents || []).filter((d) => d.key.startsWith("extra"));
+  const supportDocs = docsShown().filter((d) => isExtra(d.key));
   const supportBox = emergency && app && ["submitted", "reviewing"].includes(app.status) && supportDocs.length ? (
     <section className="sc-step">
       <h2>Add more to support your case</h2>
@@ -278,8 +294,8 @@ export default function Apply({ programKey }: { programKey: string }) {
             <b>{d.label}</b>
             {have ? <p style={{ margin: "6px 0" }}>✓ {have.name}</p> : null}
             <label className="sc-btn ghost sm" style={{ marginTop: 6 }}>
-              {upBusy === d.key ? "Uploading…" : have ? "Replace file" : "Choose file"}
-              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*" style={{ display: "none" }} disabled={Boolean(upBusy)} onChange={(e) => { const f = e.target.files?.[0]; if (f) attach(d.key, f); e.target.value = ""; }} />
+              {upBusy === d.key ? "Uploading…" : have ? "Replace file" : isExtra(d.key) ? "Choose files" : "Choose file"}
+              <input type="file" accept=".pdf,.jpg,.jpeg,.png,.heic,.heif,.webp,.doc,.docx,application/pdf,image/*" style={{ display: "none" }} disabled={Boolean(upBusy)} multiple={isExtra(d.key)} onChange={(e) => { const f = Array.from(e.target.files || []); if (f.length) attachMany(d.key, f); e.target.value = ""; }} />
             </label>
           </div>
         );
