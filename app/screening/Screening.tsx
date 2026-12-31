@@ -11,7 +11,7 @@ import MoneyDates from "../myreach/MoneyDates";
 import { CollegeMoves, type Dossier } from "../emergency/CollegeMoves";
 import "../emergency/emergency.css";
 import { PRE, FULL, DOCS, ROUTE_LABEL, routeFor, movesFor, type Q } from "./questions";
-import { buildRoutes, usd, type ScreenRoute, type Money } from "./routes";
+import { buildRoutes, usd, type ScreenRoute, type Money, type Door } from "./routes";
 
 /* REACH Balance Screening (13 Nov 2026, Shayna). Step 1, the pre-screening: about fifteen questions, no documents,
    worked out right here in the browser (kept in localStorage reach-screen-pre). It gives a route and the first steps
@@ -509,6 +509,7 @@ function Answer({ c0, token, me, open, only, toggle, reload, addMore }: { c0: Ca
 
           {c.school_found ? <SchoolFound f={c.school_found} /> : null}
           {!closed && token ? <ReachOut c={c} token={token} me={me} onC={setC} /> : null}
+          {!closed ? <Doors list={r.doors} saidNo={c.school_contact?.ok === false} /> : null}
 
           <div className="bs-more">
             {closed && emails.length ? (
@@ -575,6 +576,30 @@ function RouteCard({ r, n }: { r: ScreenRoute; n: number }) {
       {r.links?.length ? <p className="bs-rt-links">{r.links.map((l) => <a key={l.href} href={href(l.href)} target="_blank" rel="noopener noreferrer">{l.label}</a>)}</p> : null}
       {r.eff ? <p className="bs-rt-eff"><b>What EFF asks your school:</b> {r.eff}</p> : null}
     </li>
+  );
+}
+
+/* What else is open to her (routes.ts, doors). Everyone sees it under the steps. A student who told EFF not to contact her
+   school sees all of it, because that is everything EFF can offer without her school (31 Dec 2026, Shayna: "we can give them
+   the plan but theres nothing else i can do if they dont allow us to"). */
+function Doors({ list, saidNo }: { list: Door[]; saidNo: boolean }) {
+  const show = list.filter((d) => saidNo || !d.onlyNo);
+  if (!show.length) return null;
+  const site = (u: string) => (u.startsWith(`${REACH_SITE}/`) ? u.slice(REACH_SITE.length) : u);
+  return (
+    <section className="bs-sec bs-doors">
+      <h3>{saidNo ? "Your plan is yours to work" : "Also open to you"}</h3>
+      {saidNo ? <p className="bs-lead">You asked EFF not to contact your school, and we won&rsquo;t. Your steps are above, and you can do every one of them yourself. Here is everything else that&rsquo;s open to you.</p>
+        : <p className="bs-lead">If your school&rsquo;s answer isn&rsquo;t enough, these are open to you too.</p>}
+      <ul>{show.map((d) => (
+        <li key={d.key}>
+          <h4>{d.title}</h4>
+          <p>{d.text}</p>
+          {d.steps?.length ? <ol>{d.steps.map((x) => <li key={x}>{x}</li>)}</ol> : null}
+          <a href={site(d.link.href)} target="_blank" rel="noopener noreferrer">{d.link.label}</a>
+        </li>))}</ul>
+      {saidNo ? <p className="sc-small">Changed your mind? Tap &ldquo;Change my answer&rdquo; above, and we&rsquo;ll write to your school with you copied.</p> : null}
+    </section>
   );
 }
 

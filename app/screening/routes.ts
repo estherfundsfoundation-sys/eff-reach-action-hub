@@ -45,7 +45,10 @@ export type Money = {
   away: number | null;            // how far she is from the balance that lets her register
   notes: string[];                // the picture, in sentences
 };
-export type Screened = { routes: ScreenRoute[]; money: Money; safety: boolean; needs: string[]; soon: boolean; big: boolean; keys: string[] };
+/* What else is open to her, with nobody's permission needed (31 Dec 2026). onlyNo: shown only when she told EFF not to
+   contact her school, because the steps above already say it to everyone else. */
+export type Door = { key: "parent" | "private" | "partners" | "scholarships" | "transfer"; title: string; text: string; steps?: string[]; link: { label: string; href: string }; onlyNo?: boolean };
+export type Screened = { routes: ScreenRoute[]; money: Money; safety: boolean; needs: string[]; soon: boolean; big: boolean; keys: string[]; doors: Door[] };
 
 const REACH = "https://reach.estherfundsfoundation.org";
 const MYEFF = "https://my.estherfundsfoundation.org";
@@ -600,8 +603,41 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
     if (at < 0) routes.push(room); else routes.splice(at, 0, room);
   }
 
+  /* ---- 8. what else is open ----
+     Shayna, 31 Dec 2026: "if students doesnt allow us to contact the school we can give them the plan but theres nothing else i
+     can do ... from that point u can also rec the trasnfer fee and we will pay"; "whenver they havent tried anything tell them to
+     try even if theiir paretns wont apply"; "also direct them to sallie mae and also patner orgs like last mile fund".
+     Private loans: the CFPB says most need a co-signer, federal loans come first, and the school signs off on the amount
+     (other_money_and_protections.md, 10). Whether an old balance can be paid that way is up to the lender and the school, so she
+     asks before she applies. The transfer fee is EFF Transfer Fee Assistance, the published program: up to $100. */
+  const doors: Door[] = [];
+  if (dependentUndergrad && parentsInPicture && ["not_applied", "wont", "unknown"].includes(plus)) doors.push({ key: "parent", onlyNo: true,
+    title: "Ask a parent to apply, even if they expect a no.",
+    text: `${stop.includes("default") ? "Do this once your default is fixed. " : ""}Applying for the federal Parent PLUS loan is free, and it includes a credit check. If they're denied because of credit, your school may be able to lend you up to ${usd(yr ? extra : YEAR.extraEarly)} more in your own name. If they're approved, they still choose whether to take it.`,
+    link: { label: "What a denial can open", href: `${REACH}/aid-moves#plus-denied` } });
+  if (!cantFafsa && !["approved", "denied", "dont_want"].includes(t("t_private"))) doors.push({ key: "private",
+    title: "A private loan, if you need something faster.",
+    text: `Use your federal loans first. Sallie Mae is one private lender, and it helps to compare it with one or two others. Most students need a cosigner, and EFF can't cosign.${t("t_private") === "no_cosigner" ? " You told us you don't have one yet, so here is how to ask." : ""}`,
+    steps: ["Before you apply, ask financial aid if your school would approve a private loan for this balance.",
+      "Ask someone with steady income and good credit: a parent, grandparent, aunt, uncle or mentor.",
+      "Show them your plan and how close you are to finishing. A cosigner owes the loan too, so be open about that."],
+    link: { label: "Sallie Mae", href: "https://www.salliemae.com" } });
+  doors.push({ key: "partners",
+    title: "Groups that help college students.",
+    text: `Some help with unpaid tuition. Last Mile Education Fund does, for juniors and seniors in computing, engineering, math and a few other majors.${todayYmd && todayYmd < "2027-01-04" ? " It reopens January 4, 2027." : ""} Others help with coaching, jobs, food or housing.`,
+    link: { label: "See every group", href: `${REACH}/organizations` } });
+  doors.push({ key: "scholarships",
+    title: "Scholarships that fit you.",
+    text: "Answer a few questions and REACH shows the ones you match. Most pay for a coming term, so keep working your steps too.",
+    link: { label: "Find my matches", href: `${REACH}/scholarships/match` } });
+  if (undergrad) doors.push({ key: "transfer", onlyNo: !(big || stopped),
+    title: "A school that costs less, if this one stays too expensive.",
+    text: "EFF can pay your transfer application fee, up to $100.",
+    steps: ["Ask the new school for a fee waiver first. Many give one to transfer students.", "Ask your school now if it will send your transcript while you owe.", "No waiver? Ask EFF for the fee."],
+    link: { label: "EFF Transfer Fee Assistance", href: `${REACH}/apply/transfer-fee` } });
+
   const money: Money = { asked: arr("m_sources").length > 0, period, charges, lines, total, complete, gap, balance: bal || null, loanLimit, loanRoom, away, notes };
-  return { routes, money, safety, needs, soon, big, keys: routes.map((r) => r.key) };
+  return { routes, money, safety, needs, soon, big, keys: routes.map((r) => r.key), doors };
 }
 
 /* The automatic answer as plain text, for her email and for National. The page shows the same routes as cards. */
@@ -612,4 +648,9 @@ export function routesText(r: Screened, opts: { max?: number } = {}): string[] {
   r.routes.slice(0, max).forEach((x, i) => out.push(`${i + 1}. ${x.title}\n${x.steps[0] || ""}`.trim()));
   if (r.routes.length > max) out.push(`There ${r.routes.length - max === 1 ? "is 1 more step" : `are ${r.routes.length - max} more steps`} for you in your screening.`);
   return out;
+}
+
+/* The doors as plain text. A student who told EFF not to contact her school gets all of them. */
+export function doorsText(r: Screened, saidNo: boolean): string[] {
+  return r.doors.filter((d) => saidNo || !d.onlyNo).map((d, i) => `${i + 1}. ${d.title} ${d.text}${d.steps?.length ? ` ${d.steps.join(" ")}` : ""} ${d.link.href}`);
 }

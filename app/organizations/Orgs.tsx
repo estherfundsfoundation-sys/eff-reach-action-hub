@@ -11,7 +11,7 @@ import { useLibrary } from "../content/useLibrary";
    morning link check and "Didn't help?" reports cover them. The list itself: MyEFF scripts/reach/library-orgs.mjs. */
 const SECTIONS: { title: string; line: string; hue: string; keys: string[] }[] = [
   { title: "Emergency money that keeps students enrolled", hue: "#ff6f61", line: "Small amounts of money, fast, before a small balance becomes a dropped enrollment.",
-    keys: ["org-believe-in-students", "org-scholarship-america-emergency-aid", "org-beam"] },
+    keys: ["last-mile-education-fund", "org-grad-village", "org-believe-in-students", "org-scholarship-america-emergency-aid", "org-beam"] },
   { title: "Food, housing and benefits", hue: "#ffb35a", line: "Students leave over food, housing and benefits they never claimed as often as over tuition.",
     keys: ["the-hope-center-student-basic-needs-research", "swipe-out-hunger", "org-food-recovery-network", "org-single-stop"] },
   { title: "Tools and money guidance in your hands", hue: "#ffd35a", line: "A coach, an app or an adviser who explains the money before the bill comes.",
