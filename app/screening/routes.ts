@@ -127,6 +127,8 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
   const plus = t("plus");
   const plusDenied = plus === "denied" || changed.includes("plus_denied");
   const loansOffered = ["some_declined", "no_loans"].includes(t("loans"));
+  /* "I don't want loans": every step about borrowing in her own name is left out, and scholarships lead (section 4). */
+  const noLoans = t("loans") === "no_loans";
   const plan = t("plan");
   const full_time = t("enroll_next") === "" || t("enroll_next") === "full";
   const asked = (v: string) => ["waiting", "approved", "denied", "got"].includes(v);
@@ -314,7 +316,7 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
       steps: ["Check your FAFSA. It asks whether you have children who live with you and get more than half their support from you.", "If that's true and your FAFSA has your parents on it, ask financial aid how to correct it for this year."],
       eff: "We'll ask financial aid how to correct your dependency status for this year." });
   }
-  if (undergrad && parentsRefuse && !cantFafsa) add({ key: "parents_refuse", office: "aid",
+  if (undergrad && parentsRefuse && !cantFafsa && !noLoans) add({ key: "parents_refuse", office: "aid",
     title: "Your parents won't give their information. You can still ask for a federal loan.",
     why: `When parents refuse to fill in the FAFSA, or have stopped supporting a student, a school may offer an unsubsidized loan in the student's own name: up to ${usd(yr ? YEAR.dependent[yr] : YEAR.dependent.y1)} this year${yr ? "" : " in the first year"}. It doesn't open the Pell Grant or other federal aid, and it's your school's choice.`,
     steps: ["If your parent is worried that the FAFSA makes them responsible for your bill, it doesn't. Their answers only help work out your aid. Only the person who signs a loan has to repay it.",
@@ -336,7 +338,8 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
   const mayBeIndependent = routes.some((r) => r.key.startsWith("independent_"));
   const parentsInPicture = !unsafeParents && !parentsRefuse && !mayBeIndependent;   // a parent who can't be reached or refuses the FAFSA won't be applying for a loan
   const extra = yr === "y3" ? YEAR.extraLater : YEAR.extraEarly;
-  if (dependentUndergrad && plusDenied && t("plus_unsub") !== "yes") add({ key: "plus_denied", office: "aid",
+  if (noLoans) { /* scholarships instead, in section 4 */ }
+  else if (dependentUndergrad && plusDenied && t("plus_unsub") !== "yes") add({ key: "plus_denied", office: "aid",
     title: "Your parent's PLUS loan was denied. That can open more loan in your own name.",
     why: `When a parent is denied a Parent PLUS loan because of credit, your school can let you borrow more yourself: up to ${usd(yr ? extra : YEAR.extraEarly)} more this year${yr ? "" : ` (${usd(YEAR.extraLater)} from your third year on)`}.${full_time ? "" : " It's less when you're not full time."}`,
     steps: ["Ask financial aid to add the additional unsubsidized loan because of the PLUS denial.", "Send them the denial notice if they don't have it.", "Ask the date it will pay in, and ask student accounts to wait for it."],
@@ -362,11 +365,24 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
     steps: ["Ask financial aid how your parent's PLUS amount was set, and whether they can borrow more this year.", "Ask whether the older limit applies to you.", "Then work the other routes on this page for the rest."],
     eff: "We'll ask financial aid how the PLUS amount was set and whether the older limit applies to you." });
 
-  /* ---- 4. federal loans in her own name ---- */
-  if (loansOffered && !cantFafsa) add({ key: "loans", office: "aid",
+  /* ---- 4. federal loans in her own name ----
+     Shayna, 31 Dec 2026: "if they don't want to take out federal loans, then they need to apply for scholarships ... That's
+     literally our only answer"; "EFF is only going to fund students that have exhausted all options." */
+  if (noLoans) add({ key: "no_loans", office: "aid",
+    title: "You don't want loans, so scholarships are your way to pay this.",
+    why: "It's okay to say no to loans. Without them, what's left for a balance is money you don't pay back: scholarships and grants. EFF only funds students who have tried every other option first.",
+    steps: ["Ask your school which scholarships and grants are open to you now, and whether any can pay this term.",
+      "Open Match me on REACH and apply to every scholarship you fit. Apply With Me helps you fill them out.",
+      "Most scholarships pay for a coming term. Ask student accounts for a payment plan or more time on this balance while you apply.",
+      dependentUndergrad && parentsInPicture && ["not_applied", "unknown"].includes(plus) ? "A parent can choose to borrow with a Parent PLUS loan. That loan would be theirs, not yours." : "",
+      cantFafsa ? "" : "If you change your mind, ask financial aid whether federal loans are still open to you this year."],
+    links: [{ label: "Match me", href: `${REACH}/scholarships/match` }, { label: "Apply With Me", href: `${REACH}/apply-with-me` }],
+    eff: "We'll ask your school which scholarships and grants are open to you now, and whether any can pay this term." });
+  else if (loansOffered && !cantFafsa) add({ key: "loans", office: "aid",
     title: "Accept the federal loans you were offered first.",
-    why: "Federal student loans are usually the lowest-cost money left on the table, and most help, EFF's included, expects you to use them before asking for more. Not wanting debt makes sense. It just isn't treated as a reason to cover a balance another way.",
-    steps: ["Ask financial aid to accept the loans you were offered for this year.", "Ask how much will pay toward this term, and when."],
+    why: "Federal student loans are usually the lowest-cost money left on the table, and EFF only funds students who have tried every other option first. Not wanting debt makes sense. It just isn't treated as a reason to cover a balance another way.",
+    steps: ["Ask financial aid to accept the loans you were offered for this year.", "Ask how much will pay toward this term, and when.", "If you don't want loans, scholarships are the other way. Match me on REACH shows the ones you fit."],
+    links: [{ label: "Match me", href: `${REACH}/scholarships/match` }],
     eff: "We'll ask financial aid whether the loans you were offered can still be accepted for this term." });
 
   /* ---- 5. her family ---- */
@@ -611,11 +627,11 @@ export function buildRoutes(pre: A, full: A, ctx: { school?: string | null; stat
      (other_money_and_protections.md, 10). Whether an old balance can be paid that way is up to the lender and the school, so she
      asks before she applies. The transfer fee is EFF Transfer Fee Assistance, the published program: up to $100. */
   const doors: Door[] = [];
-  if (dependentUndergrad && parentsInPicture && ["not_applied", "wont", "unknown"].includes(plus)) doors.push({ key: "parent", onlyNo: true,
+  if (!noLoans && dependentUndergrad && parentsInPicture && ["not_applied", "wont", "unknown"].includes(plus)) doors.push({ key: "parent", onlyNo: true,
     title: "Ask a parent to apply, even if they expect a no.",
     text: `${stop.includes("default") ? "Do this once your default is fixed. " : ""}Applying for the federal Parent PLUS loan is free, and it includes a credit check. If they're denied because of credit, your school may be able to lend you up to ${usd(yr ? extra : YEAR.extraEarly)} more in your own name. If they're approved, they still choose whether to take it.`,
     link: { label: "What a denial can open", href: `${REACH}/aid-moves#plus-denied` } });
-  if (!cantFafsa && !["approved", "denied", "dont_want"].includes(t("t_private"))) doors.push({ key: "private",
+  if (!cantFafsa && !noLoans && !["approved", "denied", "dont_want"].includes(t("t_private"))) doors.push({ key: "private",
     title: "A private loan, if you need something faster.",
     text: `Use your federal loans first. Sallie Mae is one private lender, and it helps to compare it with one or two others. Most students need a cosigner, and EFF can't cosign.${t("t_private") === "no_cosigner" ? " You told us you don't have one yet, so here is how to ask." : ""}`,
     steps: ["Before you apply, ask financial aid if your school would approve a private loan for this balance.",

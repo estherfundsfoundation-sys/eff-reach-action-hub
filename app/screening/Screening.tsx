@@ -149,7 +149,7 @@ export default function Screening() {
             <p><b>A screening is mentoring. It is not a request for money.</b> EFF does not pay balances through a screening. We show you what to ask your school for and help you ask.</p>
             <MoneyDates where="screening" />
             <div className="bs-promise">
-              <div><b>This is mentoring, not money.</b><span>A screening doesn&rsquo;t ask EFF for money and EFF doesn&rsquo;t pay balances through it. We&rsquo;re not your school&rsquo;s financial aid office either. Your answer comes from the questions an aid advisor would ask, and it shows you every option to ask for.</span></div>
+              <div><b>This is mentoring, not money.</b><span>A screening doesn&rsquo;t ask EFF for money and EFF doesn&rsquo;t pay balances through it. EFF only funds students who have tried every other option first. We&rsquo;re not your school&rsquo;s financial aid office either. Your answer comes from the questions an aid advisor would ask, and it shows you every option to ask for.</span></div>
               <div><b>We never ask for your SSN, FSA ID or passwords.</b><span>Not ours, not your school&rsquo;s. If anyone asks, it isn&rsquo;t us.</span></div>
               <div><b>Free, always.</b><span>Nobody should ever charge you to help with your aid.</span></div>
             </div>

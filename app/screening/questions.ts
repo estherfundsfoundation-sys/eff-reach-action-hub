@@ -238,7 +238,8 @@ export function movesFor(a: Record<string, unknown>): string[] {
   if (a.aid === "pending") m.push("Ask the financial aid office why your aid is still pending and what's needed to release it. Ask the bursar to hold off on dropping you while it's pending.");
   if (a.aid === "docs_asked") m.push("Send the financial aid office the documents they asked for. Your aid can't pay out until verification is done.");
   if (a.aid === "suspended") m.push("Ask about a SAP appeal and an academic plan. Write what got in the way of your grades and what's different now.");
-  if (a.loans === "some_declined" || a.loans === "no_loans") m.push("Accept the federal student loans you were offered first. Ask financial aid to accept them now for this term. Not wanting debt is understandable, but it isn't an exception: EFF and most emergency funds expect you to use the federal aid you were offered before they help with a balance.");
+  if (a.loans === "no_loans") m.push("You don't want loans, so scholarships are your way to pay this. Ask your school which ones are open to you now, and use Match me on REACH to find more. EFF only funds students who have tried every other option first.");
+  else if (a.loans === "some_declined") m.push("Accept the federal student loans you were offered first. Ask financial aid to accept them now for this term. If you don't want loans, apply for scholarships. EFF only funds students who have tried every other option first.");
   if (a.plan === "didnt_know" || a.plan === "not_offered") m.push("Ask the bursar or business office for a payment plan, and whether the first payment stops the drop.");
   if (arr("changed").some((x) => ["job", "income", "divorce", "death", "medical"].includes(x)))
     m.push("Ask financial aid for a special circumstances review (professional judgment). Bring proof of what changed. They can recalculate your aid.");
