@@ -1,0 +1,16 @@
+/* "EFF can't give out any money before January 10" (MoneyDates.tsx). A warm yellow so it reads as a heads up, not as
+   part of the purple request box or the green invitation it sits in. */
+body .sc .md-box { display:flex; gap:14px; align-items:flex-start; margin:16px 0; padding:15px 16px; border-radius:18px; background:#FFF7DE; border:1.5px solid #EBD58C; color:#241a05; font-size:15.5px; line-height:1.5; }
+body .sc .md-box > div { min-width:0; flex:1; }
+body .sc .md-box p { margin:6px 0 0; font-size:15.5px; line-height:1.5; }
+body .sc .md-box a { color:#42127f; font-weight:700; text-decoration:underline; }
+body .sc .md-h { display:block; font-size:17px; line-height:1.3; letter-spacing:-.01em; }
+body .sc .md-cal { flex:0 0 58px; display:flex; flex-direction:column; align-items:center; overflow:hidden; border-radius:12px; background:#fff; border:1.5px solid #EBD58C; color:#42127f; font:800 25px/1.15 "Bricolage Grotesque", var(--rx-head), sans-serif; padding-bottom:5px; }
+body .sc .md-cal small { align-self:stretch; text-align:center; margin-bottom:4px; padding:4px 0 3px; background:#42127f; color:#fff; font:800 12px/1 var(--rx-body), sans-serif; letter-spacing:.08em; text-transform:uppercase; }
+body .sc .md-cal i { font:700 12px/1.2 var(--rx-body), sans-serif; font-style:normal; color:#5e5672; }
+@media (prefers-color-scheme: dark) {
+  body .sc .md-box { background:rgba(232,198,90,.12); border-color:rgba(232,198,90,.42); color:#f4eefc; }
+  body .sc .md-box a { color:#f0d98a; }
+  body .sc .md-cal { background:#1c1229; border-color:rgba(232,198,90,.42); color:#f4eefc; }
+  body .sc .md-cal i { color:#c3b6d8; }
+}

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { call, readPass, startCode, SignedOut, type Blocked } from "../../myreach/pass";
 import NoBox from "./NoBox";
+import MoneyDates from "../../myreach/MoneyDates";
 import { SignIn } from "../../account/SignIn";
 
 /* Early access to a closed EFF program (Shayna, 20 Dec 2026: "provide tool where students can request early access
@@ -144,6 +145,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
         <h2>You&rsquo;re invited.</h2>
         <p>EFF opened the {v.name} early, just for you. Your private link works only while you&rsquo;re signed in with this email, and it&rsquo;s good until {day(r.invite.expires_at)}.</p>
         {waitUntil ? <p className="sc-small">Because EFF answered your last request, you can send a new one starting {day(waitUntil)}.</p> : null}
+        <MoneyDates where="early" />
         <p className="ea-acts"><a className="sc-btn coral" href={`/apply/${program}?invite=${r.invite.code}`}>Start my application</a></p>
         <p className="sc-small" style={{ margin: 0 }}>Applying doesn&rsquo;t mean you&rsquo;ll be approved. A real person at EFF reads every request.</p>
       </section>
@@ -166,6 +168,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
           <blockquote>{r.why}</blockquote>
         </div>
         <p>A real person at EFF reads every request. If you&rsquo;re invited, we&rsquo;ll email you a private link, and it will show here too. Asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
+        <MoneyDates where="early" />
         <p className="ea-tip"><b>Did EFF ask you for proof?</b> Upload it on the <Link href="/proof">Send your proof</Link> page. No need to email it.</p>
         {err ? <p className="ea-err" role="alert">{err}</p> : null}
         <p className="ea-acts">
@@ -180,6 +183,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
     <section className="sc-box ea" id="early">
       {head}
       <p>The {v.name} is closed right now{v.opens_on ? ` and opens on ${day(v.opens_on)}` : ""}. If you have a bill due before it opens, you can ask EFF to let you apply early. A real person reads every request, and asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
+      <MoneyDates where="early" />
 
       {r?.status === "declined" ? (
         <div className="ea-said">

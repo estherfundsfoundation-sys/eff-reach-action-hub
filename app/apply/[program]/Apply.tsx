@@ -8,6 +8,7 @@ import { SiteTop, SiteFoot } from "../../myreach/ui";
 import { SignIn } from "../../account/SignIn";
 import Wizard, { PreCheck, Tracker, WhileYouWait } from "./Wizard";
 import EarlyAccess from "./EarlyAccess";
+import MoneyDates from "../../myreach/MoneyDates";
 
 /* One EFF program: what it is, then the application. Drafts save as you go
    (eff_reach_application_save); documents upload straight to the private bucket;
@@ -254,6 +255,7 @@ export default function Apply({ programKey }: { programKey: string }) {
           {prog.description ? prog.description.split(/\n\s*\n/).map((para, i) => <p key={i} style={{ lineHeight: 1.6 }}>{para}</p>) : null}
           {prog.kind === "emergency" && !/988/.test(prog.description || "") ? <p className="sc-small ap-safety">In danger, or thinking about hurting yourself? Call or text <a href="tel:988">988</a>, or call <a href="tel:911">911</a>. You don&rsquo;t have to wait for us.</p> : null}
 
+          {prog.key === "emergency-grant" && (app ? ["draft", "submitted", "reviewing", "more_info"].includes(app.status) && (open || app.status !== "draft") : invite === "mine" || invite === "ok") ? <MoneyDates where="apply" /> : null}
           {app && w ? (
             <section className="sc-box" style={{ borderColor: app.status === "awarded" ? "#1f8a5b" : undefined }}>
               <h2>{w.label} · {app.number}</h2>
