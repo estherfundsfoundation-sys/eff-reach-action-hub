@@ -55,7 +55,7 @@ export function AiKit({ appId, applyEssay }: { appId: string; applyEssay: (q: Q 
   return (
     <section className="aw-ai" aria-live="polite">
       <div className="aw-ai-head">
-        <span className="aw-ai-tag">REACH AI</span>
+        <span className="aw-ai-tag">REACH</span>
         <h2>Build my kit</h2>
         <p>REACH opens their page, finds every question, builds your essays from <b>your own words</b> in your essay bank, and breaks down everything you need. Where something is missing it writes <b>[ADD: …]</b> for you to fill in. It never makes anything up. You read every line and submit it yourself.</p>
         {!kit && !busy ? <button type="button" className="sc-btn" onClick={() => go(false)}>Build my kit</button> : null}
@@ -64,7 +64,7 @@ export function AiKit({ appId, applyEssay }: { appId: string; applyEssay: (q: Q 
       {err ? <p className="aw-err">{err}</p> : null}
       {kit && !busy ? (
         <div className="aw-aik">
-          {kit.next_step ? <p className="aw-ai-overall"><b>Today:</b> {kit.next_step}</p> : null}
+          {kit.next_step ? <p className="aw-ai-overall"><b>Today:</b> {kit.next_step.replace(/^today[,:]?\s*/i, "")}</p> : null}
           {kit.page ? <p className="sc-small">Their page: <b>{kit.page.status === "open" ? "open now" : kit.page.status === "closed" ? "looks closed" : kit.page.status === "not_yet" ? "not open yet" : "check it"}</b>{kit.page.deadline ? ` · closes ${kit.page.deadline}` : ""}{kit.page.amount ? ` · ${kit.page.amount}` : ""}{kit.page.apply_url ? <> · <a href={kit.page.apply_url} target="_blank" rel="noreferrer">Their application ↗</a></> : null}</p> : <p className="sc-small">REACH couldn&rsquo;t read their page. Paste their question below so your essay answers it.</p>}
 
           {kit.questions?.length ? (
