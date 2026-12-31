@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { call, MYEFF, readPass, shown, blockedPick, shortLabel, type App, type DocReq, type Program, type Question } from "../../myreach/pass";
 import NoBox from "./NoBox";
+import AiNote from "../../myreach/AiNote";
 
 /* The EFF Emergency Grant, one small screen at a time (after Beam's emergency-aid flow:
    bybeam.co). The questions and their keys are the program's own (eff_programs.questions);
@@ -20,7 +21,7 @@ const GROUPS: Array<{ key: string; title: string; line: string; keys: string[] }
   { key: "proof", title: "Proof", line: "Your Spring 2027 schedule and transcript, plus proof of what you need. A phone photo or screenshot is fine.", keys: [] },
   { key: "aid", title: "Money you've already tried", line: "So we know what's left.", keys: ["bal_screened", "loans_accepted", "parent_plus", "plus_unsub", "tried", "eff_before", "eff_before_what"] },
   { key: "more", title: "Anything else", line: "Optional, but it helps us help you.", keys: ["anything_else"] },
-  { key: "send", title: "Check it and send", line: "Read it over once. Then it's on its way to a real person at EFF.", keys: ["truth"] },
+  { key: "send", title: "Check it and send", line: "Read it over once. Then it's on its way to EFF.", keys: ["truth"] },
 ];
 
 type Props = {
@@ -94,6 +95,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         <p className="em-line">{step.line}</p>
 
         {step.key === "edu" ? <EduCheck onDone={setEdu} /> : null}
+        {step.key === "proof" && prog.key === "emergency-grant" ? <AiNote /> : null}
         {step.key === "proof" ? docs : step.qs.map((q) => (
           <div className="em-q" key={q.key}>
             <label className="sc-field" style={{ color: "var(--i)", fontSize: 17 }}>
@@ -157,6 +159,7 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
         {warn ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{warn}</p> : null}
         {err && !(step.key === "send" && unanswered.length) ? <p className="sc-note" role="alert" style={{ color: "#b3123a", fontWeight: 600 }}>{err}</p> : null}
 
+        {step.key === "send" && prog.key === "emergency-grant" ? <AiNote /> : null}
         <div className="em-nav">
           {i > 0 ? <button type="button" className="sc-btn ghost" onClick={() => setI(i - 1)}>Back</button> : <span />}
           {step.key === "send"
@@ -285,7 +288,7 @@ export function Tracker({ app, prog, clock }: { app: App; prog: Program; clock: 
   const stop = paid ? 4 : ["awarded", "not_selected"].includes(app.status) ? 3 : ["reviewing", "more_info"].includes(app.status) ? 2 : ["submitted"].includes(app.status) ? 1 : 0;
   const stops = [
     { t: "Sent", s: app.submitted_at ? new Date(app.submitted_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }) + " ET" : "" },
-    { t: app.status === "more_info" ? "EFF needs something" : "Being read", s: app.status === "more_info" ? "Add it below and send again" : "A real person at EFF" },
+    { t: app.status === "more_info" ? "EFF needs something" : "Being read", s: app.status === "more_info" ? "Add it below and send again" : "By EFF" },
     { t: app.status === "not_selected" ? "Decided" : "Approved", s: app.status === "not_selected" ? "Not this time" : app.award_amount ? `$${Number(app.award_amount).toLocaleString()}` : prog.review_weekday != null ? "Reviewed every Thursday" : prog.turnaround_hours ? `Within ${prog.turnaround_hours} weekday hours` : "" },
     { t: "Paid", s: paid ? `to ${app.payments![0].to}` : prog.review_weekday != null ? "To the company, or a digital gift card by email" : "Straight to the bill" },
   ];

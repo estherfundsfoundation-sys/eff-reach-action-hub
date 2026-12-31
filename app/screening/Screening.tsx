@@ -44,7 +44,7 @@ type Case = { id: string; case_no: string; status: string; urgent: boolean; rout
 type Letter = { key: string; title: string; office: string; subject: string; body: string };
 type Found = { name: string; looked_at: string; closed_until?: string | null; offices: { kind: string; name: string; email: string; phone: string | null; source_url: string }[];
   facts: { topic: string; name: string | null; fact: string; quote: string; source_url: string; apply_url: string | null }[] };
-type Terms = { version: string; records: string[]; purpose: string; recipients: string; expires: string };
+type Terms = { version: string; records: string[]; purpose: string; recipients: string; expires: string; ai?: string };
 type Me = { email: string; account: { first_name: string | null; last_name: string | null; phone: string | null; school: string | null; institution_id: string | null }; cases: Case[] };
 type School = { unitid: number; name: string; city: string | null; state: string | null };
 /* The office addresses EFF's guide has for her college (MyEFF eff_screen_offices). Only addresses that plainly belong
@@ -631,6 +631,7 @@ function TermsText({ terms, school }: { terms: Terms; school: string }) {
       <p><b>Why:</b> {terms.purpose}</p>
       <p><b>Who sees them:</b> {terms.recipients}</p>
       <p><b>How long:</b> {terms.expires}</p>
+      {terms.ai ? <p><b>How we use AI:</b> {terms.ai}</p> : null}
     </>
   );
 }

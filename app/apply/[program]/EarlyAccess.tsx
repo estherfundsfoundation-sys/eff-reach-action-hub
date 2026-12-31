@@ -5,12 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 import { call, readPass, startCode, SignedOut, type Blocked } from "../../myreach/pass";
 import NoBox from "./NoBox";
 import MoneyDates from "../../myreach/MoneyDates";
+import AiNote from "../../myreach/AiNote";
 import { SignIn } from "../../account/SignIn";
 
 /* Early access to a closed EFF program (Shayna, 20 Dec 2026: "provide tool where students can request early access
    by invite only"). A student whose bill is due before the program opens asks here: what it's for, how much, when
-   it's due and why it can't wait. EFF answers in MyEFF (National → Programs): an invitation is a private link that
-   works only for her email, or "not this time" with a note she reads. Asking never opens anything by itself.
+   it's due and why it can't wait. Since 31 Dec 2026 EFF's AI helper reads it within minutes (MyEFF lib/early-review.ts):
+   it invites the ones the grant covers (a private link that works only for her email), points a school balance to Balance
+   Screening, and leaves the rest for a person in MyEFF (/approve, National → Programs).
    Reader eff_reach_access_me (works signed out too); writes eff_reach_access_request / eff_reach_access_withdraw. */
 
 type Req = {
@@ -147,7 +149,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
         {waitUntil ? <p className="sc-small">Because EFF answered your last request, you can send a new one starting {day(waitUntil)}.</p> : null}
         <MoneyDates where="early" />
         <p className="ea-acts"><a className="sc-btn coral" href={`/apply/${program}?invite=${r.invite.code}`}>Start my application</a></p>
-        <p className="sc-small" style={{ margin: 0 }}>Applying doesn&rsquo;t mean you&rsquo;ll be approved. A real person at EFF reads every request.</p>
+        <p className="sc-small" style={{ margin: 0 }}>Applying doesn&rsquo;t mean you&rsquo;ll be approved. A person at EFF makes every decision about money.</p>
       </section>
     );
   }
@@ -167,7 +169,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
           </ul>
           <blockquote>{r.why}</blockquote>
         </div>
-        <p>A real person at EFF reads every request. If you&rsquo;re invited, we&rsquo;ll email you a private link, and it will show here too. Asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
+        <p>If you&rsquo;re invited, we&rsquo;ll email you a private link, and it will show here too. Asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
         <MoneyDates where="early" />
         <p className="ea-tip"><b>Did EFF ask you for proof?</b> Upload it on the <Link href="/proof">Send your proof</Link> page. No need to email it.</p>
         {err ? <p className="ea-err" role="alert">{err}</p> : null}
@@ -182,7 +184,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
   return (
     <section className="sc-box ea" id="early">
       {head}
-      <p>The {v.name} is closed right now{v.opens_on ? ` and opens on ${day(v.opens_on)}` : ""}. If you have a bill due before it opens, you can ask EFF to let you apply early. A real person reads every request, and asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
+      <p>The {v.name} is closed right now{v.opens_on ? ` and opens on ${day(v.opens_on)}` : ""}. If you have a bill due before it opens, you can ask EFF to let you apply early. Asking doesn&rsquo;t mean you&rsquo;ll be invited.</p>
       <MoneyDates where="early" />
 
       {r?.status === "declined" ? (
@@ -249,6 +251,7 @@ export default function EarlyAccess({ program, signedIn, onSignedIn }: { program
             <textarea rows={4} maxLength={1000} value={f.why} onChange={set("why")} placeholder="For example: my books are due January 5 and my exams start the first week of classes." />
             <span className="ea-hint">{f.why.trim().length < 20 ? `${20 - f.why.trim().length} more characters` : `${f.why.length} / 1000`}</span>
           </label>
+          {!noPick ? <AiNote /> : null}
           {err ? <p className="ea-err" role="alert">{err}</p> : null}
           <p className="ea-acts">
             <button className="sc-btn coral" disabled={busy || Boolean(noPick)}>{busy ? "Sending…" : r?.status === "waiting" ? "Save my changes" : "Ask for early access"}</button>
