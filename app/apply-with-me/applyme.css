@@ -202,3 +202,25 @@
 .aw-aik-req.need > span { background:#fde8d8; color:#8a3a06; }
 .aw-aik-req p { margin:2px 0 0; }
 @media (prefers-color-scheme: dark) { .aw-aik-req.ok > span { background:#123d2a; color:#8fe5b9; } .aw-aik-req.need > span { background:#4a2a10; color:#ffc79a; } }
+
+/* My week: the personal coach (31 Dec 2026). */
+.aw-coach { margin: 18px 0; padding: 20px; border-radius: 18px; background: var(--card, #fff); border: 1px solid rgba(66,18,127,.14); box-shadow: 0 10px 30px rgba(66,18,127,.07); }
+.aw-coach-head h2 { margin: 6px 0 4px; }
+.aw-coach-head p { margin: 0 0 12px; }
+.aw-coach-due { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 10px; }
+.aw-coach-due button { flex: 0 0 auto; display: grid; text-align: left; gap: 2px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(66,18,127,.18); background: #F6F1FF; color: inherit; font: inherit; cursor: pointer; min-height: 44px; max-width: 240px; }
+.aw-coach-due button.hot { background: #FFF0EC; border-color: #F0A58F; }
+.aw-coach-due b { font-size: 13px; }
+.aw-coach-due span { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aw-coach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.aw-coach-list li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px; border-radius: 14px; background: rgba(66,18,127,.04); }
+.aw-coach-list li.done { opacity: .55; }
+.aw-coach-list li.done b { text-decoration: line-through; }
+.aw-coach-list b { display: block; }
+.aw-coach-list p { margin: 2px 0 0; }
+.aw-coach-day { font-size: 12.5px; font-weight: 700; color: #6A2BC9; text-transform: uppercase; letter-spacing: .04em; }
+.aw-coach-check { width: 36px; height: 36px; border-radius: 50%; border: 2px solid #6A2BC9; background: #fff; color: #fff; font-weight: 800; cursor: pointer; }
+.aw-coach-check[aria-pressed="true"] { background: #6A2BC9; }
+.aw-coach-cheer { margin: 14px 0 6px; font-weight: 600; }
+@media (max-width: 560px) { .aw-coach-list li { grid-template-columns: 36px minmax(0, 1fr); } .aw-coach-list li > .sc-btn { grid-column: 2; justify-self: start; } }
+@media (prefers-color-scheme: dark) { .aw-coach { background: rgba(255,255,255,.04); border-color: rgba(255,255,255,.12); } .aw-coach-due button { background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.16); } .aw-coach-due button.hot { background: rgba(240,165,143,.15); } .aw-coach-list li { background: rgba(255,255,255,.05); } .aw-coach-day { color: #B799E3; } .aw-coach-check { background: transparent; border-color: #B799E3; } .aw-coach-check[aria-pressed="true"] { background: #6A2BC9; } }

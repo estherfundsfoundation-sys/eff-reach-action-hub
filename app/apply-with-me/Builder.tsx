@@ -10,6 +10,7 @@ import type { Match } from "../scholarships/match";
 import { SECTIONS, IDENTITY, completeness, kitRows, matchProfile, rows, str, type Profile, type Row, type Field } from "./fields";
 import { Research } from "./Research";
 import { AiKit } from "./AiKit";
+import { Coach } from "./Coach";
 import { TYPES, TYPE, draft, draftParas, fit, suggestKind, wordLimitIn, words, answered, type Kind } from "./essays";
 
 /* Apply With Me (REACH Scholarships). The student builds her application once (profile and essay bank),
@@ -201,6 +202,7 @@ function Home({ me, pct, essays, applied, go }: { me: Me; pct: number; essays: n
         <span>Your next step</span><h2>{step.t}</h2><p>{step.p}</p>
         <button type="button" className="sc-btn coral" onClick={() => go(step.v, (step as { id?: string }).id)}>Let&rsquo;s go</button>
       </section>
+      <Coach go={(v, id) => go(v, id)} />
       <div className="aw-stats">
         <div><b>{pct}%</b><span>profile</span></div><div><b>{essays}</b><span>essays ready</span></div>
         <div><b>{applied.length}</b><span>submitted</span></div><div><b>{money(appliedCents) || "$0"}</b><span>applied for</span></div>
