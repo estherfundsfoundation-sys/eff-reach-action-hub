@@ -14,9 +14,11 @@ type Pick = {
   fit: "strong" | "good" | "stretch"; why: string[]; need: string[]; effort: "quick" | "medium" | "big"; first_step: string; page: Page | null;
 };
 type WebFind = { title: string; provider: string | null; amount: string | null; deadline: string | null; who: string; why: string[]; need: string[]; url: string; source: string };
-type Res = { picks: Pick[]; web?: WebFind[]; overall: string; add_to_profile: string[]; considered?: number; created_at?: string; cached?: boolean; note?: string; error?: string };
+type SchoolFind = WebFind & { kind: string; level: string | null };
+type Res = { picks: Pick[]; web?: WebFind[]; school?: { name: string; items: SchoolFind[] } | null; overall: string; add_to_profile: string[]; considered?: number; created_at?: string; cached?: boolean; note?: string; error?: string };
 
-const STEPS = ["Reading your profile…", "Going through every open scholarship in EFF's directory…", "Searching JLV, The Scholarship Collective and providers' own sites…", "Picking the ones that really fit you…", "Checking each one on its own page…", "Breaking down what each one needs…", "Almost done…"];
+const KIND: Record<string, string> = { foundation: "Your college\u2019s foundation", alumni: "Alumni", dean: "Dean of Students", department: "Your department", community: "Near campus", other: "Near campus" };
+const STEPS = ["Reading your profile…", "Going through every open scholarship in EFF's directory…", "Searching JLV, The Scholarship Collective and providers' own sites…", "Looking at your college's foundation, alumni and Dean of Students…", "Picking the ones that really fit you…", "Checking each one on its own page…", "Breaking down what each one needs…", "Almost done…"];
 const FIT = { strong: "Strong fit", good: "Good fit", stretch: "Worth a stretch" };
 const EFFORT = { quick: "Quick to apply", medium: "A few hours", big: "Big application" };
 const STATUS = { open: "Open now", closed: "Looks closed", not_yet: "Not open yet", unclear: "Check their page" };
@@ -91,6 +93,26 @@ export function Research({ mine, add, addWeb, openKit }: { mine: Map<string, str
               </article>
             ))}
           </div>
+          {res.school?.items?.length ? (
+            <>
+              <h3 className="aw-ai-webh">At {res.school.name} and nearby</h3>
+              <p className="sc-small">Money and help only students at your college can get, from its foundation, alumni, the Dean of Students, departments and the community around campus. Most students never hear about these. Read their page before you apply.</p>
+              <div className="aw-matches">
+                {res.school.items.map((w) => (
+                  <article key={w.url} className="aw-mcard aw-ai-card">
+                    <div className="aw-ai-tags"><span className="aw-ai-chip">{KIND[w.kind] || "Near campus"}</span></div>
+                    <h3><a href={w.url} target="_blank" rel="noreferrer">{w.title}</a></h3>
+                    <p className="sc-small">{[w.provider, w.amount].filter(Boolean).join(" · ")}</p>
+                    <p className="sc-small">Closes: {w.deadline ? day(w.deadline) : "See their page"}</p>
+                    {w.who ? <p className="sc-small">Who can apply: {w.who}</p> : null}
+                    {w.why.length ? (<><b className="aw-ai-l">Why look at it</b><ul className="aw-why">{w.why.map((x) => <li key={x}>{x}</li>)}</ul></>) : null}
+                    {w.need.length ? (<><b className="aw-ai-l">What you&rsquo;ll need</b><ul className="aw-why">{w.need.map((x) => <li key={x} className="c">{x}</li>)}</ul></>) : null}
+                    <button type="button" className="sc-btn sm" onClick={() => addWeb({ title: w.title, url: w.url, deadline: w.deadline || "" })}>Apply With Me</button>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
           {res.web?.length ? (
             <>
               <h3 className="aw-ai-webh">Found on the web for you</h3>
