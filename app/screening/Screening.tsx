@@ -153,6 +153,7 @@ export default function Screening() {
               <div><b>We never ask for your SSN, FSA ID or passwords.</b><span>Not ours, not your school&rsquo;s. If anyone asks, it isn&rsquo;t us.</span></div>
               <div><b>Free, always.</b><span>Nobody should ever charge you to help with your aid.</span></div>
             </div>
+            <p className="bs-ferpa"><b>Want EFF to talk with your school? File your school&rsquo;s own FERPA release form first,</b> and name Esther Funds Foundation on it. You can start here now and file it today.</p>
             <p className="bs-owed">New: <Link href="/owed">check what you may be owed</Link> first. It shows the aid you may be missing and the exact words to say, in about five minutes.</p>
             <div className="sc-acts"><button className="sc-btn coral" onClick={() => { setStep(0); setStage("pre"); }}>{Object.keys(pre).length ? "Continue my pre-screening" : "Start my pre-screening"}</button>
               {me?.cases.length ? <button className="sc-btn ghost" onClick={() => setStage("case")}>My screenings</button> : null}</div>
@@ -507,7 +508,8 @@ function Answer({ c0, token, me, open, only, toggle, reload, addMore }: { c0: Ca
               : <p className="bs-lead">Your answers don&rsquo;t point to one clear next step. That happens, and it&rsquo;s okay. Use &ldquo;Write to EFF about this case&rdquo; below and tell us what your school has said so far.</p>}
           </section>
 
-          {c.school_found ? <SchoolFound f={c.school_found} /> : null}
+          {/* the school's own FERPA form is the first step of the part below; it is listed here only when that part doesn't show it */}
+          {c.school_found ? <SchoolFound f={c.school_found} form={closed || !token || c.school_contact?.ok === false} /> : null}
           {!closed && token ? <ReachOut c={c} token={token} me={me} onC={setC} /> : null}
           {!closed ? <Doors list={r.doors} saidNo={c.school_contact?.ok === false} /> : null}
 
@@ -712,10 +714,10 @@ function ContactFields({ list, office, setOffice, name, setName, email, setEmail
    Shown in the school's own words, with the page, so she can use it today without waiting for anyone. */
 const FOUND_LABEL: Record<string, string> = { emergency: "Emergency money", completion: "Help with a leftover balance", hold_limit: "What you can owe and still register", plan: "Payment plan", dates: "Dates",
   reinstate: "Getting your classes back", returning: "Help with an old balance", pj: "Special circumstances review", coa: "Cost of attendance adjustment", sap: "SAP appeal", plus: "After a Parent PLUS denial", loans: "Accepting your loans",
-  late_fee: "Late fees", charge_appeal: "Taking charges off", residency: "In-state tuition", no_fafsa: "Help without a FAFSA", transcript: "Your transcript" };
+  late_fee: "Late fees", charge_appeal: "Taking charges off", residency: "In-state tuition", no_fafsa: "Help without a FAFSA", transcript: "Your transcript", release: "Your school\u2019s own FERPA form" };
 const FOUND_ORDER = Object.keys(FOUND_LABEL);
-function SchoolFound({ f }: { f: Found }) {
-  const facts = [...(f.facts || [])].filter((x) => FOUND_LABEL[x.topic]).sort((x, y) => FOUND_ORDER.indexOf(x.topic) - FOUND_ORDER.indexOf(y.topic)).slice(0, 7);
+function SchoolFound({ f, form }: { f: Found; form: boolean }) {
+  const facts = [...(f.facts || [])].filter((x) => FOUND_LABEL[x.topic] && (form || x.topic !== "release")).sort((x, y) => FOUND_ORDER.indexOf(x.topic) - FOUND_ORDER.indexOf(y.topic)).slice(0, 7);
   const offices = (f.offices || []).slice(0, 3);
   if (!facts.length && !offices.length) return null;
   return (
@@ -734,6 +736,30 @@ function SchoolFound({ f }: { f: Found }) {
   );
 }
 
+/* Her school's own FERPA release form (31 Dec 2026, Shayna: students "need to actually go and do this with their school
+   first"). Until it is on file the school can only talk with her. The link is the one EFF's lookup read on the school's
+   own website, a form before a page about it; without one she gets where to look. */
+const releaseForm = (f: Found | null | undefined) => {
+  const all = (f?.facts || []).filter((x) => x.topic === "release" && /^https:\/\/\S+$/i.test(x.apply_url || x.source_url || ""));
+  const x = all.find((y) => y.apply_url) || all[0];
+  return x ? { url: x.apply_url || x.source_url, name: x.name, form: Boolean(x.apply_url) } : null;
+};
+function SchoolForm({ f, school }: { f: Found | null | undefined; school: string }) {
+  const k = releaseForm(f);
+  return (
+    <>
+      {k ? (
+        <>
+          <a className="sc-btn bs-form-open" href={k.url} target="_blank" rel="noreferrer">Open {school && school.length <= 26 ? `${school}\u2019s` : "your school\u2019s"} {k.form ? "form" : "page"}</a>
+          {!k.form && k.name ? <p>Then find &ldquo;{k.name}&rdquo; on that page.</p> : null}
+        </>
+      ) : <p>Look in your student portal for &ldquo;FERPA release&rdquo;, &ldquo;proxy access&rdquo; or &ldquo;third-party access&rdquo;, or ask the Registrar&rsquo;s office.</p>}
+      <p>Name <b>Esther Funds Foundation (Shayna Vincent)</b>, <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>, for your student account and financial aid. If it needs our address, phone or signature, email it to us and we&rsquo;ll fill in our part.</p>
+    </>
+  );
+}
+const FORM_SAID = [["on_file", "Yes, I filed it"], ["will", "I\u2019ll file it today"], ["cant", "I can\u2019t find it"]] as const;
+
 /* "Want EFF to contact your school for you?" The last part of her answer (29 Dec 2026, Shayna: "ask them in the very end
    want eff to reach out on your behalf"; "let them know that EFF has contacted their school and we're still awaiting
    to hear back"). Yes or no, the office, and the permission signed right here: one button saves both
@@ -742,6 +768,9 @@ function SchoolFound({ f }: { f: Found }) {
    (eff_bal_consent_revoke) and tell us about her school's own release form (eff_bal_school_release).
    Since 31 Dec 2026 the FERPA permission is part of the question (Shayna: "ask for ferpa in the question"), and the page
    says where EFF is: looking up the school, a person reading it first, or sent (outreach_state).
+   Later that day the school's own form became step 1 (FAMU: "We do not have a [FERPA] form on file ... We cannot discuss"
+   it with anyone but the student; Shayna: "he's right"). EFF still writes without it, and the answers come to her until
+   it is on file. Her answer about it is saved before the yes, so the email to the school says the right thing.
    Under FERPA (34 CFR 99.30) a college can tell EFF about her records only with her signed, dated consent naming the
    records, the purpose and who receives them. EFF writes only after a yes and a signed permission, she is copied on
    every email, and the email never offers money. */
@@ -758,6 +787,7 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
   const [email, setEmail] = useState(sc?.email || "");
   const [sign, setSign] = useState("");
   const [agree, setAgree] = useState(false);
+  const [rel, setRel] = useState<Case["school_release"]>(c.school_release || null);   // her school's own form
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ t: string; bad?: boolean } | null>(null);
   const found = useOffices(edit && yes === true ? unitid : 0);
@@ -767,10 +797,12 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
   const bad = mail !== "" && !EMAIL_RE.test(mail);
   const signOk = signed || (agree && sign.trim().length >= 4 && /\s/.test(sign.trim()) && Boolean(terms));
   const fail = (e: unknown) => setMsg({ t: e instanceof Error ? e.message : "That didn't save.", bad: true });
+  const change = (v: boolean) => { setYes(v); setRel(c.school_release || null); setEdit(true); setMsg(null); };
   const save = async (ok: boolean) => {
     setBusy(true); setMsg(null);
     try {
       if (ok && !signed) onC(await call<Case>("eff_bal_consent_sign", { p_token: token, p_case: c.id, p_name: sign.trim(), p_agree: true }));
+      if (ok && rel && rel !== c.school_release) onC(await call<Case>("eff_bal_school_release", { p_token: token, p_case: c.id, p_status: rel }));
       onC(await call<Case>("eff_bal_school_contact", { p_token: token, p_case: c.id, p_ok: ok, p_office: ok ? office : "", p_name: ok ? name.trim() : "", p_email: ok ? mail : "" }));
       setEdit(false); setSign(""); setAgree(false);
     } catch (e) { fail(e); }
@@ -797,9 +829,25 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
   const waiting = (
     <ol className="bs-track" role="status">
       <li className="done"><b>You gave your FERPA permission</b></li>
-      <li className="now"><b>{c.outreach_state === "person" ? "A person at EFF is reading it before it goes" : `We're looking up ${school || "your school"} and writing the email`}</b><span>You&rsquo;ll get a copy when it goes, and this page will say so. You don&rsquo;t have to do anything.</span></li>
+      <li className="now"><b>{c.outreach_state === "person" ? "A person at EFF is reading it before it goes" : `We're looking up ${school || "your school"} and writing the email`}</b><span>You&rsquo;ll get a copy when it goes, and this page will say so.{c.school_release === "on_file" ? " You don\u2019t have to do anything." : ""}</span></li>
       <li><b>Your school answers</b><span>Work your steps above while you wait.</span></li>
     </ol>
+  );
+  /* Her school's own form, for as long as EFF may write to her school: still to do, or on file. */
+  const schoolForm = c.school_release === "on_file" ? (
+    <div className="bs-perm bs-form">
+      <h4>✓ Your school&rsquo;s own FERPA form is on file</h4>
+      <p>{emails.length ? "Reply to all on our email and tell your school it\u2019s on file. Then they can answer us too." : "That lets your school answer us too."}</p>
+      <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => act("eff_bal_school_release", { p_status: "will" }, "Changed.")}>It isn&rsquo;t on file yet</button>
+    </div>
+  ) : (
+    <div className="bs-perm bs-form">
+      <span className="bs-tag">Do this first · not on file yet</span>
+      <h4>Your school&rsquo;s own FERPA form</h4>
+      <p>Your school can&rsquo;t talk with EFF about your account until its own release form is on file.</p>
+      <SchoolForm f={c.school_found} school={school} />
+      <button type="button" className={`sc-btn${releaseForm(c.school_found) ? " ghost" : ""}`} disabled={busy} onClick={() => act("eff_bal_school_release", { p_status: "on_file" }, "Saved. Thank you.")}>It&rsquo;s on file now</button>
+    </div>
   );
   return (
     <section className="bs-sec bs-reach" id={`reach-${c.case_no}`}>
@@ -808,6 +856,7 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
       {!edit && sc?.ok && signed ? null : <p>We look up your school, find the right offices, and ask for what&rsquo;s on your steps above. You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>}
       {!edit && sc ? (
         <>
+          {sc.ok && signed ? schoolForm : null}
           {sc.ok && signed ? (
             <div className="bs-saved">
               <p><b>✓ You said yes, and your FERPA permission is signed.</b></p>
@@ -815,7 +864,7 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
               {status || waiting}
               <p className="sc-small">{signedLine(c)}</p>
               <div className="sc-acts">
-                <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => { setYes(true); setEdit(true); setMsg(null); }}>Change my answer</button>
+                <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => change(true)}>Change my answer</button>
                 <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => act("eff_bal_consent_revoke", {}, "Withdrawn. EFF won't ask your school about your records.")}>Withdraw my permission</button>
               </div>
             </div>
@@ -824,7 +873,7 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
               <p><b>{c.consent?.revoked_at ? `You withdrew your permission on ${longDay(c.consent.revoked_at)}. EFF won't contact your school unless you sign again.` : "You said yes. EFF needs your signed FERPA permission before we can write to your school."}</b></p>
               {status}
               <div className="sc-acts">
-                <button type="button" className="sc-btn sm" disabled={busy} onClick={() => { setYes(true); setEdit(true); setMsg(null); }}>Sign my FERPA permission</button>
+                <button type="button" className="sc-btn sm" disabled={busy} onClick={() => change(true)}>Sign my FERPA permission</button>
                 <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => save(false)}>No, I&rsquo;ll do it myself</button>
               </div>
             </div>
@@ -834,33 +883,36 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
               {status}
               {signed ? <p className="sc-small">{signedLine(c)}</p> : null}
               <div className="sc-acts">
-                <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => { setYes(false); setEdit(true); setMsg(null); }}>Change my answer</button>
+                <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => change(false)}>Change my answer</button>
                 {signed ? <button type="button" className="sc-btn ghost sm" disabled={busy} onClick={() => act("eff_bal_consent_revoke", {}, "Withdrawn. EFF won't ask your school about your records.")}>Withdraw my permission</button> : null}
               </div>
             </div>
           )}
-          {sc.ok && signed ? (
-            <div className="bs-release">
-              <p><b>Most schools also need their own form.</b> Look in your student portal for &ldquo;FERPA release&rdquo;, &ldquo;proxy access&rdquo; or &ldquo;authorized user&rdquo;, and add <b>Esther Funds Foundation</b> (nationals@estherfundsinc.org). Did you?</p>
-              <div className="bs-pills">
-                {([["on_file", "Yes, it's on file"], ["will", "I'll do it"], ["cant", "I can't find it"]] as const).map(([k, l]) => (
-                  <button type="button" key={k} className={`bs-pill${c.school_release === k ? " on" : ""}`} aria-pressed={c.school_release === k} disabled={busy} onClick={() => act("eff_bal_school_release", { p_status: k }, "Saved.")}>{l}</button>
-                ))}
-              </div>
-            </div>) : null}
         </>
       ) : (
         <>
           {status}
-          {signed ? null : <p className="bs-ferpa"><b>We need your FERPA permission first.</b> FERPA is the federal law that keeps your school from talking about your account with anyone you haven&rsquo;t named. If you say yes, you sign it right here.</p>}
-          <div className="bs-yn" role="radiogroup" aria-label="Want EFF to contact your school for you? We need your FERPA permission first.">
+          {signed ? null : <p className="bs-ferpa"><b>If you say yes, there are two short FERPA steps.</b> FERPA is the federal law that keeps your school from talking about your account with anyone you haven&rsquo;t named. First your school&rsquo;s own form, then your permission for EFF.</p>}
+          <div className="bs-yn" role="radiogroup" aria-label="Want EFF to contact your school for you? There are two short FERPA steps.">
             <button type="button" role="radio" aria-checked={yes === true} className={yes === true ? "on" : ""} onClick={() => setYes(true)}>{signed ? "Yes, contact my school" : "Yes, contact my school. I\u2019ll sign my FERPA permission."}</button>
             <button type="button" role="radio" aria-checked={yes === false} className={yes === false ? "on" : ""} onClick={() => setYes(false)}>No, I&rsquo;ll do it myself</button>
           </div>
           {yes === true ? (
             <>
+              <div className="bs-perm bs-form">
+                <span className="bs-tag">Step 1 · do this first</span>
+                <h4>Your school&rsquo;s own FERPA form</h4>
+                <p>Your school can&rsquo;t talk with EFF about your account until its own release form is on file. File it first, then we can get real answers.</p>
+                <SchoolForm f={c.school_found} school={school} />
+                <p><b>Did you file it?</b></p>
+                <div className="bs-yn bs-three" role="radiogroup" aria-label="Did you file your school's own FERPA form?">
+                  {FORM_SAID.map(([k, l]) => <button type="button" key={k} role="radio" aria-checked={rel === k} className={rel === k ? "on" : ""} onClick={() => setRel(k)}>{l}</button>)}
+                </div>
+                {rel ? <p role="status">{rel === "on_file" ? "Good. That lets your school answer us too." : "That\u2019s okay, keep going. We\u2019ll still write to your school, and its answers come to you until the form is on file."}</p> : null}
+              </div>
               <div className="bs-perm">
-                <h4>Your FERPA permission</h4>
+                <span className="bs-tag">Step 2</span>
+                <h4>Your FERPA permission for EFF</h4>
                 {signed ? <p className="bs-ok">✓ {signedLine(c)}</p> : (
                   <>
                     {terms ? (
@@ -879,10 +931,10 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
                   : bad ? <p className="bs-err">That email address doesn&rsquo;t look right.</p> : null}
               </details>
               <div className="sc-acts">
-                <button type="button" className="sc-btn" disabled={busy || own || bad || !signOk} onClick={() => save(true)}>{busy ? "Saving…" : signed ? "Yes, contact my school" : "Sign and contact my school"}</button>
+                <button type="button" className="sc-btn" disabled={busy || own || bad || !rel || !signOk} onClick={() => save(true)}>{busy ? "Saving…" : signed ? "Yes, contact my school" : "Sign and contact my school"}</button>
                 {sc ? <button type="button" className="sc-btn ghost" disabled={busy} onClick={() => { setEdit(false); setMsg(null); }}>Cancel</button> : null}
               </div>
-              {!signOk && !busy ? <p className="sc-small">Type your full name and tick the box to sign.</p> : null}
+              {(!rel || !signOk) && !busy ? <p className="sc-small">{!rel ? "Answer step 1 first." : "Type your full name and tick the box to sign."}</p> : null}
             </>
           ) : yes === false ? (
             <div className="sc-acts">

@@ -74,12 +74,8 @@
 .sc .bs-ok { color: #1f6b3a; font-weight: 600; }
 @media (prefers-color-scheme: dark) { .sc .bs-ok { color: var(--g); } .bs .bs-err, .bs .bs-warn { color: #ff9aa8; } }
 .sc .bs-link { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; font-weight: 400; }
-.sc .bs-release { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--b); }
-.sc .bs-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .sc .bs-sign { display: grid; gap: 6px; margin: 12px 0 4px; font-weight: 600; }
 .sc .bs-sign input, .sc .bs-sign select { font: inherit; font-weight: 400; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(66,18,127,.3); background: #fff; }
-.sc .bs-pill { font: 600 14px var(--rx-body, inherit); padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(66,18,127,.3); background: #fff; color: #42127F; cursor: pointer; }
-.sc .bs-pill.on { background: #42127F; color: #fff; border-color: #42127F; }
 .bs-owed { margin:14px 0 4px; font-weight:600; } .bs-owed a { color:#ffd35a; text-decoration:underline; text-underline-offset:3px; }
 /* Her letters (Case Plan) */
 .bs-letters { margin:14px 0; padding:16px; border-radius:16px; border:1px solid var(--b); background:var(--s); }
@@ -208,10 +204,18 @@
 .bs-wait p:last-child { margin:0; }
 .bs-reach > .bs-wait { margin:0 0 14px; }
 .bs-saved .sc-acts { margin:2px 0 0; }
-.sc .bs-reach .bs-release p { font-size:15px; line-height:1.5; color:var(--i2); margin:0 0 4px; }
-.sc .bs-reach .bs-pill { min-height:44px; padding:8px 16px; font-size:15px; }
-@media (prefers-color-scheme: dark) { .sc .bs-pill { background:var(--s); color:var(--p); border-color:var(--b); } .sc .bs-pill.on { background:var(--p); color:var(--s); border-color:var(--p); } }
 .bs-decides { margin:14px 0 0; line-height:1.5; }
+
+/* The school's own FERPA form comes first (31 Dec 2026): step 1 of the question, and a box that stays until it's on file */
+.bs-intro > p.bs-ferpa { margin:18px 0; font-size:17px; color:var(--i); }
+.bs-perm > .bs-tag { display:inline-block; margin:0 0 10px; background:var(--p); color:var(--s); }
+.bs-form { border:2px solid var(--p); }
+.bs-form p { font-size:17px; color:var(--i); overflow-wrap:anywhere; }
+.bs-form p a { color:var(--p); font-weight:700; text-decoration:underline; text-underline-offset:3px; }
+.bs-form-open { width:100%; height:auto; min-height:56px; margin:8px 0 6px; padding:10px 18px; line-height:1.25; text-align:center; font-size:18px; font-weight:800; }
+.bs-three { margin:4px 0 6px; grid-template-columns:repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+.bs-three button { min-height:52px; padding:10px 14px; }
+.bs-form > .sc-btn:not(.bs-form-open) { margin:6px 0 2px; }
 
 /* under the answer: EFF's letters, her documents, her check-ins, write to EFF */
 .bs-more { margin-top:26px; padding-top:8px; border-top:1px solid var(--b); display:grid; gap:4px; grid-template-columns:minmax(0, 1fr); }
