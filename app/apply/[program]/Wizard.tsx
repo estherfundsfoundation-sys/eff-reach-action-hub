@@ -82,7 +82,8 @@ export default function Wizard({ prog, app, answers, field, docs, send, sending,
     qs: g.key === "more" ? [...qs.filter((q) => g.keys.includes(q.key)), ...qs.filter((q) => !known.has(q.key))] : qs.filter((q) => g.keys.includes(q.key)),
   })).filter((g) => g.key === "proof" ? (prog.documents || []).length > 0 : g.key === "edu" ? Boolean(prog.require_edu) : g.qs.length > 0);
 
-  const [i, setI] = useState(0);
+  /* EFF sent it back for something: open on the files, not on step 1 (31 Dec 2026). Back still reaches every answer. */
+  const [i, setI] = useState(() => app?.status === "more_info" ? Math.max(0, steps.findIndex((s) => s.key === "proof")) : 0);
   const [warn, setWarn] = useState("");
   useEffect(() => { setWarn(""); }, [i]);
 

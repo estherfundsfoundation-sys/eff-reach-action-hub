@@ -37,14 +37,17 @@ export async function startCode(email: string, website = "") {
   return d as { session: string; returning: boolean };
 }
 
+/* Some phones hand over a file with no type (a photo picked from Files): read it from the name. */
+const BY_EXT: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp", doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" };
 export async function upload(token: string, application: string, key: string, file: File) {
+  const type = file.type || BY_EXT[(file.name.split(".").pop() || "").toLowerCase()] || "";
   const r = await fetch(`${MYEFF}/api/reach/upload`, {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token, application, key, name: file.name, type: file.type, size: file.size }),
+    body: JSON.stringify({ token, application, key, name: file.name, type, size: file.size }),
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || "The upload couldn't start.");
-  const put = await fetch(d.url, { method: "PUT", headers: { "Content-Type": file.type, "x-upsert": "true" }, body: file });
+  const put = await fetch(d.url, { method: "PUT", headers: { "Content-Type": type, "x-upsert": "true" }, body: file });
   if (!put.ok) throw new Error("The upload didn't finish. Check your connection and try again.");
   return call<App>("eff_reach_doc_attach", { p_token: token, p_id: application, p_key: key, p_path: d.path, p_name: file.name });
 }
