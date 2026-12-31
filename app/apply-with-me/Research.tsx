@@ -13,15 +13,16 @@ type Pick = {
   slug: string; title: string; sponsor: string | null; amount: string | null; deadline: string | null; deadline_kind: string; checked_by_eff: boolean;
   fit: "strong" | "good" | "stretch"; why: string[]; need: string[]; effort: "quick" | "medium" | "big"; first_step: string; page: Page | null;
 };
-type Res = { picks: Pick[]; overall: string; add_to_profile: string[]; considered?: number; created_at?: string; cached?: boolean; note?: string; error?: string };
+type WebFind = { title: string; provider: string | null; amount: string | null; deadline: string | null; who: string; why: string[]; need: string[]; url: string; source: string };
+type Res = { picks: Pick[]; web?: WebFind[]; overall: string; add_to_profile: string[]; considered?: number; created_at?: string; cached?: boolean; note?: string; error?: string };
 
-const STEPS = ["Reading your profile…", "Going through every open scholarship in EFF's directory…", "Picking the ones that really fit you…", "Checking each one on its own page…", "Almost done…"];
+const STEPS = ["Reading your profile…", "Going through every open scholarship in EFF's directory…", "Searching JLV, The Scholarship Collective and providers' own sites…", "Picking the ones that really fit you…", "Checking each one on its own page…", "Breaking down what each one needs…", "Almost done…"];
 const FIT = { strong: "Strong fit", good: "Good fit", stretch: "Worth a stretch" };
 const EFFORT = { quick: "Quick to apply", medium: "A few hours", big: "Big application" };
 const STATUS = { open: "Open now", closed: "Looks closed", not_yet: "Not open yet", unclear: "Check their page" };
 const day = (s: string | null | undefined) => (s ? new Date(s.length === 10 ? `${s}T12:00:00` : s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" }) : "");
 
-export function Research({ mine, add, openKit }: { mine: Map<string, string>; add: (slug: string) => void; openKit: (id: string) => void }) {
+export function Research({ mine, add, addWeb, openKit }: { mine: Map<string, string>; add: (slug: string) => void; addWeb: (w: { title: string; url: string; deadline: string }) => void; openKit: (id: string) => void }) {
   const [res, setRes] = useState<Res | null>(null);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
@@ -29,7 +30,7 @@ export function Research({ mine, add, openKit }: { mine: Map<string, string>; ad
 
   useEffect(() => {
     if (!busy) return;
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 9000);
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 14000);
     return () => clearInterval(t);
   }, [busy]);
 
@@ -51,7 +52,7 @@ export function Research({ mine, add, openKit }: { mine: Map<string, string>; ad
       <div className="aw-ai-head">
         <span className="aw-ai-tag">REACH AI</span>
         <h2>Research scholarships for me</h2>
-        <p>REACH reads your profile, goes through every open scholarship in EFF&rsquo;s directory, picks the ones that really fit you, and checks each one on its own page. It takes about a minute. You still apply on their page yourself.</p>
+        <p>REACH reads your profile, goes through every open scholarship in EFF&rsquo;s directory, picks the ones that really fit you, and checks each one on its own page. It also searches JLV College Counseling, The Scholarship Collective and providers&rsquo; own sites. It takes a minute or two. You still apply on their page yourself.</p>
         {!res && !busy ? <button type="button" className="sc-btn" onClick={() => go(false)}>Research for me</button> : null}
       </div>
       {busy ? (
@@ -90,6 +91,26 @@ export function Research({ mine, add, openKit }: { mine: Map<string, string>; ad
               </article>
             ))}
           </div>
+          {res.web?.length ? (
+            <>
+              <h3 className="aw-ai-webh">Found on the web for you</h3>
+              <p className="sc-small">Not in EFF&rsquo;s directory yet. REACH found these on JLV College Counseling, The Scholarship Collective and providers&rsquo; own sites, and opened each link. Read their page before you apply.</p>
+              <div className="aw-matches">
+                {res.web.map((w) => (
+                  <article key={w.url} className="aw-mcard aw-ai-card">
+                    <div className="aw-ai-tags"><span className="aw-ai-chip">{w.source === "provider" ? "Provider\u2019s own site" : `Found on ${w.source}`}</span></div>
+                    <h3><a href={w.url} target="_blank" rel="noreferrer">{w.title}</a></h3>
+                    <p className="sc-small">{[w.provider, w.amount].filter(Boolean).join(" · ")}</p>
+                    <p className="sc-small">Closes: {w.deadline ? day(w.deadline) : "See their page"}</p>
+                    {w.who ? <p className="sc-small">Who can apply: {w.who}</p> : null}
+                    {w.why.length ? (<><b className="aw-ai-l">Why it fits you</b><ul className="aw-why">{w.why.map((x) => <li key={x}>{x}</li>)}</ul></>) : null}
+                    {w.need.length ? (<><b className="aw-ai-l">What you&rsquo;ll need</b><ul className="aw-why">{w.need.map((x) => <li key={x} className="c">{x}</li>)}</ul></>) : null}
+                    <button type="button" className="sc-btn sm" onClick={() => addWeb({ title: w.title, url: w.url, deadline: w.deadline || "" })}>Apply With Me</button>
+                  </article>
+                ))}
+              </div>
+            </>
+          ) : null}
           <p className="sc-small">
             {res.created_at ? `Researched ${day(res.created_at)}. ` : ""}{res.note ? `${res.note} ` : ""}
             Always confirm the rules on the provider&rsquo;s page: REACH can be wrong.{" "}

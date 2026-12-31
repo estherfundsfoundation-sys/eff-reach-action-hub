@@ -410,7 +410,7 @@ function MatchesView({ me, run, openKit }: { me: Me; run: <T>(fn: string, b: Rec
   const mineIds = useMemo(() => new Map(me.apps.filter((a) => a.slug).map((a) => [a.slug as string, a.id])), [me.apps]);
   return (
     <>
-      {mp.level ? <Research mine={mineIds} add={add} openKit={openKit} /> : null}
+      {mp.level ? <Research mine={mineIds} add={add} addWeb={async (w) => { const r = await run<{ id: string }>("eff_raw_app_save", { p: w }); if (r?.id) openKit(r.id); }} openKit={openKit} /> : null}
       <p className="aw-intro">Sorted from your profile: where you are in school, your state, major, GPA and who you are. Tap <b>Apply With Me</b> and REACH builds that scholarship&rsquo;s kit.</p>
       {err ? <p className="aw-err">{err}</p> : null}
       {busy ? <p className="sc-small">Sorting every open scholarship for you…</p> : null}
