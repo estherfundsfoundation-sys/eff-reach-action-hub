@@ -104,7 +104,7 @@ export default function Notify() {
           {isOpen ? (
             <>
               <h1 id="nt-title" className="nt-h">It&rsquo;s <em>open now.</em></h1>
-              <p className="nt-sub">The <b>EFF Emergency Grant</b> is open for Spring 2027. It closes January 20 or when the money runs out, and it goes extremely fast. Don&rsquo;t wait for our email.</p>
+              <p className="nt-sub">The <b>EFF Emergency Grant</b> is open for Spring 2027. It closes January 20 or when funds are exhausted for verified, qualifying students. Don&rsquo;t wait for our email.</p>
               <Link className="sc-btn coral nt-jump" href="/apply/emergency-grant">Apply now</Link>
             </>
           ) : done ? (

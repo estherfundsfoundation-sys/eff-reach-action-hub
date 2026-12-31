@@ -275,7 +275,7 @@ export default function Apply({ programKey }: { programKey: string }) {
       <div className="sc-wrap">
         <article className="sc-detail">
           <Link className="sc-back" href="/apply">← Apply to EFF</Link>
-          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when the money runs out` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
+          <div><span className={`sc-due${open ? " hot" : ""}`}>{full ? `The first ${prog.first_cap} applications are in` : invite === "mine" || (invite === "ok" && !prog.open) ? "Private invitation: just for you" : prog.open ? (prog.rolling ? (prog.kind === "emergency" ? "Open while funding is available" : "Open: apply anytime") : prog.closes_at && prog.kind === "emergency" ? `Open now. Closes ${closesOn(prog.closes_at)} or when funds are exhausted for verified, qualifying students` : prog.closes_at ? `Closes ${new Date(prog.closes_at).toLocaleString("en-US", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" })} ET` : "Open") : "Closed for now"}</span></div>
           <h1>{prog.name}</h1>
           {prog.amount ? <div className="sc-bigamt">{prog.amount}</div> : null}
           <p style={{ fontSize: 18, lineHeight: 1.55 }}>{prog.summary}</p>
@@ -283,7 +283,7 @@ export default function Apply({ programKey }: { programKey: string }) {
           {prog.audience === "members" ? <p className="sc-note">For EFF members. Sign in with the email you joined EFF with.</p> : null}
           {prog.kind === "emergency" && prog.review_weekday != null ? (<>
             <div className="ap-promise">
-              {prog.open && prog.closes_at ? <div><b>Closes {closesOn(prog.closes_at)}</b><span>11:59 PM ET, or sooner if the money runs out. It goes extremely fast.</span></div> : <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>}
+              {prog.open && prog.closes_at ? <div><b>Closes {closesOn(prog.closes_at)}</b><span>11:59 PM ET, or when funds are exhausted for verified, qualifying students.</span></div> : <div><b>Reviewed every Thursday</b><span>Open while funding is available. Applying doesn&rsquo;t guarantee approval.</span></div>}
               {prog.max_award ? <div><b>Up to ${Number(prog.max_award).toLocaleString()}</b><span>per student this semester. A gift, never a loan.</span></div> : null}
               <div><b>About 10 minutes</b><span>on your phone, one step at a time</span></div>
               <div><b>No GPA required</b><span>Undergraduate and graduate students enrolled for Spring 2027</span></div>
@@ -303,7 +303,7 @@ export default function Apply({ programKey }: { programKey: string }) {
               </p>
             ) : null}
             <Ready />
-            <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF helps as many students as the money allows, and EFF will never ask you to pay to apply. Trouble with your school email code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
+            <p className="sc-note">Applying doesn&rsquo;t mean you&rsquo;ll be approved. EFF helps as many verified, qualifying students as funds allow, and EFF will never ask you to pay to apply. Trouble with your school email code? Email <a href="mailto:nationals@estherfundsinc.org">nationals@estherfundsinc.org</a>.</p>
           </>) : prog.kind === "emergency" ? (<>
             <div className="ap-promise">
               {prog.turnaround_hours ? <div><b>{prog.turnaround_hours} hours</b><span>to a decision (weekdays). Never a loan.</span></div> : null}
