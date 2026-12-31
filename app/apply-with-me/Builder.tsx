@@ -8,6 +8,7 @@ import { SignIn } from "../account/SignIn";
 import { dueLabel, urgent } from "../scholarships/lib";
 import type { Match } from "../scholarships/match";
 import { SECTIONS, IDENTITY, completeness, kitRows, matchProfile, rows, str, type Profile, type Row, type Field } from "./fields";
+import { Research } from "./Research";
 import { TYPES, TYPE, draft, draftParas, fit, suggestKind, wordLimitIn, words, answered, type Kind } from "./essays";
 
 /* Apply With Me (REACH Scholarships). The student builds her application once (profile and essay bank),
@@ -406,8 +407,10 @@ function MatchesView({ me, run, openKit }: { me: Me; run: <T>(fn: string, b: Rec
     const r = await run<{ id: string }>("eff_raw_app_save", { p: own });
     if (r?.id) { setOwn({ title: "", url: "", deadline: "" }); openKit(r.id); }
   }
+  const mineIds = useMemo(() => new Map(me.apps.filter((a) => a.slug).map((a) => [a.slug as string, a.id])), [me.apps]);
   return (
     <>
+      {mp.level ? <Research mine={mineIds} add={add} openKit={openKit} /> : null}
       <p className="aw-intro">Sorted from your profile: where you are in school, your state, major, GPA and who you are. Tap <b>Apply With Me</b> and REACH builds that scholarship&rsquo;s kit.</p>
       {err ? <p className="aw-err">{err}</p> : null}
       {busy ? <p className="sc-small">Sorting every open scholarship for you…</p> : null}

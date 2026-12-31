@@ -166,3 +166,24 @@
 .awc-fafsa a { font-weight:800; }
 .aw-files em { font-style:normal; }
 .aw-switch { display:flex; flex-wrap:wrap; gap:8px; margin:6px 0 14px; }
+
+/* REACH AI: Research scholarships for me (31 Dec 2026) */
+.aw-ai { margin:0 0 22px; padding:22px; border-radius:26px; background:linear-gradient(135deg, var(--pl), var(--s)); border:1px solid var(--b); }
+.aw-ai-head h2 { margin:6px 0 6px; font-size:24px; line-height:1.2; }
+.aw-ai-head p { margin:0 0 14px; max-width:62ch; }
+.aw-ai-tag { display:inline-block; padding:4px 10px; border-radius:999px; background:var(--p); color:#fff; font-size:12px; font-weight:800; letter-spacing:.08em; }
+.aw-ai-wait { display:flex; align-items:center; gap:10px; padding:14px 0; font-weight:700; }
+.aw-ai-dot { width:12px; height:12px; border-radius:50%; background:var(--p); animation:awpulse 1.2s ease-in-out infinite; }
+@keyframes awpulse { 0%,100% { opacity:.3; transform:scale(.8); } 50% { opacity:1; transform:scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .aw-ai-dot { animation:none; } }
+.aw-ai-overall { margin:4px 0 10px; font-size:17px; line-height:1.5; max-width:70ch; }
+.aw-ai-tags { display:flex; flex-wrap:wrap; gap:6px; }
+.aw-ai-chip { padding:4px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--s); border:1px solid var(--b); }
+.aw-ai-chip.ok { background:#dcf5e8; color:#11643f; border-color:transparent; }
+@media (prefers-color-scheme: dark) { .aw-ai-chip.ok { background:#123d2a; color:#8fe5b9; } }
+.aw-ai-l { font-size:13px; margin-top:6px; }
+.aw-ai-page { margin-top:6px; padding:10px 12px; border-radius:14px; background:var(--pl); }
+.aw-ai-page p { margin:4px 0 0; }
+.aw-ai-page.closed { background:#fde8e8; }
+@media (prefers-color-scheme: dark) { .aw-ai-page.closed { background:#4a1d1d; } }
+.aw-ai-first { margin-top:6px !important; font-size:14px; }
