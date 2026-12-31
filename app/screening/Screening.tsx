@@ -777,8 +777,9 @@ function ReachOut({ c, token, me, onC }: { c: Case; token: string; me: string; o
   );
   return (
     <section className="bs-sec bs-reach" id={`reach-${c.case_no}`}>
-      <h3>Want EFF to contact your school for you?</h3>
-      <p>We look up your school, find the right offices, and ask for what&rsquo;s on your steps above. You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>
+      {/* Once she has said yes and signed, the page stops asking and only says where it is. */}
+      <h3>{!edit && sc?.ok && signed ? "EFF and your school" : "Want EFF to contact your school for you?"}</h3>
+      {!edit && sc?.ok && signed ? null : <p>We look up your school, find the right offices, and ask for what&rsquo;s on your steps above. You&rsquo;re copied on every email, so you see every word we send and every answer. The email never offers money, and your school decides.</p>}
       {!edit && sc ? (
         <>
           {sc.ok && signed ? (
