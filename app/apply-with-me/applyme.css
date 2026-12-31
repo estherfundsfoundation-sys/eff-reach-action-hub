@@ -188,3 +188,17 @@
 @media (prefers-color-scheme: dark) { .aw-ai-page.closed { background:#4a1d1d; } }
 .aw-ai-first { margin-top:6px !important; font-size:14px; }
 .aw-ai-webh { margin:22px 0 4px; font-size:20px; }
+.aw-aik { display:flex; flex-direction:column; gap:14px; }
+.aw-aik-block { padding:16px; border-radius:20px; background:var(--s); border:1px solid var(--b); }
+.aw-aik-block h3 { margin:0 0 8px; font-size:17px; }
+.aw-aik-qs { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:6px; }
+.aw-aik-essay { white-space:pre-wrap; line-height:1.6; font-size:15px; padding:12px; border-radius:14px; background:var(--pl); }
+.aw-aik-essay mark { background:#ffe7a8; color:#5a3b00; padding:0 3px; border-radius:4px; font-weight:700; }
+@media (prefers-color-scheme: dark) { .aw-aik-essay mark { background:#5a4300; color:#ffe7a8; } }
+.aw-aik-reqs { display:flex; flex-direction:column; gap:8px; }
+.aw-aik-req { display:flex; gap:10px; align-items:flex-start; }
+.aw-aik-req > span { flex:none; padding:3px 9px; border-radius:999px; font-size:12px; font-weight:800; background:var(--pl); }
+.aw-aik-req.ok > span { background:#dcf5e8; color:#11643f; }
+.aw-aik-req.need > span { background:#fde8d8; color:#8a3a06; }
+.aw-aik-req p { margin:2px 0 0; }
+@media (prefers-color-scheme: dark) { .aw-aik-req.ok > span { background:#123d2a; color:#8fe5b9; } .aw-aik-req.need > span { background:#4a2a10; color:#ffc79a; } }

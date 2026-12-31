@@ -9,6 +9,7 @@ import { dueLabel, urgent } from "../scholarships/lib";
 import type { Match } from "../scholarships/match";
 import { SECTIONS, IDENTITY, completeness, kitRows, matchProfile, rows, str, type Profile, type Row, type Field } from "./fields";
 import { Research } from "./Research";
+import { AiKit } from "./AiKit";
 import { TYPES, TYPE, draft, draftParas, fit, suggestKind, wordLimitIn, words, answered, type Kind } from "./essays";
 
 /* Apply With Me (REACH Scholarships). The student builds her application once (profile and essay bank),
@@ -508,6 +509,14 @@ function KitView({ me, run, id, pick, back, tracker }: { me: Me; run: <T>(fn: st
         </div>
         {app.url ? <a className="sc-btn coral" href={app.url} target="_blank" rel="noreferrer">Open the application ↗</a> : null}
       </section>
+
+      <AiKit key={app.id} appId={app.id} applyEssay={(q, draft) => {
+        const np = q?.question && q.source !== "not found" ? q.question : prompt;
+        const nl = q?.limit ? String(q.limit) : limit;
+        setPrompt(np); setLimit(nl); setBody(draft);
+        setNote("This is your essay, built from your own words. Fill in every [ADD: …], read it out loud, and make it sound like you.");
+        save({ prompt: np, word_limit: nl, essay_body: draft, status: cur.status === "saved" ? "working" : cur.status });
+      }} />
 
       <ol className="aw-kit">
         <li>
