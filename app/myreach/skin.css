@@ -72,3 +72,12 @@ body .sc .rk-foot .rk-fcrisis a { font-weight:800; text-decoration:underline; }
 body .sc .rk-foot .rk-ffine a, .rk-foot .rk-ffine a { color:#e4d8fa; }
 .rk-ffine { margin:0; font-size:13.5px; line-height:1.6; color:#b9a8d8; }
 @media (prefers-reduced-motion: reduce) { .rk-sheet, .rk-panel, .rk-sospanel { animation:none; } }
+
+/* Apply for funding, on every page (31 Dec 2026, Shayna: "on the top of the reach website ... apply for funding please button"). */
+.rk-fund { display:inline-flex; align-items:center; height:44px; padding:0 18px; border-radius:999px; background:#42127f; color:#fff !important; font:800 14px/1 var(--rx-body),sans-serif; text-decoration:none; white-space:nowrap; box-shadow:0 6px 18px rgba(66,18,127,.25); }
+.rk-fund:hover { background:#5b1fb0; }
+.rk-fund .s { display:none; }
+@media (prefers-color-scheme: dark) { .rk-fund { background:#b799e3; color:#140720 !important; } .rk-fund:hover { background:#cdb4f5; } }
+@media (max-width:560px) { .rk-fund { padding:0 12px; font-size:13px; } .rk-menu { font-size:0; padding:0 0 0 40px; width:44px; } }
+@media (max-width:370px) { .rk-fund .l { display:none; } .rk-fund .s { display:inline; } }
+@media (max-width:400px) { .rk-fund { padding:0 11px; } }

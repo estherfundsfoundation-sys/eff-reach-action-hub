@@ -80,6 +80,7 @@ export function SiteTop({ on }: { on?: string }) {
         <nav className="rk-links" aria-label="REACH">{BAR.map((n) => <Link key={n.href} href={n.href} className={cur(n.href)} aria-current={on === n.href ? "page" : undefined}>{n.label}</Link>)}</nav>
         <span className="rk-right">
           <Link href="/account" className="rk-acct">{signed ? "My REACH" : "Sign in"}</Link>
+          <Link href="/apply/emergency-grant" className={`rk-fund ${cur("/apply/emergency-grant")}`}><span className="l">Apply for funding</span><span className="s">Apply</span></Link>
           <button type="button" className="rk-menu" aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}><i aria-hidden="true" /><i aria-hidden="true" />Menu</button>
           <button type="button" className="rk-sos" onClick={() => setSos(true)}>SOS</button>
         </span>
