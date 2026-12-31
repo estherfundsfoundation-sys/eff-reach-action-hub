@@ -56,7 +56,7 @@ export const FACTS = [
   { big: "43.1 million", line: "people in the U.S. started college and stopped out without a credential.", src: "National Student Clearinghouse Research Center, Some College, No Credential (June 2025)", url: "https://nscresearchcenter.org/some-college-no-credential/" },
   { big: "59%", line: "of college students face food or housing insecurity.", src: "The Hope Center, 2023–2024 Student Basic Needs Survey", url: "https://hope.temple.edu/2023-2024-student-basic-needs-survey-report" },
   { big: "Nearly 3 in 4", line: "Black and Indigenous students face food or housing insecurity.", src: "The Hope Center, 2023–2024 Student Basic Needs Survey", url: "https://hope.temple.edu/2023-2024-student-basic-needs-survey-report" },
-  { big: "$106,456", line: "invested by EFF in college students in 2026: scholarships, emergency grants, gift cards and REACH Boxes.", src: "EFF 2026 financial statements (preliminary)", url: "https://www.estherfundsfoundation.org/financials" },
+  { big: "$156,456", line: "given and set aside by EFF for students in 2026: scholarships, emergency grants, gift cards, REACH Boxes and the $50,000 Trailblazer Award.", src: "EFF 2026 financial statements (preliminary)", url: "https://www.estherfundsfoundation.org/financials" },
 ];
 
 // REACH so far, each from EFF's own posts (the same list as the REACH home film, app/ReachFilm.tsx).
